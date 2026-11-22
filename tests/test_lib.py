@@ -149,9 +149,10 @@ def test(fn):
         RESULTS.append((fn.__name__, False, f'{type(e).__name__}: {e}'))
     return fn
 
-PROGRAMS = ['first', 'example1', 'variables', 'conditionals', 'bitwise', 'loops', 'counter', 'test',
-            'print_a_char', 'print_hello', 'print_at', 'print_block', 'wait_key', 'beep']
-ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',)}
+PROGRAMS = ['first', 'example1', 'variables', 'conditionals', 'loops', 'counter', 'test',
+            'print_a_char', 'print_hello', 'print_at', 'print_block', 'wait_key', 'beep',
+            'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits']
+ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',)}
 
 
 # ---- assembly ---------------------------------------------------------------
@@ -178,7 +179,7 @@ def example1():
 
 @test
 def variables():
-    assert run_program('variables').text() == ['my_byte:   42', 'my_string: Hello', 'my_array:  1 2 3 4 5']
+    assert run_program('variables').text() == ['Hello']
 
 @test
 def conditionals():
@@ -191,16 +192,6 @@ def conditionals():
     assert s.rd(sym['var_b']) == 0
     s = Spectrum(); s.run(code)
     assert s.rd(sym['var_b']) == 1
-
-@test
-def bitwise():
-    s = run_program('bitwise')
-    assert s.text() == ['FLASH!']
-    paper = s.rd(0x5806)                      # untouched cell = ROM's default attribute
-    assert s.rd(0x5800) == paper | 0x40 and not s.rd(0x5800) & 0x80, 'F: bright, flash cleared'
-    for i in range(1, 6):
-        assert s.rd(0x5800 + i) == paper | 0xC0, f'cell {i}: flash+bright'
-    assert s.rd(0x5800) & 0x3F == paper & 0x3F, 'colour bits disturbed'
 
 @test
 def loops():
@@ -260,15 +251,6 @@ def snippet(src, run=True, **kw):
     s = Spectrum(); s.run(code, **kw); return s
 
 @test
-def book_16bit_add_examples():
-    s = snippet("    LD A, 200\n    ADD A, 100\n    LD C, A\n    LD A, 0\n    ADC A, 0\n    LD B, A")
-    assert (s.m.b, s.m.c) == (1, 44)
-    s = snippet("    LD A, 50\n    ADD A, 30\n    LD C, A\n    LD A, 0\n    ADC A, 0\n    LD B, A")
-    assert (s.m.b, s.m.c) == (0, 80)
-    s = snippet("    LD HL, 500\n    LD DE, 300\n    LD A, L\n    ADD A, E\n    LD L, A\n    LD A, H\n    ADC A, D\n    LD H, A")
-    assert s.m.hl == 800
-
-@test
 def book_memory_fill_leaves_attributes_alone():
     s = snippet("    LD HL, 16384\n    LD DE, 16385\n    LD BC, 6143\n    LD (HL), 255\n    LDIR")
     assert all(s.rd(0x4000 + i) == 255 for i in range(6144))
@@ -295,10 +277,10 @@ def book_halt_resumes_after_interrupt():
 
 @test
 def book_keyboard_snippet():
-    src = "    LD A, 0xFE\n    IN A, (0xFE)\n    AND %00000001"
-    assert snippet(src).m.a == 1, 'no key pressed -> 1'
+    src = "    LD A, 0xFE\n    IN A, (0xFE)\n    BIT 0, A"
+    assert not snippet(src).m.f & 0x40, 'no key pressed -> bit 0 is 1 -> Z clear'
     s = Spectrum(); s.key = 'caps'
-    s.run(snippet(src, run=False)); assert s.m.a == 0, 'CAPS SHIFT pressed -> 0'
+    s.run(snippet(src, run=False)); assert s.m.f & 0x40, 'CAPS SHIFT pressed -> bit 0 is 0 -> Z set'
 
 @test
 def book_cls_addresses():
@@ -355,6 +337,104 @@ def assert_a_equals():
     assert call('assert_a_equals', ('debug_output',), 'assert_a_equals', a=7, b=7).text() == [], 'passing assert prints nothing'
     assert call('assert_a_equals', ('debug_output',), 'assert_a_equals', a=9, b=7).text() == ['ASSERT FAIL! A = 9']
 
+
+# ---- programs added for the later chapters ---------------------------------------
+@test
+def shifts():
+    assert run_program('shifts').text() == ['x10:    70', 'double: 2 88', 'half:   6', 'sra:    254']
+
+@test
+def cond_calls():
+    assert run_program('cond_calls').text() == ['a=', 'b=9', 'c=5']
+
+@test
+def sixteen_bit():
+    code, sym = sjasm('sixteen_bit')
+    s = Spectrum(); s.run(code)
+    assert s.text() == ['counter ok', '500 >= 300', '2 1', '5', 'bc zero'], s.text()
+    assert s.rd(sym['counter']) | s.rd(sym['counter'] + 1) << 8 == 1001, 'LD (counter), HL stores low byte first'
+
+@test
+def jump_table():
+    assert run_program('jump_table').text() == ['zero one two']
+
+@test
+def block_ops():
+    code, sym = sjasm('block_ops')
+    s = Spectrum(); s.run(code)
+    assert s.text() == ['copy:  ABCDE', 'find:  World', 'miss:  ?', 'shift: 1 1 2 3 4 5'], s.text()
+    assert bytes(s.rd(sym['dest'] + i) for i in range(6)) == b'ABCDE\x00'
+    assert bytes(s.rd(sym['buf'] + i) for i in range(6)) == bytes([1, 1, 2, 3, 4, 5])
+
+@test
+def stack_params():
+    s = run_program('stack_params')              # run() also asserts that SP comes back balanced
+    assert s.text() == ['30']
+
+@test
+def error_codes():
+    assert run_program('error_codes').text() == ['index ok', 'index out of range']
+
+@test
+def fatal():
+    code, sym = routine_image('fatal', ('debug_output',))
+    s = Spectrum(); s.open_screen(); s.put(0x8000, code); s.put(0x9000, b'Fatal error\x00')
+    m = s.m; m.sp = 0xFF00; m.iff1 = m.iff2 = True; m.hl = 0x9000
+    s.put(0xF000, bytes([0xCD]) + sym['fatal'].to_bytes(2, 'little'))
+    m.pc = 0xF000
+    for _ in range(10): s.frame()
+    assert s.text() == ['Fatal error']
+    halt_pc = m.pc
+    for _ in range(10): s.frame()
+    assert m.pc == halt_pc and not m.iff1, 'fatal must stop for good with interrupts off'
+
+
+@test
+def string_tools():
+    code, sym = sjasm('string_tools')
+    s = Spectrum(); s.run(code)
+    assert s.text() == ['text: hello world', 'U: HELLO WORLD', 'L: 11', 'S: 1', 'X: unknown command', 'errors: 1'], s.text()
+    assert bytes(s.rd(sym['original'] + i) for i in range(11)) == b'hello world', 'the original must be untouched'
+    assert bytes(s.rd(sym['buffer'] + i) for i in range(12)) == b'HELLO WORLD\x00'
+
+
+@test
+def wide_add():
+    code, sym = sjasm('wide_add')
+    def le32(v): return list((v & 0xFFFFFFFF).to_bytes(4, 'little'))
+    for x, y in [(100000, 50000), (0xFFFF, 1), (0xFFFFFFFF, 1), (70000, 70000), (1, 0xFFFF), (50000, 100000), (0, 0), (12345678, 87654321)]:
+        b = bytearray(code)
+        for i, v in enumerate(le32(x)): b[sym['num1'] - 0x8000 + i] = v
+        for i, v in enumerate(le32(y)): b[sym['num2'] - 0x8000 + i] = v
+        s = Spectrum(); s.run(bytes(b))
+        got = lambda name: int.from_bytes(bytes(s.rd(sym[name] + i) for i in range(4)), 'little')
+        assert got('sum') == (x + y) & 0xFFFFFFFF, (x, y, got('sum'))
+        assert got('difference') == (x - y) & 0xFFFFFFFF, (x, y, got('difference'))
+    assert s.text() == ['32-bit add and subtract done']
+
+
+@test
+def letter_case():
+    assert run_program('letter_case').text() == ['AND:    A', 'OR:     a', 'XOR:    a', 'CPL:    H', 'RES:    A', 'SET:    a', 'BIT:    lower', 'memory: Hello']
+
+
+@test
+def book_neg_is_cpl_then_inc():
+    code = snippet("    LD B, A\n    NEG\n    LD C, A\n    LD A, B\n    CPL\n    INC A", run=False)
+    for v in range(256):
+        m = Spectrum(); m.run(code, a=v)
+        assert m.m.c == m.m.a == (256 - v) & 255, v
+    assert (Spectrum().run(code, a=5) is not None)
+
+
+@test
+def count_bits():
+    code, sym = sjasm('count_bits')
+    for v in (0, 1, 0xB5, 0xFF, 0x80, 0x55):
+        b = bytearray(code); i = b.index(bytes([0x3E, 0xB5]))      # LD A, %10110101
+        b[i + 1] = v
+        s = Spectrum(); s.run(bytes(b))
+        assert s.text() == [str(bin(v).count('1'))], (v, s.text())
 
 if __name__ == '__main__':
     only = sys.argv[1:]
