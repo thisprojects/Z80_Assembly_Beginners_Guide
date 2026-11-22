@@ -9,11 +9,11 @@ LD HL, message
 
 print_loop:
     LD A, (HL)          ; load next character
-    CP 0                ; is it the null terminator?
-    JP Z, done          ; if yes, we're finished
+    OR A                ; is it the null terminator?
+    JR Z, done          ; if yes, we're finished
     RST 0x10            ; print it
     INC HL              ; move to next character
-    JP print_loop
+    JR print_loop
 
 done:
     RET

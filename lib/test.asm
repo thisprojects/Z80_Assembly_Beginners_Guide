@@ -19,10 +19,10 @@
     ; Test 3: Conditional logic - print PASS or FAIL
     LD A, 42
     CP 42               ; Is A equal to 42?
-    JP NZ, test_fail
+    JR NZ, test_fail
     LD HL, msg_pass
     CALL print_string
-    JP test_done
+    JR test_done
 test_fail:
     LD HL, msg_fail
     CALL print_string

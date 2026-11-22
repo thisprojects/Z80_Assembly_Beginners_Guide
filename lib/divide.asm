@@ -4,8 +4,8 @@
 divide:
     LD C, A              ; Save dividend
     LD A, B
-    CP 0                 ; Check for divide by zero
-    JP Z, div_error
+    OR A                 ; Check for divide by zero
+    JR Z, div_error
     LD D, 0              ; D = quotient so far
 div_loop:
     LD A, C

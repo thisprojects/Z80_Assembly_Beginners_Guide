@@ -151,8 +151,8 @@ def test(fn):
 
 PROGRAMS = ['first', 'example1', 'variables', 'conditionals', 'loops', 'counter', 'test',
             'print_a_char', 'print_hello', 'print_at', 'print_block', 'wait_key', 'beep',
-            'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits']
-ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',)}
+            'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic']
+ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',)}
 
 
 # ---- assembly ---------------------------------------------------------------
@@ -435,6 +435,41 @@ def count_bits():
         b[i + 1] = v
         s = Spectrum(); s.run(bytes(b))
         assert s.text() == [str(bin(v).count('1'))], (v, s.text())
+
+@test
+def average():
+    assert run_program('average').text() == ['100 / 4: 25', '50 / 0:  error', '255 / 2: error', '9 / 3:   3']
+
+@test
+def debug_bug_shows_the_clobbered_pointer():
+    bad = run_program('debug_bug').text()
+    assert bad == ['1 0 128 0 128'], bad                      # the output the book quotes
+    assert run_program('debug_bug_fixed').text() == ['1 2 3 4 5']
+    probe = run_program('debug_bug_probe').text()
+    assert probe[0] == '1 5CA2', probe                         # HL no longer points into the table
+
+@test
+def debug_hex():
+    for v in range(256):
+        s = call('debug_hex', ('debug_output',), 'print_hex', a=v)
+        assert s.text() == ['%02X' % v], (v, s.text())
+    data = b'Hello\x00\xff'
+    s = call('debug_hex', ('debug_output',), 'dump', setup=lambda s: s.put(0x9000, data), hl=0x9000, b=len(data))
+    assert s.text() == ['48 65 6C 6C 6F 00 FF'], s.text()
+    s = call('debug_hex', ('debug_output',), 'dump', setup=lambda s: s.put(0x9000, data), hl=0x9000, b=1)
+    assert s.text() == ['48'], s.text()
+
+
+@test
+def arithmetic():
+    assert run_program('arithmetic').text() == ['26', '44']
+    src = open(f'{LIB}/arithmetic.asm').read()
+    for a, b, c in [(10, 5, 4), (0, 0, 0), (50, 20, 7), (1, 2, 3), (100, 100, 1)]:     # check the working against Python
+        v = src.replace('LD A, 10 ', 'LD A, %d ' % a, 1).replace('LD B, 5 ', 'LD B, %d ' % b, 1).replace('LD B, 4 ', 'LD B, %d ' % c, 1)
+        code, _ = sjasm('arithmetic_variant', v)
+        s = Spectrum(); s.run(code)
+        assert s.text()[0] == str(((a + b) * 2 - c) & 255), (a, b, c, s.text())
+
 
 if __name__ == '__main__':
     only = sys.argv[1:]

@@ -147,23 +147,24 @@ tr.highlight-row {
 <li><a href="#3-arithmetic-expressions">3. Arithmetic &amp; Expressions</a>
 <ul>
 <li><a href="#arithmetic-instructions">Arithmetic Instructions</a></li>
+<li><a href="#the-flags-register">The Flags Register</a></li>
 <li><a href="#building-an-expression">Building an Expression</a></li>
+<li><a href="#arithmetic-try-it">Try It Yourself</a></li>
 </ul></li>
-<li><a href="#4-bits-logic-shifts">4. Bits, Logic &amp; Shifts</a>
+<li><a href="#4-bits-logic">4. Bits &amp; Logic</a>
 <ul>
 <li><a href="#logic-instructions">Logic Instructions</a></li>
-<li><a href="#shifts-and-rotates">Shifts and Rotates</a></li>
 <li><a href="#bit-operations">Testing, Setting and Clearing Single Bits</a></li>
 </ul></li>
-<li><a href="#5-control-flow-conditionals">5. Control Flow: Conditionals</a>
+<li><a href="#5-shifts-rotates">5. Shifts &amp; Rotates</a></li>
+<li><a href="#6-control-flow-conditionals">6. Control Flow: Conditionals</a>
 <ul>
-<li><a href="#the-flags-register">The Flags Register</a></li>
 <li><a href="#conditional-jumps">Conditional Jumps</a></li>
 <li><a href="#conditional-calls-and-returns">Conditional Calls and Returns</a></li>
 <li><a href="#comparison">Comparison</a></li>
 <li><a href="#building-an-if-else">Building an If/Else</a></li>
 </ul></li>
-<li><a href="#6-control-flow-loops">6. Control Flow: Loops</a>
+<li><a href="#7-control-flow-loops">7. Control Flow: Loops</a>
 <ul>
 <li><a href="#the-djnz-instruction">The DJNZ Instruction</a></li>
 <li><a href="#while-loop">While Loop</a></li>
@@ -172,7 +173,7 @@ tr.highlight-row {
 <li><a href="#interrupts">Interrupts and HALT</a></li>
 <li><a href="#loops-try-it">Try It Yourself</a></li>
 </ul></li>
-<li><a href="#7-functions">7. Functions</a>
+<li><a href="#8-functions">8. Functions</a>
 <ul>
 <li><a href="#basic-subroutine">Basic Subroutine</a></li>
 <li><a href="#the-stack">The Stack</a></li>
@@ -182,7 +183,7 @@ tr.highlight-row {
 <li><a href="#beyond-16-bits">Beyond 16 Bits: ADC and SBC</a></li>
 <li><a href="#jump-tables">Jump Tables</a></li>
 </ul></li>
-<li><a href="#8-data-structures">8. Data Structures</a>
+<li><a href="#9-data-structures">9. Data Structures</a>
 <ul>
 <li><a href="#arrays">Arrays</a></li>
 <li><a href="#adding-to-an-array">Adding a Value to an Array</a></li>
@@ -190,33 +191,40 @@ tr.highlight-row {
 <li><a href="#strings">Strings</a></li>
 <li><a href="#block-instructions">Block Instructions: Copying and Searching</a></li>
 </ul></li>
-<li><a href="#9-input-output">9. Input &amp; Output</a>
+<li><a href="#10-input-output">10. Input &amp; Output</a>
 <ul>
 <li><a href="#rst-restart-instructions">RST (Restart) Instructions</a></li>
-<li><a href="#the-rst-table">The RST Table</a></li>
+<li><a href="#the-rst-table">The RST Addresses</a></li>
 <li><a href="#why-rst-instead-of-call">Why RST Instead of CALL?</a></li>
 <li><a href="#common-rom-routines">Common ROM Routines</a></li>
 <li><a href="#practical-examples">Practical Examples</a></li>
 <li><a href="#memory-mapped-i-o">Memory-Mapped I/O</a></li>
 <li><a href="#keyboard-input">Keyboard Input</a></li>
 </ul></li>
-<li><a href="#10-error-handling">10. Error Handling</a>
+<li><a href="#11-error-handling">11. Error Handling</a>
 <ul>
 <li><a href="#return-codes">Return Codes</a></li>
 <li><a href="#error-codes">Error Codes in A</a></li>
+<li><a href="#error-propagation">Passing Errors Up the Call Chain</a></li>
 <li><a href="#failing-loudly">Failing Loudly</a></li>
 </ul></li>
-<li><a href="#11-debugging-problem-solving">11. Debugging &amp; Problem-Solving</a>
+<li><a href="#12-debugging-problem-solving">12. Debugging &amp; Problem-Solving</a>
 <ul>
 <li><a href="#emulator-debugging">Emulator Debugging</a></li>
 <li><a href="#print-based-debugging">Print-Based Debugging</a></li>
+<li><a href="#debug-hex">Printing Values in Hex</a></li>
+<li><a href="#debug-dump">Dumping Memory</a></li>
+<li><a href="#worked-bug">A Worked Example: Finding a Bug</a></li>
 <li><a href="#common-bug-sources">Common Bug Sources</a></li>
 </ul></li>
-<li><a href="#12-complete-projects">12. Complete Projects</a>
+<li><a href="#13-complete-projects">13. Complete Projects</a>
 <ul>
 <li><a href="#project-counter">Project 1: Verified Counter</a></li>
 <li><a href="#project-string-tools">Project 2: String Tools</a></li>
-<li><a href="#string-tools-walkthrough">How It Works</a></li>
+<li><a href="#string-tools-main">Part 1: The Main Program</a></li>
+<li><a href="#string-tools-dispatch">Part 2: Finding the Right Handler</a></li>
+<li><a href="#string-tools-handlers">Part 3: The Handlers</a></li>
+<li><a href="#string-tools-data">Part 4: The Data</a></li>
 <li><a href="#string-tools-try">Things to Try</a></li>
 </ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
@@ -325,19 +333,19 @@ tr.highlight-row {
     <span class="directive">END</span> <span class="number">0x8000</span>           <span class="comment">; Entry point for BASIC loader</span></code></pre>
 <p>Writing a character in quotes, as in <code>LD A, '*'</code>, is the way to print text. Every character has a code number (the code for <code>'*'</code> is 42), and the assembler swaps the quoted character for its code. <code>RST 0x10</code> then prints the character that has the code held in A. That is how all text is printed, one character at a time: a string is just a row of these codes, as Chapter 2 shows.</p>
 <p>It does <em>not</em> work for numbers. <code>LD A, 5</code> followed by <code>RST 0x10</code> does not print the digit 5. It prints the character whose code is 5, which is not a digit at all. The digit <code>'5'</code> has its own code (53), and a number such as 42 needs two digits, <code>'4'</code> and <code>'2'</code>, so printing a number means first working out its digits. That is what the <code>print_number</code> routine in the next section does for you.</p>
-<p>The <code>ORG 0x8000</code> directive tells the assembler where your code will live in memory (address 32768, safely above the Spectrum&#x27;s BASIC area). The <code>END 0x8000</code> directive tells Pasmo&#x27;s BASIC loader what address to call with RANDOMIZE USR. <code>RET</code> at the end returns control to BASIC. <code>RST 0x10</code> is a one-byte version of <code>CALL</code> that jumps to the ROM&#x27;s print-a-character routine; Chapter 9 explains RST and the other ROM routines in full.</p>
-<p><strong>Compared with high-level languages:</strong> A program in a high-level language runs on top of an operating system and a runtime, which manage the screen and memory and tidy up when the program ends. Here there is no operating system in that sense. The ZX Spectrum ROM provides some useful routines (like printing characters), but when your program ends with RET, control simply returns to the Spectrum&#x27;s BASIC interpreter, and nothing else looks after your program. HALT does not stop the machine: it only waits for the next interrupt (a signal from the Spectrum&#x27;s hardware that arrives 50 times a second; Chapter 6 explains interrupts) and then carries on with whatever bytes follow it. To stop for good you need an endless loop, or <code>DI</code> followed by <code>HALT</code>, and then you must reset the machine.</p>
+<p>The <code>ORG 0x8000</code> directive tells the assembler where your code will live in memory (address 32768, safely above the Spectrum&#x27;s BASIC area). The <code>END 0x8000</code> directive tells Pasmo&#x27;s BASIC loader what address to call with RANDOMIZE USR. <code>RET</code> at the end returns control to BASIC. <code>RST 0x10</code> is a one-byte version of <code>CALL</code> that jumps to the ROM&#x27;s print-a-character routine; Chapter 10 explains RST and the other ROM routines in full.</p>
+<p><strong>Compared with high-level languages:</strong> A program in a high-level language runs on top of an operating system and a runtime, which manage the screen and memory and tidy up when the program ends. Here there is no operating system in that sense. The ZX Spectrum ROM provides some useful routines (like printing characters), but when your program ends with RET, control simply returns to the Spectrum&#x27;s BASIC interpreter, and nothing else looks after your program. HALT does not stop the machine: it only waits for the next interrupt (a signal from the Spectrum&#x27;s hardware that arrives 50 times a second; Chapter 7 explains interrupts) and then carries on with whatever bytes follow it. To stop for good you need an endless loop, or <code>DI</code> followed by <code>HALT</code>, and then you must reset the machine.</p>
 </section>
 
 <section id="debug-output-routines">
 <h1>Debug Output Routines</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 <p>Throughout this guide, examples use a few small routines to display values on screen. These are your equivalent of console.log() or print() — a way to see what your code is actually doing. When you add two numbers and want to check the result, or need to verify that a conditional branch went the right way, these routines let you print the answer to the screen.</p>
-<p>The routines use the ZX Spectrum ROM, so they work immediately with Pasmo&#x27;s --tapbas flag. They live in a single file, <code>debug_output.asm</code>. <strong>You do not need to understand how they work to use them</strong>: this section shows you how to include them, and Appendix 1 at the end of the guide contains the full listing and a step-by-step explanation of each routine, which is worth reading once you have finished the early chapters.</p>
+<p>The routines use the ZX Spectrum ROM, so they work immediately with Pasmo&#x27;s --tapbas flag. They live in a single file, <code>debug_output.asm</code>. <strong>You do not need to understand how they work to use them.</strong> This section shows you how to include them. Appendix 1 at the end of the guide has the full listing and a step-by-step explanation of each routine, which is worth reading once you have finished the early chapters.</p>
 <p>Copy the listing from Appendix 1 into a file called <code>debug_output.asm</code>, in the same folder as the programs you write. (It is also in the <code>lib</code> folder alongside this guide.)</p>
 
 <h2 id="using-the-routines">Using the Routines</h2>
-<p>A program asks for another file with the <strong>INCLUDE</strong> directive. <code>INCLUDE "debug_output.asm"</code> means &quot;paste the contents of debug_output.asm here&quot;. (A <em>directive</em> is an instruction to the assembler rather than to the CPU: it is not turned into code.) Every program in this guide that prints something follows the same pattern: your own code first, then <code>INCLUDE "debug_output.asm"</code> just before the final <code>END</code>.</p>
+<p>A program asks for another file with the <strong>INCLUDE</strong> directive. <code>INCLUDE "debug_output.asm"</code> means &quot;paste the contents of debug_output.asm here&quot;. A <em>directive</em> is an instruction to the assembler rather than to the CPU, so it is not turned into code. Every program in this guide that prints something follows the same pattern. Write your own code first, then add <code>INCLUDE "debug_output.asm"</code> just before the final <code>END</code>.</p>
 <p>The routines are used by loading a value into a register and then calling them. This table shows what each routine expects:</p>
 <table>
 <thead><tr><th>Routine</th><th>You give it</th><th>What it does</th></tr></thead>
@@ -348,7 +356,7 @@ tr.highlight-row {
 <tr><td><code>print_number</code></td><td>A = a number from 0 to 255</td><td>Prints it in decimal</td></tr>
 </tbody>
 </table>
-<p>Printing one character is so common that it has a one-instruction shortcut: <code>RST 0x10</code> does the same as <code>CALL print_char</code> (Chapter 9 explains how). The character code 13 means &quot;start a new line&quot;. So the two most useful snippets are:</p>
+<p>Printing one character is so common that it has a one-instruction shortcut: <code>RST 0x10</code> does the same as <code>CALL print_char</code> (Chapter 10 explains how). The character code 13 means &quot;start a new line&quot;. So the two most useful snippets are:</p>
 <pre><code>    <span class="keyword">CALL</span> debug_init      <span class="comment">; Set up the screen (once, at the start)</span>
 
     <span class="keyword">LD</span> A, <span class="string">'*'</span>            <span class="comment">; Put the character '*' into A</span>
@@ -373,32 +381,27 @@ tr.highlight-row {
 <li><strong>A (Accumulator):</strong> The primary register for arithmetic and logic. Most operations use A as one operand and store results back in A.</li>
 <li><strong>B, C, D, E, H, L:</strong> General-purpose 8-bit registers. Can also be paired as BC, DE, and HL for 16-bit values.</li>
 <li><strong>HL:</strong> Often used as a pointer to memory. Many instructions work with the memory location that HL points to, written as (HL).</li>
-<li><strong>IX and IY:</strong> Index registers for accessing data at fixed offsets, like fields in a structure.</li>
-<li><strong>SP:</strong> Stack pointer—points to the current top of the stack.</li>
-<li><strong>PC:</strong> Program counter—the address of the next instruction. You don&#x27;t manipulate this directly; jumps and calls change it.</li>
-<li><strong>F:</strong> Flags register—holds the results of comparisons and arithmetic (zero, carry, sign, etc.).</li>
 </ul>
+<p>There are a few more special-purpose registers: the index registers IX and IY, the stack pointer SP, the program counter PC and the flags register F. Each one is explained in the chapter where it is first needed.</p>
 <h3 id="data-types">Data Types</h3>
-<p>There are only two &#x27;types&#x27;: bytes (8-bit, 0–255 or –128 to 127 if signed) and words (16-bit, 0–65535). Everything else—strings, arrays, structures—you build yourself from these primitives.</p>
+<p>There are only two &#x27;types&#x27;: bytes (8-bit, 0–255, or –128 to 127 if you treat the top bit as a sign; Chapter 3 explains how) and words (16-bit, 0–65535). Everything else—strings, arrays, structures—you build yourself from these primitives.</p>
 <pre><code><span class="comment">; Defining data in memory</span>
 <span class="label">my_byte</span>:   <span class="directive">DB</span> 42            <span class="comment">; Define a single byte with value 42</span>
 <span class="label">my_word</span>:   <span class="directive">DW</span> 1000          <span class="comment">; Define a 16-bit word (stored little-endian)</span>
-<span class="label">my_string</span>: <span class="directive">DB</span> <span class="string">"Hello"</span>, 0    <span class="comment">; String is just bytes, null-terminated</span>
-<span class="label">my_array</span>:  <span class="directive">DB</span> 1, 2, 3, 4, 5 <span class="comment">; Array is just consecutive bytes</span></code></pre>
-<p>DB means &#x27;define byte&#x27;, DW means &#x27;define word&#x27;. The labels (my_byte, my_word, etc.) are just names for memory addresses—the assembler replaces them with actual numbers.</p>
+<span class="label">my_string</span>: <span class="directive">DB</span> <span class="string">"Hello"</span>, 0    <span class="comment">; String is just bytes, null-terminated</span></code></pre>
+<p>DB means &#x27;define byte&#x27;, DW means &#x27;define word&#x27;. The labels (my_byte, my_word and my_string) are just names for memory addresses—the assembler replaces them with actual numbers.</p>
 <p>The word is stored <em>little-endian</em> (see the Introduction): 1000 is 0x03E8, so the assembler stores 0xE8 at <code>my_word</code> and 0x03 at the next address. You only need to remember this when you look at raw memory in a debugger, or when you read or write one half of a word yourself.</p>
 <h3 id="loading-and-storing">Loading and Storing</h3>
 <pre><code><span class="comment">; Loading values</span>
     <span class="keyword">LD</span> A, 10             <span class="comment">; Load immediate value 10 into A</span>
-    <span class="keyword">LD</span> B, A              <span class="comment">; Copy A into B</span>
     <span class="keyword">LD</span> A, (my_byte)      <span class="comment">; Load value FROM memory address my_byte into A</span>
-    <span class="keyword">LD</span> HL, my_array      <span class="comment">; Load the ADDRESS of my_array into HL</span>
+    <span class="keyword">LD</span> HL, my_string     <span class="comment">; Load the ADDRESS of my_string into HL</span>
     <span class="keyword">LD</span> A, (HL)           <span class="comment">; Load the byte that HL points to into A</span>
 
 <span class="comment">; Storing values</span>
-    <span class="keyword">LD</span> (my_byte), A      <span class="comment">; Store A&#x27;s value TO memory address my_byte</span>
-    <span class="keyword">LD</span> (HL), 99          <span class="comment">; Store 99 at the address HL points to</span></code></pre>
-<p>To see what these instructions do, picture memory as a long row of numbered boxes. Every box has an <strong>address</strong>, which says where it is, and holds a <strong>value</strong>, which is what is stored in it. An address is a 16-bit number from 0 to 65535, usually written in hex (0x9009 is 36873). A value is a single byte, 0 to 255. Suppose the data defined above ended up at these addresses:</p>
+    <span class="keyword">LD</span> (my_byte), A      <span class="comment">; Store A's value TO memory address my_byte</span>
+    <span class="keyword">LD</span> (HL), <span class="string">'J'</span>         <span class="comment">; Store the character 'J' at the address HL points to</span></code></pre>
+<p>To see what these instructions do, picture memory as a long row of numbered boxes. Every box has an <strong>address</strong>, which says where it is, and holds a <strong>value</strong>, which is what is stored in it. An address is a 16-bit number from 0 to 65535, usually written in hex (0x9003 is 36867). A value is a single byte, 0 to 255. Suppose the data defined above ended up at these addresses:</p>
 <table>
 <thead><tr><th>Address</th><th>Label</th><th>Value stored there</th></tr></thead>
 <tbody>
@@ -411,26 +414,21 @@ tr.highlight-row {
 <tr><td><code>0x9006</code></td><td></td><td>108 (l)</td></tr>
 <tr><td><code>0x9007</code></td><td></td><td>111 (o)</td></tr>
 <tr><td><code>0x9008</code></td><td></td><td>0 (the end of the string)</td></tr>
-<tr><td><code>0x9009</code></td><td><code>my_array</code></td><td>1</td></tr>
-<tr><td><code>0x900A</code></td><td></td><td>2</td></tr>
-<tr><td><code>0x900B</code></td><td></td><td>3</td></tr>
-<tr><td><code>0x900C</code></td><td></td><td>4</td></tr>
-<tr><td><code>0x900D</code></td><td></td><td>5</td></tr>
 </tbody>
 </table>
-<p>The label <code>my_array</code> is a name for the <em>address</em> 0x9009. It is not a name for the value 1 that is stored there. Here is what the instructions above do, in order, starting from that memory. (A <code>?</code> means we have not set that register yet.)</p>
+<p>The label <code>my_string</code> is a name for the <em>address</em> 0x9003. It is not a name for the character H that is stored there. Here is what the instructions above do, in order, starting from that memory. (A <code>?</code> means we have not set that register yet.)</p>
 <table>
 <thead><tr><th>Instruction</th><th>A</th><th>HL</th><th>What happened</th></tr></thead>
 <tbody>
 <tr><td><code>LD A, 10</code></td><td><strong>10</strong></td><td>?</td><td>A is set to the number 10. Nothing in memory changes</td></tr>
 <tr><td><code>LD A, (my_byte)</code></td><td><strong>42</strong></td><td>?</td><td>A gets the <em>value</em> stored at address 0x9000</td></tr>
-<tr><td><code>LD HL, my_array</code></td><td>42</td><td><strong>0x9009</strong></td><td>HL gets the <em>address</em> itself, not a value</td></tr>
-<tr><td><code>LD A, (HL)</code></td><td><strong>1</strong></td><td>0x9009</td><td>A gets the value stored at the address in HL: the 1 at 0x9009</td></tr>
-<tr><td><code>LD (my_byte), A</code></td><td>1</td><td>0x9009</td><td>Address 0x9000 now holds <strong>1</strong> (it was 42)</td></tr>
-<tr><td><code>LD (HL), 99</code></td><td>1</td><td>0x9009</td><td>Address 0x9009 now holds <strong>99</strong>, so the array is 99, 2, 3, 4, 5</td></tr>
+<tr><td><code>LD HL, my_string</code></td><td>42</td><td><strong>0x9003</strong></td><td>HL gets the <em>address</em> itself, not a value</td></tr>
+<tr><td><code>LD A, (HL)</code></td><td><strong>72</strong></td><td>0x9003</td><td>A gets the value stored at the address in HL: 72, the code for H</td></tr>
+<tr><td><code>LD (my_byte), A</code></td><td>72</td><td>0x9003</td><td>Address 0x9000 now holds <strong>72</strong> (it was 42)</td></tr>
+<tr><td><code>LD (HL), 'J'</code></td><td>72</td><td>0x9003</td><td>Address 0x9003 now holds <strong>74</strong>, the code for J, so the string is now &quot;Jello&quot;</td></tr>
 </tbody>
 </table>
-<p><strong>Parentheses mean &ldquo;the contents at this address&rdquo;.</strong> This is the single most important syntax rule in Z80 assembly, and the two loads in the table show it. <code>LD A, (my_byte)</code> has parentheses, so the CPU goes to the address and reads the value stored there. <code>LD HL, my_array</code> has none, so the CPU just loads the address number itself and never looks at what is stored there. It is the difference between reading a value from a postbox and writing down the postbox&#x27;s location. Both are useful, but mixing them up is one of the most common beginner mistakes in Z80 programming.</p>
+<p><strong>Parentheses mean &ldquo;the contents at this address&rdquo;.</strong> This is the single most important syntax rule in Z80 assembly, and the two loads in the table show it. <code>LD A, (my_byte)</code> has parentheses, so the CPU goes to the address and reads the value stored there. <code>LD HL, my_string</code> has none, so the CPU just loads the address number itself and never looks at what is stored there. It is the difference between reading a value from a postbox and writing down the postbox&#x27;s location. Both are useful, but mixing them up is one of the most common beginner mistakes in Z80 programming.</p>
 <p>To verify that your loads and stores are working, use the debug routines:</p>
 <pre><code>    <span class="keyword">LD</span> A, (my_byte)      <span class="comment">; Load the value</span>
     <span class="keyword">CALL</span> print_number    <span class="comment">; Display it on screen - should show 42</span>
@@ -486,7 +484,18 @@ tr.highlight-row {
 <span class="comment">; Negate</span>
     <span class="keyword">NEG</span>                  <span class="comment">; A = 0 - A (two&#x27;s complement: 5 becomes 251, i.e. -5)</span></code></pre>
 <p><code>NEG</code> negates the number in A, working out 0 &minus; A. The Z80 stores a negative number as 256 minus its positive value, so &minus;5 is stored as 251. This way of storing negative numbers is called <em>two&#x27;s complement</em>. Chapter 4 shows a related instruction, <code>CPL</code>, which flips every bit.</p>
-<p>Two more arithmetic instructions, <code>ADC</code> and <code>SBC</code>, also take the carry flag into account. They are what you use for numbers too big for a register pair, and Chapter 7 shows them at work.</p>
+<h3 id="the-flags-register">The Flags Register</h3>
+<p>Most arithmetic and logic instructions leave a note about their result in the <strong>F register</strong>, which is a set of one-bit <strong>flags</strong>. Later instructions can act on those flags, and Chapter 6 shows how. For now it is enough to know what the flags mean, because they are mentioned from here on:</p>
+<ul>
+<li><strong>Z (Zero):</strong> set if the result was zero.</li>
+<li><strong>C (Carry):</strong> set when the result did not fit in 8 bits. Think of it as the CPU saying &ldquo;the answer didn&#x27;t fit&rdquo;.</li>
+<li><strong>S (Sign):</strong> set if bit 7 of the result is 1, which means a negative number if you are treating the value as signed.</li>
+<li><strong>P/V (Parity/Overflow):</strong> parity after a logic instruction, overflow after arithmetic. This guide does not use it.</li>
+</ul>
+<p>The carry flag is the one to watch in this chapter. Adding 200 and 100 gives 300, which is too big for a byte, so A wraps around to 44 (300 &minus; 256) and the carry flag is set. Subtracting 20 from 10 goes below zero, so A wraps around to 246 (256 &minus; 10) and the carry flag is set.</p>
+<p>A flag keeps its value until another instruction changes it. Instructions differ in which flags they change, and <code>LD</code> changes none of them.</p>
+
+<p>Two more arithmetic instructions, <code>ADC</code> and <code>SBC</code>, also take the carry flag into account. They are what you use for numbers too big for a register pair, and Chapter 8 shows them at work.</p>
 <h3 id="building-an-expression">Building an Expression</h3>
 <p>Let&#x27;s compute result = (10 + 5) * 2 and verify the answer:</p>
 <pre><code>    <span class="keyword">LD</span> A, 10             <span class="comment">; A = 10</span>
@@ -496,18 +505,52 @@ tr.highlight-row {
 
     <span class="comment">; Verify the result using debug output</span>
     <span class="keyword">CALL</span> print_number    <span class="comment">; Should display 30</span></code></pre>
-<p>Multiplying by 2 is easy: add the value to itself. Chapter 4 shows how shifts do the same job, and how other multiplications are built from shifts and adds.</p>
+<p>Multiplying by 2 is easy: add the value to itself. Chapter 5 shows how shifts do the same job, and how other multiplications are built from shifts and adds.</p>
+<h3 id="arithmetic-try-it">Try It Yourself</h3>
+<p>Copy the program below into VS Code, save it as <code>arithmetic.asm</code> in the same folder as <code>debug_output.asm</code>, then assemble and run it. It works out <code>(a + b) * 2 - c</code> one instruction at a time, then shows what happens when an answer does not fit in a byte.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="comment">; --- result = (a + b) * 2 - c, one instruction at a time ---</span>
+    <span class="keyword">LD</span> A, 10             <span class="comment">; a</span>
+    <span class="keyword">LD</span> B, 5              <span class="comment">; b</span>
+    <span class="keyword">ADD</span> A, B             <span class="comment">; A = a + b = 15</span>
+    <span class="keyword">ADD</span> A, A             <span class="comment">; A = (a + b) * 2 = 30</span>
+    <span class="keyword">LD</span> B, 4              <span class="comment">; c</span>
+    <span class="keyword">SUB</span> B                <span class="comment">; A = (a + b) * 2 - c = 26</span>
+    <span class="keyword">CALL</span> print_number    <span class="comment">; Prints: 26</span>
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10
+
+    <span class="comment">; --- What happens when the answer does not fit in a byte ---</span>
+    <span class="keyword">LD</span> A, 200
+    <span class="keyword">ADD</span> A, 100           <span class="comment">; 300 does not fit: A wraps around to 300 - 256</span>
+                         <span class="comment">; (and the carry flag is set)</span>
+    <span class="keyword">CALL</span> print_number    <span class="comment">; Prints: 44</span>
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10
+
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> "debug_output.asm"
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Expected output on screen:</p>
+<pre><code>26
+44</code></pre>
+<p>The first part is the expression from earlier with a subtraction added. A high-level language lets you write the whole line as one expression. Here the order of the steps, and which register holds each partial result, is up to you.</p>
+<p>The second part is the surprising one. <code>200 + 100</code> is 300, which needs more than 8 bits, so A wraps around to 300 &minus; 256 = 44 and the program carries on with no warning. As the section on the flags explained, the carry flag is set when this happens. The program ignores it, which is why the answer is silently wrong. Chapter 6 shows how to test the carry flag.</p>
 <p><strong>Compared with high-level languages:</strong> Where a high-level language gives you <code>*</code> and <code>/</code>, the Z80 has no MUL or DIV instructions. Multiplication and division must be implemented in software, typically through repeated addition/subtraction or shifts and adds. This is why early games often used powers of 2 for sizes and speeds.</p>
 </section>
 
-<section id="4-bits-logic-shifts">
-<h1>4. Bits, Logic &amp; Shifts</h1>
+<section id="4-bits-logic">
+<h1>4. Bits &amp; Logic</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 
 <h2 id="in-high-level-languages-bits">In High-Level Languages</h2>
-<p>Most day-to-day code uses <strong>logical</strong> operators: <code>&amp;&amp;</code>, <code>||</code> and <code>!</code> (or <code>and</code>, <code>or</code> and <code>not</code>). They work on whole true/false values, as in <code>if (a &amp;&amp; b)</code>. High-level languages also have <strong>bitwise</strong> operators: <code>&amp;</code>, <code>|</code>, <code>^</code>, <code>~</code>, <code>&lt;&lt;</code> and <code>&gt;&gt;</code>. These look similar but do something quite different, because they work on the individual bits inside a number rather than on true and false. Many programmers rarely use them, and some have never needed to, so if they are unfamiliar to you that is normal. They tend to turn up only for flags, masks and packed data, because integers, booleans and comparisons do the everyday work, and the language hides how a number is actually laid out in memory.</p>
+<p>Most day-to-day code uses <strong>logical</strong> operators: <code>&amp;&amp;</code>, <code>||</code> and <code>!</code> (or <code>and</code>, <code>or</code> and <code>not</code>). They work on whole true/false values, as in <code>if (a &amp;&amp; b)</code>. High-level languages also have <strong>bitwise</strong> operators: <code>&amp;</code>, <code>|</code>, <code>^</code> and <code>~</code>. These look similar but do something quite different, because they work on the individual bits inside a number rather than on true and false. Many programmers rarely use them, and some have never needed to, so if they are unfamiliar to you that is normal. They tend to turn up only for flags, masks and packed data, because integers, booleans and comparisons do the everyday work, and the language hides how a number is actually laid out in memory.</p>
 <h2 id="in-z80-assembly-bits">In Z80 Assembly</h2>
-<p>Here bits are the everyday currency. One byte often packs several unrelated values, even the difference between a capital letter and a small one is a single bit, and shifting is how you multiply and divide. The Z80 gives you an instruction for each bitwise operation, one for each kind of shift, and three that work on a single named bit.</p>
+<p>Here bits are the everyday currency. One byte often packs several unrelated values, and even the difference between a capital letter and a small one is a single bit. The Z80 gives you an instruction for each bitwise operation (AND, OR, XOR and CPL) and three that work on a single named bit.</p>
 
 <h3 id="logic-instructions">Logic Instructions</h3>
 <p>These instructions work on individual bits. Each bit in A is compared with the corresponding bit in the other register, one bit at a time. The examples below use the <code>%</code> prefix to write numbers in binary (e.g. <code>%00000001</code> is the value 1, with each digit representing one bit). This makes it easy to see exactly which bits are being affected:</p>
@@ -554,8 +597,38 @@ After two XORs ('a') 0 1 1 0 0 0 0 1</code></pre>
     <span class="keyword">LD</span> A, <span class="string">'h'</span>
     <span class="keyword">AND</span> B                <span class="comment">; Clear bit 5: A = 'H' </span></code></pre>
 <p>CPL gives the <em>one&#x27;s complement</em> of A. <code>NEG</code> from Chapter 3 gives the <em>two&#x27;s complement</em>, which is the negative of the number. The two are one step apart: <code>NEG</code> has the same effect as <code>CPL</code> followed by <code>INC A</code>.</p>
-<h3 id="shifts-and-rotates">Shifts and Rotates</h3>
-<p>A <strong>shift</strong> slides every bit of a register one place to the left or right. The bit that falls off the end goes into the carry flag, and a new bit is fed in at the other end. Shifting an unsigned number left by one place doubles it, and shifting right halves it, so shifts are how the Z80 multiplies and divides by powers of two.</p>
+
+<h3 id="bit-operations">Testing, Setting and Clearing Single Bits</h3>
+<p>AND, OR and XOR work on masks. When you only want one bit, the Z80 has three instructions that name the bit directly, counting from 0 at the right:</p>
+<ul>
+<li><code>BIT n, r</code> tests bit <em>n</em>. The Zero flag (Chapter 3) is set if the bit is <strong>0</strong>. Nothing is changed.</li>
+<li><code>SET n, r</code> forces bit <em>n</em> to 1.</li>
+<li><code>RES n, r</code> forces bit <em>n</em> to 0 (&ldquo;reset&rdquo;).</li>
+</ul>
+<p>They work on any register, on <code>(HL)</code>, and on <code>(IX+d)</code>, so you can change a bit in memory without going through A first, and SET and RES do not touch the flags. They are the tidy way to write the case-changing examples from earlier in this chapter:</p>
+<pre><code>    <span class="keyword">LD</span> A, <span class="string">'a'</span>            <span class="comment">; %01100001</span>
+    <span class="keyword">RES</span> 5, A             <span class="comment">; Clear bit 5: 'A'  (same as AND %11011111)</span>
+    <span class="keyword">SET</span> 5, A             <span class="comment">; Set bit 5: 'a'    (same as OR %00100000)</span>
+    <span class="keyword">BIT</span> 5, A             <span class="comment">; Test bit 5. The Zero flag is set if it is 0 (upper case)</span></code></pre>
+<p><code>SET</code> and <code>RES</code> can also change a character in memory directly:</p>
+<pre><code>    <span class="keyword">LD</span> HL, text          <span class="comment">; HL = the address of the string</span>
+    <span class="keyword">RES</span> 5, (HL)          <span class="comment">; Clear bit 5 of the first character: 'h' becomes 'H'</span>
+
+<span class="label">text</span>: <span class="directive">DB</span> "hello", 0      <span class="comment">; The string is now "Hello"</span></code></pre>
+<p><code>BIT</code> only sets the Zero flag. To act on the result you use a conditional jump, which Chapter 6 introduces.</p>
+<p><strong>Compared with high-level languages:</strong> Bit operations are not a corner of the language here but the main way data is packed and tested: one byte holds several values at once. There is also no true/false type and no logical AND, OR or NOT; you combine bits, or compare numbers and test flags.</p>
+</section>
+
+<section id="5-shifts-rotates">
+<h1>5. Shifts &amp; Rotates</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-shifts">In High-Level Languages</h2>
+<p>The shift operators <code>&lt;&lt;</code> and <code>&gt;&gt;</code> move the bits of a number left or right. Shifting left by <em>n</em> places multiplies by 2 to the power <em>n</em>, and shifting right divides, so you will see them in code that packs bits or squeezes out speed. Most of the time you simply write <code>*</code> and <code>/</code> and leave the compiler to choose a shift where one is faster.</p>
+<h2 id="in-z80-assembly-shifts">In Z80 Assembly</h2>
+<p>The Z80 has no multiply or divide instruction, so shifts are not an optimisation here but the basic tool. There is an instruction for each kind of shift and rotate, and each moves a register by exactly one place.</p>
+
+<p>A <strong>shift</strong> slides every bit of a register one place to the left or right. The bit that falls off the end goes into the carry flag (Chapter 3), and a new bit is fed in at the other end. Shifting an unsigned number left by one place doubles it, and shifting right halves it, so shifts are how the Z80 multiplies and divides by powers of two.</p>
 <table>
 <thead><tr><th>Instruction</th><th>What it does</th><th>Typical use</th></tr></thead>
 <tbody>
@@ -575,17 +648,17 @@ After two XORs ('a') 0 1 1 0 0 0 0 1</code></pre>
     <span class="keyword">ADD</span> A, C             <span class="comment">; A = 35   (x5)</span>
     <span class="keyword">SLA</span> A                <span class="comment">; A = 70   (x10)</span>
     <span class="keyword">CALL</span> print_number    <span class="comment">; Should display 70</span></code></pre>
-<p>The result must still fit in 8 bits. Beyond that, you use the carry flag to pass the lost bit into a second register, the same idea as ADC uses for addition (Chapter 7). To double the 16-bit value in HL, shift the low byte left, then rotate the high byte left through the carry so the bit that fell out of L comes in at the bottom of H:</p>
+<p>The result must still fit in 8 bits. Beyond that, you use the carry flag to pass the lost bit into a second register, the same idea as ADC uses for addition (Chapter 8). To double the 16-bit value in HL, shift the low byte left, then rotate the high byte left through the carry so the bit that fell out of L comes in at the bottom of H:</p>
 <pre><code>    <span class="keyword">LD</span> HL, 300           <span class="comment">; H = 1, L = 44</span>
     <span class="keyword">SLA</span> L                <span class="comment">; L = 88, carry = 0 (bit 7 of 44 was 0)</span>
     <span class="keyword">RL</span> H                 <span class="comment">; H = 2: HL is now 600 (2 * 256 + 88)</span></code></pre>
-<p>The bit that falls off the end is not lost: it goes into the carry flag, so a shift also tells you something about the number. Shifting right divides by 2, and the carry flag holds the remainder:</p>
+<p>Because the bit that falls off goes into the carry flag, a shift also tells you something about the number. Shifting right divides by 2, and the carry flag holds the remainder:</p>
 <pre><code>    <span class="keyword">LD</span> A, 13             <span class="comment">; %00001101</span>
     <span class="keyword">SRL</span> A                <span class="comment">; A = %00000110 (6), which is 13 divided by 2</span>
                          <span class="comment">; The bit that fell off was 1, so the carry flag is SET: 13 was odd</span></code></pre>
 <pre><code>Before:   0 0 0 0 1 1 0 1   = 13
 SRL A:    0 0 0 0 0 1 1 0   = 6      carry flag = 1 (the bit that fell off the end)</code></pre>
-<p>Chapter 5 shows how to act on the carry flag with a conditional jump, and Chapter 6 uses it to examine every bit of a number in turn.</p>
+<p>Chapter 6 shows how to act on the carry flag with a conditional jump, and Chapter 7 uses it to examine every bit of a number in turn.</p>
 <p>Finally, <code>SRA</code> is the right shift for <em>signed</em> numbers. A negative number has bit 7 set, as in the example of &minus;5 stored as 251, so a right shift must leave bit 7 as it was. <code>SRA</code> does that, while <code>SRL</code> always feeds in a 0. Take &minus;4, which is stored as <code>%11111100</code>:</p>
 <pre><code>    <span class="keyword">LD</span> A, <span class="number">%11111100</span>      <span class="comment">; -4</span>
     <span class="keyword">SRA</span> A                <span class="comment">; A = %11111110: -2, which is -4 divided by 2</span></code></pre>
@@ -593,52 +666,26 @@ SRL A:    0 0 0 0 0 1 1 0   = 6      carry flag = 1 (the bit that fell off the e
 SRA A              1 1 1 1 1 1 1 0   = -2    (bit 7 keeps its value)
 SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre>
 <p>With <code>SRA</code> the result is still negative and is the correct &minus;2. With <code>SRL</code> the 0 in bit 7 turns it into 126, which is wrong for a negative number.</p>
-
-<h3 id="bit-operations">Testing, Setting and Clearing Single Bits</h3>
-<p>AND, OR and XOR work on masks. When you only want one bit, the Z80 has three instructions that name the bit directly, counting from 0 at the right:</p>
-<ul>
-<li><code>BIT n, r</code> tests bit <em>n</em>. The Zero flag is set if the bit is <strong>0</strong>. Nothing is changed.</li>
-<li><code>SET n, r</code> forces bit <em>n</em> to 1.</li>
-<li><code>RES n, r</code> forces bit <em>n</em> to 0 (&ldquo;reset&rdquo;).</li>
-</ul>
-<p>They work on any register, on <code>(HL)</code>, and on <code>(IX+d)</code>, so you can change a bit in memory without going through A first, and SET and RES do not touch the flags. They are the tidy way to write the case-changing examples from earlier in this chapter:</p>
-<pre><code>    <span class="keyword">LD</span> A, <span class="string">'a'</span>            <span class="comment">; %01100001</span>
-    <span class="keyword">RES</span> 5, A             <span class="comment">; Clear bit 5: 'A'  (same as AND %11011111)</span>
-    <span class="keyword">SET</span> 5, A             <span class="comment">; Set bit 5: 'a'    (same as OR %00100000)</span>
-    <span class="keyword">BIT</span> 5, A             <span class="comment">; Test bit 5. The Zero flag is set if it is 0 (upper case)</span></code></pre>
-<p><code>SET</code> and <code>RES</code> can also change a character in memory directly:</p>
-<pre><code>    <span class="keyword">LD</span> HL, text          <span class="comment">; HL = the address of the string</span>
-    <span class="keyword">RES</span> 5, (HL)          <span class="comment">; Clear bit 5 of the first character: 'h' becomes 'H'</span>
-
-<span class="label">text</span>: <span class="directive">DB</span> "hello", 0      <span class="comment">; The string is now "Hello"</span></code></pre>
-<p><code>BIT</code> only sets the Zero flag. To act on the result you use a conditional jump, which Chapter 5 introduces.</p>
-<p><strong>Compared with high-level languages:</strong> Bit operations are not a corner of the language here but the main way data is packed and tested: one byte holds several values at once. There is also no true/false type and no logical AND, OR or NOT; you combine bits, or compare numbers and test flags. And nothing protects you when bits are shifted out of a register: the last one lands in the carry flag, and if you do not use it, it is gone.</p>
+<p><strong>Compared with high-level languages:</strong> A high-level language has <code>x &lt;&lt; 3</code>, which shifts a number of any width by any amount in one step. A Z80 shift moves one register by one place, so multiplying by 8 is three shifts. A register is only 8 bits wide, so bits can fall off the end: the last one lands in the carry flag, and if you do not use it, it is gone. Right shifts also come in two kinds, <code>SRL</code> for unsigned numbers and <code>SRA</code> for signed ones, where a high-level language chooses between them from the type of the variable.</p>
 </section>
 
-<section id="5-control-flow-conditionals">
-<h1>5. Control Flow: Conditionals</h1>
+<section id="6-control-flow-conditionals">
+<h1>6. Control Flow: Conditionals</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 
 <h2 id="in-high-level-languages-4">In High-Level Languages</h2>
 <p>You write if/else blocks: if (x &gt; 10) { doThis(); } else { doThat(); }. The language handles the branching logic invisibly.</p>
 <h2 id="in-z80-assembly-3">In Z80 Assembly</h2>
-<p>Conditionals work through two mechanisms: the flags register and conditional jumps. Every arithmetic or comparison instruction sets flags. You then use those flags to decide whether to jump.</p>
-<h3 id="the-flags-register">The Flags Register</h3>
-<p>The F register contains several flag bits that reflect the result of the last operation:</p>
-<p>Z (Zero): Set if the result was zero.</p>
-<p>C (Carry): Set when a result does not fit in 8 bits. For addition, the carry flag is set if the result exceeds 255 — for example, 200 + 100 = 300, which is too large for a single byte, so the carry flag is set and A wraps around to 44 (300 - 256). For subtraction, the carry flag is set if the result would go below 0 — for example, 10 - 20 = -10, which is not a valid unsigned number, so the carry flag is set and A wraps around to 246 (256 - 10). Think of it as the CPU's way of saying "the answer didn't fit" — you can then check the carry flag to detect the overflow, or use ADC and SBC (see &quot;Beyond 16 Bits: ADC and SBC&quot; in Chapter 7) to carry the extra bit into the next byte of a multi-byte calculation.</p>
-
-<p>S (Sign): Set if the result was negative (bit 7 is 1).</p>
-<p>P/V (Parity/Overflow): Context-dependent—parity for logic ops, overflow for arithmetic.</p>
+<p>Conditionals work through two mechanisms: the flags (introduced in Chapter 3) and conditional jumps. Every arithmetic or comparison instruction sets flags. You then use those flags to decide whether to jump.</p>
 <h3 id="conditional-jumps">Conditional Jumps</h3>
-<p>Jump instructions send execution to a <strong>label</strong>, a name for a point in your code (see the Introduction). Labels also name subroutines, as you will see in the <a href="#7-functions">Functions</a> chapter.</p>
+<p>Jump instructions send execution to a <strong>label</strong>, a name for a point in your code (see the Introduction). Labels also name subroutines, as you will see in the <a href="#8-functions">Functions</a> chapter.</p>
 <pre><code>    <span class="keyword">JP</span> Z, label          <span class="comment">; Jump if zero flag is set</span>
     <span class="keyword">JP</span> NZ, label         <span class="comment">; Jump if zero flag is NOT set</span>
     <span class="keyword">JP</span> C, label          <span class="comment">; Jump if carry flag is set</span>
     <span class="keyword">JP</span> NC, label         <span class="comment">; Jump if carry flag is NOT set</span>
     <span class="keyword">JP</span> M, label          <span class="comment">; Jump if sign flag is set (negative)</span>
     <span class="keyword">JP</span> P, label          <span class="comment">; Jump if sign flag is clear (positive)</span></code></pre>
-<p>There is also <strong>JR</strong> (Jump Relative), which works the same way but encodes the destination as an offset from the current position rather than an absolute address. JR is one byte smaller than JP, but it can only jump within -128 to +127 bytes of the current instruction, and it only supports four conditions: Z, NZ, C, and NC. Use JR for short, nearby branches and JP when the target is far away or you need the S or P/V flags.</p>
+<p>There is also <strong>JR</strong> (Jump Relative), which works the same way but encodes the destination as an offset from the current position rather than an absolute address. JR is one byte smaller than JP, but it can only jump within -128 to +127 bytes of the current instruction, and it only supports four conditions: Z, NZ, C, and NC. Use JR for short, nearby branches and JP when the target is far away or you need the S or P/V flags. The examples in this guide use JR wherever the target is close.</p>
 <h3 id="conditional-calls-and-returns">Conditional Calls and Returns</h3>
 <p>CALL and RET accept the same conditions as JP: <code>CALL Z, label</code> calls only if the Zero flag is set, and <code>RET NC</code> returns only if the Carry flag is clear. A conditional <code>RET</code> is the neat way to write a guard at the top of a subroutine, as in the <code>print_string</code> routine in Appendix 1. This one prints A only if it is not zero:</p>
 <pre><code><span class="comment">; Print A as a number, unless A is zero</span>
@@ -651,7 +698,7 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <span class="comment">; The caller could equally skip the call itself:</span>
     <span class="keyword">OR</span> A
     <span class="keyword">CALL</span> NZ, print_number</code></pre>
-<p>One more jump is worth knowing: <code>JP (HL)</code> jumps to the address held in HL. Despite the parentheses it does not read memory; it just copies HL into the program counter. Chapter 7 uses it to build a jump table.</p>
+<p>One more jump is worth knowing: <code>JP (HL)</code> jumps to the address held in HL. Despite the parentheses it does not read memory; it just copies HL into the program counter (PC), the register that holds the address of the next instruction to run. Chapter 8 uses it to build a jump table.</p>
 
 <h3 id="comparison">Comparison</h3>
 <pre><code>    <span class="keyword">CP</span> B                 <span class="comment">; Compare A with B (sets flags, doesn&#x27;t change A)</span>
@@ -668,20 +715,23 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <li><code>CP n</code> then <code>JR C</code> — jump if A is less than n</li>
 <li><code>CP n</code> then <code>JR NC</code> — jump if A is greater than or equal to n</li>
 </ul>
+<p>To test whether A is zero you could write <code>CP 0</code>, but there is a shorter way: <code>OR A</code>. ORing a value with itself leaves it unchanged, but like every logic instruction it sets the flags from the result, so the Zero flag is set exactly when A is 0. It is a byte smaller and faster than <code>CP 0</code>, so you will see it used this way throughout this guide:</p>
+<pre><code>    <span class="keyword">OR</span> A                 <span class="comment">; A is unchanged. Z is set if A is 0</span>
+    <span class="keyword">JR</span> Z, is_zero         <span class="comment">; Jump if A was 0</span></code></pre>
 <h3 id="building-an-if-else">Building an If/Else</h3>
 <p>Here&#x27;s how to implement if (a == 10) { b = 1 } else { b = 0 }, with debug output to verify:</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
     <span class="keyword">CALL</span> debug_init
     <span class="keyword">LD</span> A, (var_a)        <span class="comment">; Load a</span>
     <span class="keyword">CP</span> 10                <span class="comment">; Compare with 10 (sets Z if equal)</span>
-    <span class="keyword">JP</span> NZ, else_block    <span class="comment">; If not equal, jump to else</span>
+    <span class="keyword">JR</span> NZ, else_block    <span class="comment">; If not equal, jump to else</span>
 
     <span class="comment">; If block (a == 10)</span>
     <span class="keyword">LD</span> A, 1
     <span class="keyword">LD</span> (var_b), A
     <span class="keyword">LD</span> HL, msg_equal
     <span class="keyword">CALL</span> print_string    <span class="comment">; Print confirmation</span>
-    <span class="keyword">JP</span> end_if            <span class="comment">; Skip the else block</span>
+    <span class="keyword">JR</span> end_if            <span class="comment">; Skip the else block</span>
 
 <span class="label">else_block</span>:
     <span class="comment">; Else block (a != 10)</span>
@@ -706,8 +756,8 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <p><strong>Compared with high-level languages:</strong> There&#x27;s no implicit &#x27;else&#x27; structure. You must explicitly jump over blocks you don&#x27;t want to execute. Every branch is a goto by another name. The structure exists only in how you lay out your labels and jumps.</p>
 </section>
 
-<section id="6-control-flow-loops">
-<h1>6. Control Flow: Loops</h1>
+<section id="7-control-flow-loops">
+<h1>7. Control Flow: Loops</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 
 <h2 id="in-high-level-languages-5">In High-Level Languages</h2>
@@ -726,11 +776,11 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <pre><code><span class="comment">; while (a != 0) { a--; }</span>
 <span class="label">while_start</span>:
     <span class="keyword">LD</span> A, (var_a)        <span class="comment">; Load the current value from memory into A</span>
-    <span class="keyword">CP</span> 0                 <span class="comment">; Is it 0?</span>
-    <span class="keyword">JP</span> Z, while_end      <span class="comment">; If yes, exit the loop</span>
+    <span class="keyword">OR</span> A                 <span class="comment">; Is it 0?</span>
+    <span class="keyword">JR</span> Z, while_end      <span class="comment">; If yes, exit the loop</span>
     <span class="keyword">DEC</span> A                <span class="comment">; Subtract 1</span>
     <span class="keyword">LD</span> (var_a), A        <span class="comment">; Store the new value back to memory</span>
-    <span class="keyword">JP</span> while_start       <span class="comment">; Jump back to the top and check again</span>
+    <span class="keyword">JR</span> while_start       <span class="comment">; Jump back to the top and check again</span>
 <span class="label">while_end</span>:
 
 <span class="label">var_a</span>: <span class="directive">DB</span> 5              <span class="comment">; Starting value — the loop will run 5 times</span></code></pre>
@@ -739,10 +789,10 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <pre><code><span class="comment">; Same result, but faster — no unnecessary memory access inside the loop</span>
     <span class="keyword">LD</span> A, (var_a)        <span class="comment">; Load once before the loop</span>
 <span class="label">while_start</span>:
-    <span class="keyword">CP</span> 0                 <span class="comment">; Is A 0?</span>
-    <span class="keyword">JP</span> Z, while_end      <span class="comment">; If yes, done</span>
+    <span class="keyword">OR</span> A                 <span class="comment">; Is A 0?</span>
+    <span class="keyword">JR</span> Z, while_end      <span class="comment">; If yes, done</span>
     <span class="keyword">DEC</span> A                <span class="comment">; A still holds the value — no need to reload</span>
-    <span class="keyword">JP</span> while_start       <span class="comment">; Loop back (A carries the value with it)</span>
+    <span class="keyword">JR</span> while_start       <span class="comment">; Loop back (A carries the value with it)</span>
 <span class="label">while_end</span>:
     <span class="keyword">LD</span> (var_a), A        <span class="comment">; Store the final result (0) back to memory</span></code></pre>
 <p>The first version is the safe, general pattern — you would need it if the loop body used A for other things (like printing or calling a subroutine) and its value got overwritten. The second version works when nothing else in the loop touches A, so the value survives from one iteration to the next.</p>
@@ -780,10 +830,10 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
     <span class="keyword">CALL</span> print_number    <span class="comment">; Display the sum on screen</span>
     <span class="keyword">LD</span> A, 13
     <span class="keyword">RST</span> <span class="number">0x10</span>            <span class="comment">; Newline</span></code></pre>
-<p>With this approach, you can change the array data freely — just keep the length byte accurate. The Z80 has no built-in way to know how long an array is, so you must always track the length yourself, either by hardcoding it, storing it alongside the data like this, or using a terminator value (like the null terminator we use for strings).</p>
+<p>With this approach, you can change the array data freely — just keep the length byte accurate. The Z80 has no built-in way to know how long an array is, so you must track the length yourself. You can hardcode it, store it alongside the data as above, or use a terminator value like the null terminator we use for strings.</p>
 
 <h3 id="counting-bits">Looping Over the Bits of a Byte</h3>
-<p>Chapter 4 showed that a shift moves the bit that falls off into the carry flag. That makes it easy to loop over the bits of a byte: shift right eight times, and each time test the carry flag with <code>JR NC</code>. This counts the 1 bits in A:</p>
+<p>Chapter 5 showed that a shift moves the bit that falls off into the carry flag. That makes it easy to loop over the bits of a byte: shift right eight times, and each time test the carry flag with <code>JR NC</code>. This counts the 1 bits in A:</p>
 <pre><code>    <span class="keyword">LD</span> A, %10110101      <span class="comment">; The value to examine</span>
     <span class="keyword">LD</span> B, 8              <span class="comment">; Eight bits to look at</span>
     <span class="keyword">LD</span> C, 0              <span class="comment">; C = count of 1 bits</span>
@@ -798,7 +848,7 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <p><code>DJNZ</code> repeats the body eight times, once per bit. The <code>JR NC</code> skips the <code>INC C</code> when the bit that fell off was 0, so only the 1 bits are counted.</p>
 
 <h3 id="interrupts">Interrupts and HALT</h3>
-<p>The next example uses <code>HALT</code> to measure time, so this is the place to explain interrupts. An <strong>interrupt</strong> is a signal from hardware that makes the CPU stop what it is doing, run a short handler routine, and then carry on where it left off. It is the assembly version of an event callback. The Spectrum&#x27;s display hardware raises an interrupt 50 times a second, at the start of every screen frame. The handler in the ROM (at address 0x0038, the <code>RST 0x38</code> entry you will meet in Chapter 9) scans the keyboard, updates a frame counter and returns, which is why BASIC&#x27;s keyboard keeps working.</p>
+<p>The next example uses <code>HALT</code> to measure time, so this is the place to explain interrupts. An <strong>interrupt</strong> is a signal from hardware that makes the CPU stop what it is doing, run a short handler routine, and then carry on where it left off. It is the assembly version of an event callback. The Spectrum&#x27;s display hardware raises an interrupt 50 times a second, at the start of every screen frame. The handler in the ROM (at address 0x0038, the <code>RST 0x38</code> entry you will meet in Chapter 10) scans the keyboard, updates a frame counter and returns, which is why BASIC&#x27;s keyboard keeps working.</p>
 <p>The Z80 has two kinds of interrupt. The <strong>maskable interrupt</strong> (INT) can be switched on with <code>EI</code> and off with <code>DI</code>; this is the 50 times a second frame interrupt, and it is normally on. The <strong>non-maskable interrupt</strong> (NMI) cannot be disabled and jumps to address 0x0066; the Spectrum does not use it, so you can ignore it.</p>
 <p><code>HALT</code> stops the CPU until the next interrupt arrives. Since interrupts come every 20ms, each <code>HALT</code> is a pause of up to 20ms, and a loop of HALTs is the simplest way to wait on the Spectrum. If interrupts are disabled with <code>DI</code>, a HALT never wakes up, and only a reset will get you out.</p>
 <pre><code>    <span class="keyword">EI</span>                   <span class="comment">; Make sure interrupts are enabled</span>
@@ -806,7 +856,7 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 
 <h3 id="loops-try-it">Try It Yourself</h3>
 <p>Copy the program below into VS Code, save it as <code>loops.asm</code>, then assemble and run it. It cycles the screen border through all eight colours, holding each one for half a second so you can see it change. It uses both loop patterns from this section at the same time: a DJNZ inner loop for the delay, and a while-style outer loop to step through the colours.</p>
-<p>The border colour is controlled by hardware port <code>0xFE</code>. Writing a value to it with <code>OUT (0xFE), A</code> sets the border immediately — bits 2:0 of A select the colour (0=black, 1=blue, 2=red, 3=magenta, 4=green, 5=cyan, 6=yellow, 7=white). Ports are how the Z80 talks to hardware outside its memory; the matching <code>IN</code> instruction reads the keyboard, and Chapter 9 covers it fully. For now, just treat it as "set border to the colour number in A".</p>
+<p>The border colour is controlled by hardware port <code>0xFE</code>. Writing a value to it with <code>OUT (0xFE), A</code> sets the border immediately — bits 2:0 of A select the colour (0=black, 1=blue, 2=red, 3=magenta, 4=green, 5=cyan, 6=yellow, 7=white). Ports are how the Z80 talks to hardware outside its memory; the matching <code>IN</code> instruction reads the keyboard, and Chapter 10 covers it fully. For now, just treat it as "set border to the colour number in A".</p>
 <p>Each <code>HALT</code> waits roughly 20ms (see the interrupts section above). Looping 25 times gives a half-second pause between colour changes — long enough to see each one clearly.</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
@@ -826,7 +876,7 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
     <span class="keyword">INC</span> C
     <span class="keyword">LD</span> A, C
     <span class="keyword">CP</span> 8                 <span class="comment">; Have we shown all 8 colours (0-7)?</span>
-    <span class="keyword">JP</span> NZ, colour_loop   <span class="comment">; No — go back for the next one</span>
+    <span class="keyword">JR</span> NZ, colour_loop   <span class="comment">; No — go back for the next one</span>
 
     <span class="keyword">RET</span>                  <span class="comment">; Yes — all colours shown, return to BASIC</span>
 
@@ -835,8 +885,8 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <p><strong>Compared with high-level languages:</strong> Infinite loops are trivially easy—just JP back to a label with no exit condition. There&#x27;s no for-each; you manually track the pointer and count. Off-by-one errors are common and unforgiving.</p>
 </section>
 
-<section id="7-functions">
-<h1>7. Functions</h1>
+<section id="8-functions">
+<h1>8. Functions</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 
 <h2 id="in-high-level-languages-6">In High-Level Languages</h2>
@@ -886,7 +936,7 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <pre><code><span class="comment">; SP+0  return address (low byte, high byte)</span>
 <span class="comment">; SP+2  second parameter (low byte, high byte)</span>
 <span class="comment">; SP+4  first parameter  (low byte, high byte)</span></code></pre>
-<p>You cannot read a stack value with <code>POP</code> without losing the return address, so the subroutine copies SP into <code>IX</code>, an index register, and reads the parameters at fixed offsets from it. <code>(IX+4)</code> means &ldquo;the byte at the address in IX, plus 4&rdquo;; Chapter 8 uses the same idea to reach the fields of a structure. <code>LD IX, 0</code> then <code>ADD IX, SP</code> is the standard way to copy SP into IX, because there is no direct <code>LD IX, SP</code>. The example below adds two numbers passed on the stack:</p>
+<p>You cannot read a stack value with <code>POP</code> without losing the return address, so the subroutine copies SP into <code>IX</code>, an index register, and reads the parameters at fixed offsets from it. <code>(IX+4)</code> means &ldquo;the byte at the address in IX, plus 4&rdquo;; Chapter 9 uses the same idea to reach the fields of a structure. <code>LD IX, 0</code> then <code>ADD IX, SP</code> is the standard way to copy SP into IX, because there is no direct <code>LD IX, SP</code>. The example below adds two numbers passed on the stack:</p>
 <pre><code><span class="comment">; Caller: push two 16-bit parameters, call, then clean up</span>
     <span class="keyword">LD</span> HL, <span class="number">10</span>            <span class="comment">; first parameter</span>
     <span class="keyword">PUSH</span> HL
@@ -990,8 +1040,8 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <p><strong>Compared with high-level languages:</strong> There&#x27;s no scope, no automatic cleanup, no type safety. If a subroutine corrupts a register the caller was using, the bug may manifest far from its cause. Documentation and discipline replace compiler enforcement.</p>
 </section>
 
-<section id="8-data-structures">
-<h1>8. Data Structures</h1>
+<section id="9-data-structures">
+<h1>9. Data Structures</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 
 <h2 id="in-high-level-languages-7">In High-Level Languages</h2>
@@ -1065,7 +1115,7 @@ PLAYER_LIVES <span class="directive">EQU</span> 5    <span class="comment">; Off
 <span class="comment">; 40003    +3      score (low byte)</span>
 <span class="comment">; 40004    +4      score (high byte)</span>
 <span class="comment">; 40005    +5      lives</span></code></pre>
-<p>To access these fields, we use the <strong>IX</strong> register. IX is a special 16-bit register that supports something the other registers do not: an offset using the <code>+</code> sign. When you write <code>(IX+2)</code>, it means "the byte at the address in IX, plus 2." The CPU calculates the address for you — if IX holds 40000, then <code>(IX+2)</code> reads from address 40002. This is perfect for structures because IX points to the start of the structure and the offset jumps to the field you want:</p>
+<p>Chapter 8 introduced the <strong>IX</strong> register and the form <code>(IX+2)</code>, which means &ldquo;the byte at the address in IX, plus 2&rdquo;. That is perfect for structures, because IX points to the start of the structure and the offset jumps to the field you want. If IX holds 40000, then <code>(IX+2)</code> reads from address 40002:</p>
 <pre><code><span class="comment">; Point IX at our player data</span>
     <span class="keyword">LD</span> IX, player1       <span class="comment">; IX = address of player1 (e.g. 40000)</span>
 
@@ -1120,96 +1170,41 @@ PLAYER_LIVES <span class="directive">EQU</span> 5    <span class="comment">; Off
 <span class="label">text</span>: <span class="directive">DB</span> <span class="string">"Hello World"</span>
 text_len EQU $ - text
       <span class="directive">DB</span> 0               <span class="comment">; Terminator, so print_string stops</span></code></pre>
-<p>That one instruction replaces a hand-written loop of a load, a compare, a conditional jump and a pointer increment. Each of the block instructions also has a single-step form that does one byte and stops: <code>LDI</code> and <code>LDD</code> copy one byte, and <code>CPI</code> and <code>CPD</code> compare one byte, with the pointer moving up (I) or down (D). The repeating forms are simply those forms run again until BC is 0 (and, for the compares, until a match). Chapter 9 uses <code>LDIR</code> in a different way, to spread one byte across the whole screen.</p>
+<p>That one instruction replaces a hand-written loop of a load, a compare, a conditional jump and a pointer increment. Each of the block instructions also has a single-step form that does one byte and stops: <code>LDI</code> and <code>LDD</code> copy one byte, and <code>CPI</code> and <code>CPD</code> compare one byte, with the pointer moving up (I) or down (D). The repeating forms are simply those forms run again until BC is 0 (and, for the compares, until a match). Chapter 10 uses <code>LDIR</code> in a different way, to spread one byte across the whole screen.</p>
 
 <p><strong>Compared with high-level languages:</strong> No bounds checking whatsoever. Read past the end of an array and you get whatever garbage is in memory. Write past the end and you corrupt other data or code. Buffer overflows are not just possible—they&#x27;re easy.</p>
 </section>
 
-<section id="9-input-output">
-<h1>9. Input &amp; Output</h1>
+<section id="10-input-output">
+<h1>10. Input &amp; Output</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 
 <h2 id="in-high-level-languages-8">In High-Level Languages</h2>
 <p>print(), console.log(), scanf(), file streams—abstract interfaces that hide hardware details. The OS and runtime handle the actual communication with devices.</p>
 <h2 id="in-z80-assembly-on-the-zx-spectrum">In Z80 Assembly on the ZX Spectrum</h2>
-<p>The ZX Spectrum provides three ways to interact with hardware: the ROM routines (the library of Sinclair&#x27;s built-in code, which the debug output routines use), direct access to memory-mapped hardware such as the screen, and I/O ports such as the keyboard. This chapter covers them in that order. The ROM routines come first because you have already been using them since Chapter 1.</p>
+<p>The ZX Spectrum provides three ways to interact with hardware: the ROM routines, direct access to memory-mapped hardware such as the screen, and I/O ports such as the keyboard. The ROM routines are the library of Sinclair&#x27;s built-in code, and the debug output routines use them. This chapter covers the three in that order. The ROM routines come first because you have already been using them since Chapter 1.</p>
 <h3 id="rst-restart-instructions">RST (Restart) Instructions</h3>
 
 <p>You have been using <code>RST 0x10</code> and <code>CALL 0x1601</code> since Chapter 1. This section explains what they are: the Z80&#x27;s built-in shortcut instructions and the ZX Spectrum&#x27;s library of ROM routines.</p>
 
-<p>The Z80 has a set of special single-byte <code>CALL</code> instructions called <strong>RST</strong> (Restart). Where a normal <code>CALL</code> takes 3 bytes (the opcode plus a 2-byte address), an RST takes just 1 byte. The CPU pushes the current PC onto the stack and jumps to a fixed address, exactly like a <code>CALL</code>. When the routine hits <code>RET</code>, execution returns to where you left off.</p>
+<p>The Z80 has a set of special single-byte <code>CALL</code> instructions called <strong>RST</strong> (Restart). Where a normal <code>CALL</code> takes 3 bytes (the opcode plus a 2-byte address), an RST takes just 1 byte. The CPU pushes the address of the next instruction onto the stack and jumps to a fixed address, exactly like a <code>CALL</code>. When the routine hits <code>RET</code>, execution returns to where you left off.</p>
 
 <p>Think of them as built-in function calls &mdash; shorthand for the most commonly used routines. On the ZX Spectrum, the ROM at addresses 0x0000&ndash;0x3FFF contains Sinclair's operating system, and the RST addresses are entry points into key parts of it.</p>
 
 <p>The pattern is always the same: load registers with the values the routine expects, then execute the RST or CALL. It's the assembly equivalent of calling a library function.</p>
 
-<h3 id="the-rst-table">The RST Table</h3>
-
-<p>There are exactly 8 RST instructions. Each jumps to a fixed address that is a multiple of 8:</p>
-
+<h3 id="the-rst-table">The RST Addresses</h3>
+<p>There are exactly 8 RST instructions. Each jumps to a fixed address that is a multiple of 8. Three of them matter for this guide:</p>
 <table>
-<thead>
-<tr>
-<th>Instruction</th>
-<th>Jumps To</th>
-<th>Bytes</th>
-<th>ZX Spectrum Purpose</th>
-</tr>
-</thead>
+<thead><tr><th>Instruction</th><th>Jumps To</th><th>Bytes</th><th>ZX Spectrum Purpose</th></tr></thead>
 <tbody>
-<tr>
-<td><code>RST 0x00</code></td>
-<td><code>0x0000</code></td>
-<td>1</td>
-<td>Reset / power-on entry point</td>
-</tr>
-<tr>
-<td><code>RST 0x08</code></td>
-<td><code>0x0008</code></td>
-<td>1</td>
-<td>Error restart (reports errors to BASIC)</td>
-</tr>
-<tr class="highlight-row">
-<td><code>RST 0x10</code></td>
-<td><code>0x0010</code></td>
-<td>1</td>
-<td><strong>Print character in A to current channel</strong></td>
-</tr>
-<tr>
-<td><code>RST 0x18</code></td>
-<td><code>0x0018</code></td>
-<td>1</td>
-<td>Collect current character from BASIC line</td>
-</tr>
-<tr>
-<td><code>RST 0x20</code></td>
-<td><code>0x0020</code></td>
-<td>1</td>
-<td>Collect next character from BASIC line</td>
-</tr>
-<tr>
-<td><code>RST 0x28</code></td>
-<td><code>0x0028</code></td>
-<td>1</td>
-<td>Calculator engine (floating-point maths)</td>
-</tr>
-<tr>
-<td><code>RST 0x30</code></td>
-<td><code>0x0030</code></td>
-<td>1</td>
-<td>Create space in memory (BC bytes)</td>
-</tr>
-<tr>
-<td><code>RST 0x38</code></td>
-<td><code>0x0038</code></td>
-<td>1</td>
-<td>Maskable interrupt handler</td>
-</tr>
+<tr><td><code>RST 0x00</code></td><td><code>0x0000</code></td><td>1</td><td>Reset / power-on entry point</td></tr>
+<tr class="highlight-row"><td><code>RST 0x10</code></td><td><code>0x0010</code></td><td>1</td><td><strong>Print character in A to current channel</strong></td></tr>
+<tr><td><code>RST 0x38</code></td><td><code>0x0038</code></td><td>1</td><td>Maskable interrupt handler</td></tr>
 </tbody>
 </table>
-
-<p>The most commonly used is <code>RST 0x10</code> &mdash; the Spectrum's workhorse print routine. Almost every program that displays text uses it.</p>
-
+<p>The other five (<code>RST 0x08</code>, <code>0x18</code>, <code>0x20</code>, <code>0x28</code> and <code>0x30</code>) are used inside the ROM by the BASIC interpreter, for reporting errors, reading the BASIC line, floating-point maths and making room in memory. You will rarely need them.</p>
+<p>The most commonly used is <code>RST 0x10</code> &mdash; the Spectrum&#x27;s workhorse print routine. Almost every program that displays text uses it.</p>
 <h3 id="why-rst-instead-of-call">Why RST Instead of CALL?</h3>
 
 <p>You might wonder: if <code>RST 0x10</code> does the same as <code>CALL 0x0010</code>, why bother with RST at all? Two reasons:</p>
@@ -1218,7 +1213,7 @@ text_len EQU $ - text
 
 <p><strong>Speed:</strong> RST executes in 11 T-states vs 17 T-states for CALL. At 3.5 MHz, every cycle counts in time-critical code like games.</p>
 
-<p>The trade-off is that there are only 8 RST addresses available (0x00, 0x08, 0x10, 0x18, 0x20, 0x28, 0x30, 0x38). The ROM designers chose wisely which routines deserved these premium slots.</p>
+<p>The trade-off is that there are only 8 RST addresses available, so the ROM designers had to choose carefully which routines deserved these premium slots.</p>
 
 <h3 id="common-rom-routines">Common ROM Routines</h3>
 
@@ -1275,12 +1270,6 @@ text_len EQU $ - text
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>0x028E</code></td>
-<td>KEY-SCAN</td>
-<td>DE = key code</td>
-<td>Scan the keyboard for a keypress</td>
-</tr>
 <tr>
 <td><code>0x15D4</code></td>
 <td>WAIT-KEY</td>
@@ -1348,11 +1337,11 @@ text_len EQU $ - text
 
 <span class="label">print_loop</span>:
     <span class="keyword">LD</span> A, (HL)          <span class="comment">; load next character</span>
-    <span class="keyword">CP</span> 0                <span class="comment">; is it the null terminator?</span>
-    <span class="keyword">JP</span> Z, done          <span class="comment">; if yes, we're finished</span>
+    <span class="keyword">OR</span> A                <span class="comment">; is it the null terminator?</span>
+    <span class="keyword">JR</span> Z, done          <span class="comment">; if yes, we're finished</span>
     <span class="keyword">RST</span> <span class="number">0x10</span>            <span class="comment">; print it</span>
     <span class="keyword">INC</span> HL              <span class="comment">; move to next character</span>
-    <span class="keyword">JP</span> print_loop
+    <span class="keyword">JR</span> print_loop
 
 <span class="label">done</span>:
     <span class="keyword">RET</span>
@@ -1465,7 +1454,7 @@ text_len EQU $ - text
 
 <h3 id="memory-mapped-i-o">Memory-Mapped I/O</h3>
 <p>On the ZX Spectrum, the screen memory starts at address 16384 (0x4000). Writing directly to this memory changes what appears on screen. The example below fills it using LDIR.</p>
-<p><code>LDIR</code> copies BC bytes from the address in HL to the address in DE, one at a time, moving both pointers forward after each byte. Here the destination is one byte after the source, so each copy picks up the byte the previous copy just wrote, and the first byte gets spread across the whole block:</p>
+<p>As Chapter 9 explained, <code>LDIR</code> copies BC bytes from the address in HL to the address in DE. Here the destination is one byte after the source, so each copy picks up the byte the previous copy just wrote, and the first byte gets spread across the whole block:</p>
 <pre><code><span class="comment">; Fill ZX Spectrum screen with a pattern</span>
     <span class="keyword">LD</span> HL, 16384        <span class="comment">; Screen memory start</span>
     <span class="keyword">LD</span> DE, 16385
@@ -1473,7 +1462,7 @@ text_len EQU $ - text
     <span class="keyword">LD</span> (HL), 255         <span class="comment">; Fill pattern</span>
     <span class="keyword">LDIR</span>                 <span class="comment">; Block copy (fills screen)</span></code></pre>
 <h3 id="keyboard-input">Keyboard Input</h3>
-<p>The keyboard is read through an I/O port rather than memory. The Spectrum&#x27;s 40 keys are wired as eight <strong>half-rows</strong> of five keys each. (The physical keyboard has four rows of ten keys, and each row is split down the middle into a left half and a right half.) One read returns one half-row: the five low bits of the byte are its five keys, bit 0 being the key at the outer edge, and a bit is 0 if its key is down. The top three bits are not keys: bit 6 is the tape input (the EAR socket), and bits 5 and 7 are unused and read as 1.</p>
+<p>The keyboard is read through an I/O port rather than memory. The Spectrum&#x27;s 40 keys are wired as eight <strong>half-rows</strong> of five keys each. The physical keyboard has four rows of ten keys, and each row is split down the middle into a left half and a right half. One read returns one half-row. The five low bits of the byte are its five keys, with bit 0 the key at the outer edge, and a bit is 0 if its key is down. The top three bits are not keys: bit 6 is the tape input (the EAR socket), and bits 5 and 7 are unused and read as 1.</p>
 <p><code>IN A, (0xFE)</code> reads port 0xFE. The CPU also puts the value in A onto the top half of the port address, and the keyboard hardware uses that to choose which half-row to report. A 0 in one bit of A picks one half-row, as the table shows: all eight bits of A are used, one for each of the eight half-rows. That is why A is loaded <em>before</em> the IN.</p>
 <table>
 <thead><tr><th>Value in A</th><th>Half-row</th><th>Bit 0</th><th>Bit 1</th><th>Bit 2</th><th>Bit 3</th><th>Bit 4</th></tr></thead>
@@ -1494,13 +1483,13 @@ text_len EQU $ - text
     <span class="keyword">LD</span> A, <span class="number">0xFD</span>           <span class="comment">; Half-row: A, S, D, F, G</span>
     <span class="keyword">IN</span> A, (<span class="number">0xFE</span>)         <span class="comment">; Read key states</span>
     <span class="keyword">BIT</span> 0, A             <span class="comment">; Test bit 0 (A key)</span>
-    <span class="keyword">JP</span> Z, a_pressed      <span class="comment">; Bit is 0 when key pressed</span></code></pre>
+    <span class="keyword">JR</span> Z, a_pressed      <span class="comment">; Bit is 0 when key pressed</span></code></pre>
 <p><strong>Compared with high-level languages:</strong> There&#x27;s no abstraction. You must know the hardware addresses, timing requirements, and data formats for every device you want to use. The debug output routines in this guide (Appendix 1) wrap the ROM calls so you don&#x27;t have to remember the details every time.</p>
 
 </section>
 
-<section id="10-error-handling">
-<h1>10. Error Handling</h1>
+<section id="11-error-handling">
+<h1>11. Error Handling</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 
 <h2 id="in-high-level-languages-9">In High-Level Languages</h2>
@@ -1515,8 +1504,8 @@ text_len EQU $ - text
 <span class="label">divide</span>:
     <span class="keyword">LD</span> C, A              <span class="comment">; Save dividend</span>
     <span class="keyword">LD</span> A, B
-    <span class="keyword">CP</span> 0                 <span class="comment">; Check for divide by zero</span>
-    <span class="keyword">JP</span> Z, div_error
+    <span class="keyword">OR</span> A                 <span class="comment">; Check for divide by zero</span>
+    <span class="keyword">JR</span> Z, div_error
     <span class="keyword">LD</span> D, 0              <span class="comment">; D = quotient so far</span>
 <span class="label">div_loop</span>:
     <span class="keyword">LD</span> A, C
@@ -1533,26 +1522,27 @@ text_len EQU $ - text
 
 <span class="label">div_error</span>:
     <span class="keyword">SCF</span>                  <span class="comment">; Set carry flag (error)</span>
-    <span class="keyword">RET</span>
-
-<span class="comment">; Caller checks the result:</span>
+    <span class="keyword">RET</span></code></pre>
+<p>The routine returns in one of two ways. On success it clears the carry flag, and the quotient is in A. On a divide by zero it sets the carry flag. The caller makes one call and then checks the carry flag with a single jump:</p>
+<pre><code><span class="comment">; The caller tests the carry flag after the call:</span>
     <span class="keyword">CALL</span> divide
-    <span class="keyword">JP</span> C, handle_error   <span class="comment">; Carry set = error</span>
+    <span class="keyword">JR</span> C, handle_error   <span class="comment">; Carry set = error</span>
     <span class="comment">; Success - display quotient</span>
     <span class="keyword">CALL</span> print_number
     <span class="keyword">LD</span> A, 13
-    <span class="keyword">RST</span> <span class="number">0x10</span>            <span class="comment">; Newline</span>
-    <span class="keyword">JP</span> continue
+    <span class="keyword">RST</span> 0x10            <span class="comment">; Newline</span>
+    <span class="keyword">JR</span> continue
 
 <span class="label">handle_error</span>:
     <span class="keyword">LD</span> HL, msg_diverr
     <span class="keyword">CALL</span> print_string
     <span class="keyword">LD</span> A, 13
-    <span class="keyword">RST</span> <span class="number">0x10</span>            <span class="comment">; Newline</span>
+    <span class="keyword">RST</span> 0x10            <span class="comment">; Newline</span>
 
 <span class="label">continue</span>:
 
 <span class="label">msg_diverr</span>: <span class="directive">DB</span> <span class="string">"Error: divide by zero!"</span>, 0</code></pre>
+
 
 <h3 id="error-codes">Error Codes in A</h3>
 <p>A single carry flag only says that something went wrong. When a routine can fail in several ways, return a number instead: 0 for success and a non-zero code for each kind of error. <code>OR A</code> then tests it, because it sets the Zero flag if A is 0. The routine below checks that an array index is in range:</p>
@@ -1573,7 +1563,32 @@ text_len EQU $ - text
     <span class="keyword">CALL</span> check_index
     <span class="keyword">OR</span> A                 <span class="comment">; Is the result 0?</span>
     <span class="keyword">JR</span> NZ, report_error  <span class="comment">; No: handle the error</span></code></pre>
-<p>Notice that <code>check_index</code> overwrites A, so the caller loses the index it passed in. If you still need it afterwards, keep a copy in another register before the call. This is the same kind of register discipline as in Chapter 7.</p>
+<p>Notice that <code>check_index</code> overwrites A, so the caller loses the index it passed in. If you still need it afterwards, keep a copy in another register before the call. This is the same kind of register discipline as in Chapter 8.</p>
+<h3 id="error-propagation">Passing Errors Up the Call Chain</h3>
+<p>In a high-level language an error thrown deep in the code travels up through every function that called it until something catches it. On the Z80 nothing travels by itself. If a routine calls another routine that can fail, it has to check the result and, if the call failed, pass the failure on. With the carry-flag convention from &ldquo;Return Codes&rdquo;, that check is a single instruction: <code>RET C</code>, which returns at once if the carry flag is set.</p>
+<p>The routine below averages a total over a count. It uses the <code>divide</code> routine from earlier, which sets the carry flag if the count is 0:</p>
+<pre><code><span class="comment">; Input: A = total, B = count</span>
+<span class="comment">; Output: A = average, carry clear; or carry SET if the count is 0</span>
+<span class="comment">;         or the average is 100 or more</span>
+<span class="label">average</span>:
+    <span class="keyword">CALL</span> divide              <span class="comment">; A = total / count, or carry set if count is 0</span>
+    <span class="keyword">RET</span> C                    <span class="comment">; divide failed: its carry flag is already set,</span>
+                             <span class="comment">; so just pass the error up to our caller</span>
+    <span class="keyword">CP</span> 100                   <span class="comment">; Carry is set if A &lt; 100</span>
+    <span class="keyword">JR</span> C, average_ok
+    <span class="keyword">SCF</span>                      <span class="comment">; 100 or more: report an error too</span>
+    <span class="keyword">RET</span>
+<span class="label">average_ok</span>:
+    <span class="keyword">OR</span> A                     <span class="comment">; Clear the carry flag: success</span>
+    <span class="keyword">RET</span></code></pre>
+<p><code>RET C</code> is the Z80 version of letting an exception propagate: if what I called failed, I fail too, without doing anything else. The carry flag is still set when <code>average</code> returns, so its caller sees the same signal and can handle it in the same way:</p>
+<pre><code>    <span class="keyword">LD</span> A, 100            <span class="comment">; Total</span>
+    <span class="keyword">LD</span> B, 4              <span class="comment">; Count</span>
+    <span class="keyword">CALL</span> average
+    <span class="keyword">JR</span> C, failed         <span class="comment">; Carry set: the count was 0, or the average was too big</span>
+    <span class="keyword">CALL</span> print_number    <span class="comment">; Prints: 25</span></code></pre>
+<p><code>average</code> also adds an error of its own. It rejects results of 100 or more by setting the carry flag with <code>SCF</code>, and on success it clears the carry flag with <code>OR A</code>, so the caller only ever tests one flag. Every routine in a chain needs the same few lines. If <code>average</code> skipped the <code>RET C</code>, it would carry on using a meaningless value in A, and the original error would be lost.</p>
+
 <h3 id="failing-loudly">Failing Loudly</h3>
 <p>Some errors cannot be recovered from, such as a corrupted data table. Carrying on would only make the damage harder to trace, so it is better to print a message and stop. As Chapter 1 explained, <code>DI</code> followed by <code>HALT</code> stops the CPU for good (you will need to reset the emulator):</p>
 <pre><code><span class="comment">; Print the message at HL, then stop for good</span>
@@ -1591,8 +1606,8 @@ text_len EQU $ - text
 <p><strong>Compared with high-level languages:</strong> Unhandled errors don&#x27;t throw exceptions—they cause undefined behavior. The program might crash, corrupt memory, enter an infinite loop, or appear to work while producing wrong results. Defensive programming isn&#x27;t optional; it&#x27;s survival.</p>
 </section>
 
-<section id="11-debugging-problem-solving">
-<h1>11. Debugging &amp; Problem-Solving</h1>
+<section id="12-debugging-problem-solving">
+<h1>12. Debugging &amp; Problem-Solving</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 
 <h2 id="in-high-level-languages-10">In High-Level Languages</h2>
@@ -1635,6 +1650,126 @@ text_len EQU $ - text
     <span class="keyword">RET</span>
 
 <span class="label">msg_assert</span>: <span class="directive">DB</span> <span class="string">"ASSERT FAIL! A = "</span>, 0</code></pre>
+<h3 id="debug-hex">Printing Values in Hex</h3>
+<p><code>print_number</code> shows a value in decimal, but when you are looking at bytes, addresses or bit patterns, hexadecimal is easier to read. Each hex digit stands for exactly four bits, so <code>B5</code> is <code>1011 0101</code> at a glance (B is 1011, 5 is 0101), and a 16-bit address is just four digits. This guide&#x27;s <code>debug_hex.asm</code> adds two routines for it. Include it after <code>debug_output.asm</code>, because it uses the same printing:</p>
+<pre><code><span class="comment">; Debug helpers for looking at bytes in hexadecimal.</span>
+<span class="comment">; Needs debug_output.asm (INCLUDE that first).</span>
+<span class="comment">;</span>
+<span class="comment">;   print_hex  - print A as two hex digits, e.g. 255 prints FF.  Input: A</span>
+<span class="comment">;   dump       - print B bytes of memory as hex, separated by spaces.</span>
+<span class="comment">;                Input: HL = first address, B = number of bytes</span>
+<span class="comment">;                (B = 0 prints 256 bytes)</span>
+
+<span class="comment">; --- Print A as two hex digits ---</span>
+<span class="label">print_hex</span>:
+    <span class="keyword">PUSH</span> AF
+    <span class="keyword">SRL</span> A
+    <span class="keyword">SRL</span> A
+    <span class="keyword">SRL</span> A
+    <span class="keyword">SRL</span> A                <span class="comment">; A = the upper four bits</span>
+    <span class="keyword">CALL</span> print_nibble
+    <span class="keyword">POP</span> AF               <span class="comment">; The original byte again</span>
+                         <span class="comment">; Fall through: print_nibble keeps only the lower four bits</span>
+
+<span class="comment">; --- Print the lower four bits of A as one hex digit (0-9, A-F) ---</span>
+<span class="label">print_nibble</span>:
+    <span class="keyword">AND</span> %00001111
+    <span class="keyword">ADD</span> A, <span class="string">'0'</span>           <span class="comment">; 0-9 become '0'-'9'</span>
+    <span class="keyword">CP</span> <span class="string">'9'</span> + 1
+    <span class="keyword">JR</span> C, nibble_out     <span class="comment">; Still a digit: print it</span>
+    <span class="keyword">ADD</span> A, <span class="string">'A'</span> - <span class="string">'9'</span> - 1 <span class="comment">; 10-15: skip the gap between '9' and 'A'</span>
+<span class="label">nibble_out</span>:
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">RET</span>
+
+<span class="comment">; --- Print B bytes starting at HL, as hex, with a space after each ---</span>
+<span class="label">dump</span>:
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> print_hex
+    <span class="keyword">LD</span> A, <span class="string">' '</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">POP</span> BC
+    <span class="keyword">POP</span> HL
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DJNZ</span> dump
+    <span class="keyword">RET</span></code></pre>
+<p>It works in three steps. <code>SRL</code> four times (Chapter 5) moves the upper four bits down, leaving a number from 0 to 15. <code>AND %00001111</code> does the same job for the lower four bits. Then <code>ADD A, &#x27;0&#x27;</code> turns 0 to 9 into the characters <code>0</code> to <code>9</code>. The character codes for <code>9</code> and <code>A</code> are not next to each other, so for 10 to 15 the routine adds 7 more to jump the gap and arrive at <code>A</code> to <code>F</code>. For example, 255 prints as <code>FF</code>.</p>
+<p>Notice that <code>print_hex</code> does not end with <code>RET</code>. After it prints the upper digit it pops the original byte and runs straight on into <code>print_nibble</code>, which keeps only the lower four bits, prints them and returns. That saves a call, and it is a common trick as long as you comment it, as here.</p>
+<h3 id="debug-dump">Dumping Memory</h3>
+<p><code>dump</code> uses <code>print_hex</code> to show a block of memory. Put the first address in HL and the number of bytes in B. It is the quickest way to check that a string, a table or a buffer really holds what you think it does:</p>
+<pre><code>    <span class="keyword">LD</span> HL, message       <span class="comment">; The address to start from</span>
+    <span class="keyword">LD</span> B, 5              <span class="comment">; How many bytes to show</span>
+    <span class="keyword">CALL</span> dump            <span class="comment">; Prints: 48 65 6C 6C 6F</span>
+
+<span class="label">message</span>: <span class="directive">DB</span> <span class="string">"Hello"</span>, 0</code></pre>
+<p>The five values are the character codes for <code>H</code>, <code>e</code>, <code>l</code>, <code>l</code> and <code>o</code> in hex. <code>dump</code> saves HL and BC around each call to <code>print_hex</code> for the same reason you will see in the next example: the printing routines do not promise to leave them alone. A count of 0 in B prints 256 bytes, because <code>DJNZ</code> decrements before it tests.</p>
+<h3 id="worked-bug">A Worked Example: Finding a Bug</h3>
+<p>Here is a program that should print the five numbers in a table, but it does not. See if you can spot the problem before reading on:</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="comment">; Print the five numbers in the table. This version has a bug.</span>
+    <span class="keyword">LD</span> HL, numbers
+    <span class="keyword">LD</span> B, 5
+<span class="label">print_loop</span>:
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CALL</span> print_number    <span class="comment">; Should print each number in turn...</span>
+    <span class="keyword">LD</span> A, <span class="string">' '</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">INC</span> HL               <span class="comment">; ...then move on to the next one</span>
+    <span class="keyword">DJNZ</span> print_loop
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10
+
+    <span class="keyword">RET</span>
+
+<span class="label">numbers</span>: <span class="directive">DB</span> 1, 2, 3, 4, 5
+
+    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">END</span> 0x8000</code></pre>
+<p><strong>1. Look at what happens.</strong> The program should print <code>1 2 3 4 5</code>. On a freshly started 48K Spectrum it prints <code>1 0 128 0 128</code>. (The numbers after the first depend on what happens to be in memory, so yours may differ, but they will not be 2, 3, 4 and 5.)</p>
+<p><strong>2. Narrow it down.</strong> The first number is right and the rest are wrong, so the first trip round the loop works and something changes between the first and second. The loop depends on three things: A, B and the pointer in HL. Rather than guess, print the suspect. These lines go right after the <code>CALL print_number</code>, and show HL in hex. The program also needs <code>INCLUDE "debug_hex.asm"</code> after the one for <code>debug_output.asm</code>:</p>
+<pre><code>    <span class="keyword">LD</span> A, <span class="string">' '</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, H              <span class="comment">; Show HL in hex after the call</span>
+    <span class="keyword">CALL</span> print_hex
+    <span class="keyword">LD</span> A, L
+    <span class="keyword">CALL</span> print_hex
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10             <span class="comment">; Newline</span></code></pre>
+<p>The first line of output is now <code>1 5CA2</code>. HL should still hold the address of the table, which is <code>801E</code> in this version of the program. It holds <code>5CA2</code> instead, which is nowhere near the table.</p>
+<p><strong>3. Find the cause.</strong> Something has changed HL since it was loaded, and the only thing that ran in between is <code>CALL print_number</code>. That routine uses ROM routines which use HL for their own work and do not put it back. (Appendix 1 shows that <code>print_number</code> saves and restores BC, but not HL.) So <code>INC HL</code> then adds 1 to a meaningless address, and <code>LD A, (HL)</code> reads whatever is there. That explains the 0 and 128. Single-stepping in the emulator&#x27;s debugger and watching HL would have shown the same thing: it changes during the <code>CALL</code>.</p>
+<p><strong>4. Fix it and test again.</strong> Save HL before the call and get it back afterwards, as in Chapter 8:</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="comment">; Print the five numbers in the table. This is the fixed version.</span>
+    <span class="keyword">LD</span> HL, numbers
+    <span class="keyword">LD</span> B, 5
+<span class="label">print_loop</span>:
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">PUSH</span> HL              <span class="comment">; print_number changes HL, so save it</span>
+    <span class="keyword">CALL</span> print_number
+    <span class="keyword">POP</span> HL               <span class="comment">; ...and get it back</span>
+    <span class="keyword">LD</span> A, <span class="string">' '</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DJNZ</span> print_loop
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10
+
+    <span class="keyword">RET</span>
+
+<span class="label">numbers</span>: <span class="directive">DB</span> 1, 2, 3, 4, 5
+
+    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>It now prints <code>1 2 3 4 5</code>. The lesson applies to every routine you call: before you rely on a register staying the same, find out whether the routine changes it. If it might, save the register with <code>PUSH</code> and restore it with <code>POP</code>, or write the routine so that it does so itself.</p>
+
 <h3 id="common-bug-sources">Common Bug Sources</h3>
 <ul>
 <li>Off-by-one errors in loops: DJNZ counts from n down to 1, not from n-1 to 0, and starting with B = 0 runs the loop 256 times, not zero (B is decremented before it is tested)</li>
@@ -1647,8 +1782,8 @@ text_len EQU $ - text
 <p><strong>Compared with high-level languages:</strong> A high-level language reports the line where something went wrong. Here errors often manifest far from their source. A stack imbalance might not crash until three subroutine returns later. A memory corruption might not be noticed until that memory is read minutes later. Use the print_number and print_string routines frequently during development to catch bugs early.</p>
 </section>
 
-<section id="12-complete-projects">
-<h1>12. Complete Projects</h1>
+<section id="13-complete-projects">
+<h1>13. Complete Projects</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 <p>This chapter pulls the earlier chapters together in two complete programs. The first is short and checks its own result. The second uses most of the later material: block instructions, a jump table, error codes and bit operations.</p>
 <h2 id="project-counter">Project 1: Verified Counter</h2>
@@ -1674,7 +1809,7 @@ text_len EQU $ - text
     <span class="keyword">INC</span> C
     <span class="keyword">LD</span> A, C
     <span class="keyword">CP</span> 21                <span class="comment">; Reached 21 yet?</span>
-    <span class="keyword">JP</span> NZ, main_loop     <span class="comment">; No - keep counting</span>
+    <span class="keyword">JR</span> NZ, main_loop     <span class="comment">; No - keep counting</span>
 
     <span class="comment">; Finished counting</span>
     <span class="keyword">LD</span> A, 13
@@ -1685,11 +1820,11 @@ text_len EQU $ - text
     <span class="comment">; Verify: C should be 21</span>
     <span class="keyword">LD</span> A, C
     <span class="keyword">CP</span> 21
-    <span class="keyword">JP</span> NZ, verify_fail
+    <span class="keyword">JR</span> NZ, verify_fail
 
     <span class="keyword">LD</span> HL, msg_pass
     <span class="keyword">CALL</span> print_string
-    <span class="keyword">JP</span> done
+    <span class="keyword">JR</span> done
 
 <span class="label">verify_fail</span>:
     <span class="keyword">LD</span> HL, msg_fail
@@ -1713,7 +1848,16 @@ text_len EQU $ - text
 <pre><code>pasmo --tapbas counter.asm counter.tap</code></pre>
 <p>This program demonstrates register operations, a counting loop built by hand, comparison and conditional jumps, calls to the debug routines, and—crucially—debug output to verify that the code is working correctly.</p>
 <h2 id="project-string-tools">Project 2: String Tools</h2>
-<p>The second project is a tiny command interpreter. It holds a piece of text and a list of one-letter commands, and it runs each command on the text: <code>U</code> converts it to upper case, <code>L</code> prints its length, and <code>S</code> counts the spaces. The list also contains a letter that is not a command (<code>X</code>), so you can see an error being reported and counted. Save this as <code>string_tools.asm</code>:</p>
+<p>The second project is a tiny command interpreter. It holds a piece of text and a list of one-letter commands, and it runs each command on the text: <code>U</code> converts it to upper case, <code>L</code> prints its length, and <code>S</code> counts the spaces. The list also contains a letter that is not a command (<code>X</code>), so you can see an error being reported and counted.</p>
+<p>The program is built from ideas in earlier chapters, and it is easier to take in a part at a time. Save the four parts below, one after another in this order, as one file called <code>string_tools.asm</code>. Assemble and run it in the same way as before. You should see:</p>
+<pre><code>text: hello world
+U: HELLO WORLD
+L: 11
+S: 1
+X: unknown command
+errors: 1</code></pre>
+<h3 id="string-tools-main">Part 1: The Main Program</h3>
+<p>The main program prints the text, copies it, and then runs each command letter in turn.</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> debug_init
@@ -1763,9 +1907,12 @@ text_len EQU $ - text
     <span class="keyword">CALL</span> print_number        <span class="comment">; Should display 1</span>
     <span class="keyword">LD</span> A, 13
     <span class="keyword">RST</span> 0x10
-    <span class="keyword">RET</span>
-
-<span class="comment">; ---------------------------------------------------------------</span>
+    <span class="keyword">RET</span></code></pre>
+<p><strong>Working on a copy.</strong> The text lives in <code>original</code>, but the commands change <code>buffer</code>. <code>LDIR</code> copies the text, including its terminating zero, once at the start. That is why <code>original_len</code> counts the terminator while <code>text_len</code> does not. Both are calculated by the assembler with <code>$ - original</code>, so you can change the text without recounting it.</p>
+<p><strong>Protecting the loop.</strong> The command loop keeps its position in HL, but printing a character and running a command both use HL. So it pushes HL before doing anything else, and pushes AF while it prints the letter and the colon, then pops them back. Every <code>PUSH</code> has a matching <code>POP</code> on every path, which is what Chapter 8 asked of you.</p>
+<h3 id="string-tools-dispatch">Part 2: Finding the Right Handler</h3>
+<p><code>run_command</code> takes the letter in A, finds out which command it is, and jumps to the code for it.</p>
+<pre><code><span class="comment">; ---------------------------------------------------------------</span>
 <span class="comment">; run_command: find the letter in A in the command list, then jump</span>
 <span class="comment">; to the matching handler. A handler prints its result and returns</span>
 <span class="comment">; A = 0. An unknown letter prints a message and returns A = 1.</span>
@@ -1792,9 +1939,12 @@ text_len EQU $ - text
     <span class="keyword">LD</span> A, 13
     <span class="keyword">RST</span> 0x10
     <span class="keyword">LD</span> A, 1                  <span class="comment">; Error code 1</span>
-    <span class="keyword">RET</span>
-
-<span class="comment">; U: convert the buffer to upper case</span>
+    <span class="keyword">RET</span></code></pre>
+<p><strong>Dispatch with CPIR.</strong> <code>run_command</code> receives the letter in A and uses <code>CPIR</code> to look for it in the string <code>letters</code>. If it is not there, the Zero flag is clear and the program reports an unknown command. If it is, HL points one past the match, so subtracting <code>letters + 1</code> leaves the position of the letter: 0 for <code>U</code>, 1 for <code>L</code>, 2 for <code>S</code>. That position, doubled, indexes a jump table in <code>handlers</code>, in the same order as the letters. To add a command you add a letter, a table entry and a handler; nothing else needs changing, because <code>letter_count</code> is calculated. It is the same jump-table technique as in Chapter 8.</p>
+<p><strong>Returning errors.</strong> Each handler ends with <code>XOR A</code> (success, A = 0), and the unknown-command path returns 1. The main loop tests A with <code>OR A</code> and, on a failure, increments the counter in memory directly with <code>INC (HL)</code>, which needs no register to hold the value. The handler is entered with <code>JP (HL)</code>, not <code>CALL</code>, so its <code>RET</code> returns straight to whoever called <code>run_command</code>.</p>
+<h3 id="string-tools-handlers">Part 3: The Handlers</h3>
+<p>There is one short routine for each command. Each prints its result and returns with A = 0.</p>
+<pre><code><span class="comment">; U: convert the buffer to upper case</span>
 <span class="label">cmd_upper</span>:
     <span class="keyword">LD</span> HL, buffer
 <span class="label">upper_loop</span>:
@@ -1852,9 +2002,13 @@ text_len EQU $ - text
     <span class="keyword">LD</span> A, 13
     <span class="keyword">RST</span> 0x10
     <span class="keyword">XOR</span> A
-    <span class="keyword">RET</span>
-
-<span class="comment">; --- Data ---</span>
+    <span class="keyword">RET</span></code></pre>
+<p><strong>Upper case with one bit.</strong> As Chapter 4 showed, <code>a</code> is <code>%01100001</code> and <code>A</code> is <code>%01000001</code>: the two differ only in bit 5. So after checking that the character lies between <code>a</code> and <code>z</code>, <code>RES 5, A</code> converts it. Everything else (digits, spaces, punctuation, capitals) is left alone.</p>
+<p><strong>Length with CPIR.</strong> <code>cmd_length</code> searches for the zero terminator with BC set to 0, so <code>CPIR</code> may look at up to 65,536 bytes. It stops after examining <em>length + 1</em> bytes, counting BC down once for each one, so BC finishes at 65,535 minus the length. For a short string the low byte C is therefore 255 minus the length, and <code>CPL</code> turns that into the length itself.</p>
+<p><strong>Counting with a repeated CPIR.</strong> <code>cmd_spaces</code> searches for a space, counts it, and searches again from where the last search stopped. HL and BC already hold the right values for the next pass, so the loop needs no bookkeeping beyond the counter in D. The only subtle point is the end: a match on the very last byte leaves BC at 0 with the Zero flag set, so the loop tests BC with <code>LD A, B</code> and <code>OR C</code> before searching again. (That is the same trick as the <code>DEC BC</code> test in Chapter 8.)</p>
+<h3 id="string-tools-data">Part 4: The Data</h3>
+<p>The data comes last, followed by the <code>INCLUDE</code> for the debug routines. The letters and the handlers are listed in the same order, which is what lets a letter&#x27;s position select its handler.</p>
+<pre><code><span class="comment">; --- Data ---</span>
 <span class="label">commands</span>:    <span class="directive">DB</span> <span class="string">"ULSX"</span>, 0         <span class="comment">; The commands to run: X is not valid</span>
 <span class="label">letters</span>:     <span class="directive">DB</span> <span class="string">"ULS"</span>             <span class="comment">; Valid command letters...</span>
 letter_count EQU $ - letters
@@ -1872,22 +2026,6 @@ text_len     EQU original_len - 1
 
     <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
     <span class="directive">END</span> 0x8000</code></pre>
-<p>Assemble and run it in the same way as before. You should see:</p>
-<pre><code>text: hello world
-U: HELLO WORLD
-L: 11
-S: 1
-X: unknown command
-errors: 1</code></pre>
-<h3 id="string-tools-walkthrough">How It Works</h3>
-<p>The program is built from ideas in earlier chapters. The parts worth reading closely are these.</p>
-<p><strong>Working on a copy.</strong> The text lives in <code>original</code>, but the commands change <code>buffer</code>. <code>LDIR</code> copies the text, including its terminating zero, once at the start. That is why <code>original_len</code> counts the terminator while <code>text_len</code> does not. Both are calculated by the assembler with <code>$ - original</code>, so you can change the text without recounting it.</p>
-<p><strong>Protecting the loop.</strong> The command loop keeps its position in HL, but printing a character and running a command both use HL. So it pushes HL before doing anything else, and pushes AF while it prints the letter and the colon, then pops them back. Every <code>PUSH</code> has a matching <code>POP</code> on every path, which is what Chapter 7 asked of you.</p>
-<p><strong>Dispatch with CPIR.</strong> <code>run_command</code> receives the letter in A and uses <code>CPIR</code> to look for it in the string <code>letters</code>. If it is not there, the Zero flag is clear and the program reports an unknown command. If it is, HL points one past the match, so subtracting <code>letters + 1</code> leaves the position of the letter: 0 for <code>U</code>, 1 for <code>L</code>, 2 for <code>S</code>. That position, doubled, indexes a jump table in <code>handlers</code>, in the same order as the letters. To add a command you add a letter, a table entry and a handler; nothing else needs changing, because <code>letter_count</code> is calculated.</p>
-<p><strong>Returning errors.</strong> Each handler ends with <code>XOR A</code> (success, A = 0), and the unknown-command path returns 1. The main loop tests A with <code>OR A</code> and, on a failure, increments the counter in memory directly with <code>INC (HL)</code>, which needs no register to hold the value. The handler is entered with <code>JP (HL)</code>, not <code>CALL</code>, so its <code>RET</code> returns straight to whoever called <code>run_command</code>.</p>
-<p><strong>Upper case with one bit.</strong> In ASCII, <code>a</code> is 0x61 and <code>A</code> is 0x41: the two differ only in bit 5. So after checking that the character lies between <code>a</code> and <code>z</code>, <code>RES 5, A</code> converts it. Everything else (digits, spaces, punctuation, capitals) is left alone.</p>
-<p><strong>Length with CPIR.</strong> <code>cmd_length</code> searches for the zero terminator with BC set to 0, so <code>CPIR</code> may look at up to 65,536 bytes. It stops after examining <em>length + 1</em> bytes, counting BC down once for each one, so BC finishes at 65,535 minus the length. For a short string the low byte C is therefore 255 minus the length, and <code>CPL</code> turns that into the length itself.</p>
-<p><strong>Counting with a repeated CPIR.</strong> <code>cmd_spaces</code> searches for a space, counts it, and searches again from where the last search stopped. HL and BC already hold the right values for the next pass, so the loop needs no bookkeeping beyond the counter in D. The only subtle point is the end: a match on the very last byte leaves BC at 0 with the Zero flag set, so the loop tests BC with <code>LD A, B</code> and <code>OR C</code> before searching again. (That is the same trick as the <code>DEC BC</code> test in Chapter 7.)</p>
 <h3 id="string-tools-try">Things to Try</h3>
 <ul>
 <li>Add a command <code>R</code> that reverses the buffer, using two pointers that move towards each other.</li>
@@ -1902,7 +2040,13 @@ errors: 1</code></pre>
 <h1>Conclusion: What You Gain</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 <p>Learning Z80 assembly won&#x27;t make you a faster programmer or help you ship products quicker. But it will fundamentally change how you understand computers.</p>
-<p>You&#x27;ll understand why arrays start at index 0 (because they&#x27;re pointer offsets), why buffer overflows are dangerous (because there&#x27;s nothing stopping you from writing past the end), why recursion can overflow the stack (because it&#x27;s a finite region of memory), and why optimising compilers are miraculous (because doing it by hand is painstaking).</p>
+<p>You&#x27;ll understand:</p>
+<ul>
+<li>why arrays start at index 0 (because they&#x27;re pointer offsets);</li>
+<li>why buffer overflows are dangerous (because there&#x27;s nothing stopping you from writing past the end);</li>
+<li>why recursion can overflow the stack (because it&#x27;s a finite region of memory);</li>
+<li>why optimising compilers are miraculous (because doing it by hand is painstaking).</li>
+</ul>
 <p>More than that, you&#x27;ll gain appreciation for the elegant simplicity at the heart of all computing: everything is bytes, everything is addresses, everything is instructions executing one after another. The abstractions we build on top are conveniences, not necessities.</p>
 <p>The Z80 is a beautiful teaching machine because it&#x27;s complex enough to be realistic but simple enough to hold entirely in your head. When you can trace every instruction, every memory access, every flag change, you&#x27;ve achieved a kind of understanding that no amount of high-level programming can provide.</p>
 <p>Welcome to the machine.</p>
@@ -1920,7 +2064,7 @@ errors: 1</code></pre>
 <section id="appendix-debug-output-routine">
 <h1>Appendix 1: Debug Output Routines</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
-<p>This appendix has everything about the debug output routines that the early chapters asked you to take on trust. You can use the routines without reading it. Come back once you have worked through Chapters 1 to 8, because by then you will have met every instruction the routines use and they will read as ordinary assembly.</p>
+<p>This appendix has everything about the debug output routines that the early chapters asked you to take on trust. You can use the routines without reading it. Come back once you have worked through Chapters 1 to 9, because by then you will have met every instruction the routines use and they will read as ordinary assembly.</p>
 <p>It starts with the file to save (it is the same file as <code>debug_output.asm</code> in the <code>lib</code> folder). Then it walks through the routines one at a time: what each does, and why it is written the way it is. It ends with a test program that uses all of them.</p>
 
 <h2 id="the-file">The File</h2>
@@ -1986,12 +2130,12 @@ errors: 1</code></pre>
 
 <h2 id="debug-print-char">print_char</h2>
 <p>In a high-level language, you&#x27;d write something like print(&#x27;A&#x27;) — you call a function and pass the character as an argument. In assembly, there are no function arguments in that sense. Instead, you put the value in a register before calling the routine. The routine then reads it from that register. The A register is used here — whatever value is in A when you call print_char is the character that gets printed.</p>
-<p>The actual printing is done by RST 0x10, a ROM routine built into the Spectrum. RST is a special fast CALL to a fixed address. RST 0x10 prints whatever character is in the A register to whichever channel was last opened (which is why we call debug_init first).</p>
+<p>The actual printing is done by <code>RST 0x10</code>, a one-byte call to the ROM&#x27;s print routine (Chapter 10 explains RST). It prints whatever character is in the A register to whichever channel was last opened, which is why we call <code>debug_init</code> first.</p>
 <pre><code><span class="label">print_char</span>:
     <span class="keyword">RST</span> <span class="number">0x10</span>            <span class="comment">; Print whatever character is in A</span>
     <span class="keyword">RET</span>                 <span class="comment">; Return to the caller</span></code></pre>
 <p>To use it, load the character into A first, then call:</p>
-<pre><code>    <span class="keyword">LD</span> A, <span class="string">'*'</span>            <span class="comment">; Put ASCII code for '*' into A</span>
+<pre><code>    <span class="keyword">LD</span> A, <span class="string">'*'</span>            <span class="comment">; Put the character code for '*' into A</span>
     <span class="keyword">CALL</span> print_char      <span class="comment">; Prints: *</span></code></pre>
 <p>For a newline, load 13 (carriage return) into A and call RST 0x10 directly — there is no need for a separate routine when it is just two instructions:</p>
 <pre><code>    <span class="keyword">LD</span> A, 13             <span class="comment">; 13 = carriage return</span>
@@ -2000,8 +2144,8 @@ errors: 1</code></pre>
 <h2 id="debug-print-string">print_string</h2>
 <p>A string in assembly is just a sequence of bytes in memory, one per character, with a zero byte at the end to mark where the string finishes. This zero byte is called the null terminator — it is how the routine knows when to stop printing. You define a string like this:</p>
 <pre><code><span class="label">msg</span>: <span class="directive">DB</span> <span class="string">"Hello!"</span>, 0       <span class="comment">; The 0 at the end is the null terminator</span></code></pre>
-<p>Let's break this line down. <strong>DB</strong> stands for "Define Byte" — it tells the assembler to place raw bytes directly into memory at this point rather than generating a machine instruction. The text in quotes, <code>"Hello!"</code>, is a shorthand — the assembler converts each character to its ASCII code and stores them as consecutive bytes (72, 101, 108, 108, 111, 33). The <strong>comma</strong> separates items in the DB list, so you can mix quoted strings with individual byte values. Here, the <strong>0</strong> after the comma is a single byte with the value zero — the null terminator. It does not represent the character '0' (which would be ASCII 48); it is literally the value 0, and it marks the end of the string so our print routine knows when to stop.</p>
-<p>The label msg is just a name for the memory address where the string starts. To print it, we need to tell the routine where to find the string. We do this by loading the address into the HL register pair. HL is a 16-bit register pair — H stands for High and L stands for Low, and together they hold a single 16-bit value. It is commonly used as a pointer — it holds the address of something in memory rather than the data itself.</p>
+<p><strong>DB</strong> places bytes directly in memory, and the assembler converts each quoted character to its character code (Chapter 2 explains DB and strings). The <strong>0</strong> after the comma is a single byte with the value zero, the null terminator. It is not the character <code>'0'</code> (code 48), and it marks the end of the string so the routine knows when to stop.</p>
+<p>The label <code>msg</code> is a name for the address where the string starts. We pass that address to the routine in the HL register pair, which is used here as a <em>pointer</em>: it holds the address of something rather than the data itself.</p>
 <pre><code><span class="label">print_string</span>:
     <span class="keyword">LD</span> A, (HL)          <span class="comment">; Read the byte at the address HL points to</span>
     <span class="keyword">OR</span> A                <span class="comment">; Is it zero? (sets the Zero flag if A is 0)</span>
@@ -2009,21 +2153,9 @@ errors: 1</code></pre>
     <span class="keyword">RST</span> <span class="number">0x10</span>            <span class="comment">; Not zero, so print this character</span>
     <span class="keyword">INC</span> HL              <span class="comment">; Move HL to point to the next byte</span>
     <span class="keyword">JR</span> print_string      <span class="comment">; Loop back and do the next character</span></code></pre>
-<p>Walking through it: LD A, (HL) reads one byte from the memory address that HL points to and puts it in A. The parentheses mean &#x27;the contents of the address&#x27;: LD A, (HL) reads the data at that address, whereas LD HL, msg (no parentheses) would load the address itself. OR A is a quick way to check if A is zero (it sets the Zero flag without changing A&#x27;s value). RET Z returns if the Zero flag is set, meaning we&#x27;ve reached the null terminator. Otherwise, RST 0x10 prints the character, INC HL moves the pointer forward by one byte to the next character, and JR print_string jumps back to the top of the loop.</p>
+<p>Walking through it: <code>LD A, (HL)</code> reads one byte from the address that HL points to and puts it in A (the parentheses mean &ldquo;the contents of that address&rdquo;, as in Chapter 2). <code>OR A</code> is a quick way to check whether A is zero: it sets the Zero flag without changing A. <code>RET Z</code> returns if the Zero flag is set, meaning we have reached the null terminator. Otherwise, <code>RST 0x10</code> prints the character, <code>INC HL</code> moves the pointer on to the next character, and <code>JR print_string</code> jumps back to the top of the loop.</p>
 
-<h3>Understanding what HL actually holds</h3>
-<p>When we write <code>LD HL, msg</code>, it is important to understand what HL contains afterwards. HL does not hold the string itself — it cannot, because HL is only two bytes wide, and a string can be any length. What HL holds is the <strong>memory address</strong> where the first character of the string is stored. It is a pointer to the beginning of the string, nothing more.</p>
-<p>The string itself lives in memory as a sequence of consecutive bytes laid out by the <code>DB</code> directive. Suppose <code>msg</code> ends up at address $8000. Memory would look like this:</p>
-<pre><code><span class="comment">; Address   Value    Character</span>
-<span class="comment">;  $8000      72       'H'      &lt;-- HL points here ($8000)</span>
-<span class="comment">;  $8001     101       'e'</span>
-<span class="comment">;  $8002     108       'l'</span>
-<span class="comment">;  $8003     108       'l'</span>
-<span class="comment">;  $8004     111       'o'</span>
-<span class="comment">;  $8005      33       '!'</span>
-<span class="comment">;  $8006       0       null terminator</span></code></pre>
-<p>After <code>LD HL, msg</code>, HL contains $8000. When we execute <code>LD A, (HL)</code>, the CPU goes to address $8000 and reads the byte there — 72, the ASCII code for 'H'. Now here is why <code>INC HL</code> works: it adds 1 to the address in HL, changing it from $8000 to $8001. The next time around the loop, <code>LD A, (HL)</code> reads from $8001 and gets 101 — the 'e'. Each time through the loop, INC HL advances the pointer by one address, and because the characters are stored in consecutive bytes, this moves us to the next character in the string.</p>
-<p>In a high-level language like Python, you might write <code>s[i]</code> and increment <code>i</code> — you keep a base address and an index, and the language computes the position for you. In assembly, we skip that and hold the position directly. HL <em>is</em> our position in the string. Incrementing it moves our position forward by one byte, which is exactly one character. There is no separate index variable, no base-plus-offset calculation — just a pointer that we walk forward through memory, one byte at a time, until we hit the null terminator.</p>
+<p>After <code>LD HL, msg</code>, HL holds the <em>address</em> of the first character, not the string itself. This is the same idea as the memory map in Chapter 2. Each <code>INC HL</code> adds 1 to that address, and because the characters sit in consecutive bytes, the next trip round the loop reads the next character. HL is the position in the string, so there is no separate index.</p>
 <p>To use it:</p>
 <pre><code>    <span class="keyword">LD</span> HL, msg           <span class="comment">; Point HL at the start of the string</span>
     <span class="keyword">CALL</span> print_string    <span class="comment">; Prints: Hello!</span></code></pre>
@@ -2069,10 +2201,10 @@ errors: 1</code></pre>
     <span class="comment">; Test 3: Conditional logic - print PASS or FAIL</span>
     <span class="keyword">LD</span> A, 42
     <span class="keyword">CP</span> 42               <span class="comment">; Is A equal to 42?</span>
-    <span class="keyword">JP</span> NZ, test_fail
+    <span class="keyword">JR</span> NZ, test_fail
     <span class="keyword">LD</span> HL, msg_pass
     <span class="keyword">CALL</span> print_string
-    <span class="keyword">JP</span> test_done
+    <span class="keyword">JR</span> test_done
 <span class="label">test_fail</span>:
     <span class="keyword">LD</span> HL, msg_fail
     <span class="keyword">CALL</span> print_string
@@ -2104,51 +2236,51 @@ errors: 1</code></pre>
 <table>
 <thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>LD</code></td><td>Copy a value into a register or memory (8 or 16 bit)</td><td>2</td></tr>
-<tr><td><code>PUSH, POP</code></td><td>Save a register pair on the stack, or take it back</td><td>2, 7</td></tr>
-<tr><td><code>EX DE, HL</code></td><td>Swap DE and HL</td><td>7</td></tr>
-<tr><td><code>EXX, EX AF, AF&#x27;</code></td><td>Swap with the shadow registers</td><td>7</td></tr>
-<tr><td><code>LDIR, LDDR</code></td><td>Copy a block of BC bytes upwards or downwards</td><td>8, 9</td></tr>
-<tr><td><code>LDI, LDD</code></td><td>Copy one byte, then step the pointers</td><td>8</td></tr>
+<tr><td><code>LD</code></td><td>Copy a value into a register or memory (8 or 16 bit)</td><td>Introduction, 2</td></tr>
+<tr><td><code>PUSH, POP</code></td><td>Save a register pair on the stack, or take it back</td><td>8</td></tr>
+<tr><td><code>EX DE, HL</code></td><td>Swap DE and HL</td><td>8</td></tr>
+<tr><td><code>EXX, EX AF, AF&#x27;</code></td><td>Swap with the shadow registers</td><td>8</td></tr>
+<tr><td><code>LDIR, LDDR</code></td><td>Copy a block of BC bytes upwards or downwards</td><td>9, 10</td></tr>
+<tr><td><code>LDI, LDD</code></td><td>Copy one byte, then step the pointers</td><td>9</td></tr>
 </tbody>
 </table>
 <h2 id="summary-arith">Arithmetic and Logic</h2>
 <table>
 <thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>ADD, SUB</code></td><td>Add to or subtract from A (ADD also works on HL, IX, IY)</td><td>3, 7</td></tr>
-<tr><td><code>ADC, SBC</code></td><td>Add or subtract including the carry flag</td><td>7</td></tr>
-<tr><td><code>INC, DEC</code></td><td>Add or subtract 1 (16-bit forms do not change flags)</td><td>3, 7</td></tr>
+<tr><td><code>ADD, SUB</code></td><td>Add to or subtract from A (ADD also works on HL, IX, IY)</td><td>3, 8</td></tr>
+<tr><td><code>ADC, SBC</code></td><td>Add or subtract including the carry flag</td><td>8</td></tr>
+<tr><td><code>INC, DEC</code></td><td>Add or subtract 1 (16-bit forms do not change flags)</td><td>3, 8</td></tr>
 <tr><td><code>NEG</code></td><td>A = 0 &minus; A</td><td>3</td></tr>
 <tr><td><code>AND, OR, XOR</code></td><td>Bitwise operations on A</td><td>4</td></tr>
 <tr><td><code>CPL</code></td><td>Flip every bit of A</td><td>4</td></tr>
-<tr><td><code>CP</code></td><td>Compare with A (subtract and set flags, discard the result)</td><td>5</td></tr>
-<tr><td><code>SLA, SRL, SRA</code></td><td>Shift left, shift right, shift right keeping the sign</td><td>4</td></tr>
-<tr><td><code>RL, RR, RLC, RRC, RLA, RRA, RLCA, RRCA</code></td><td>Rotate left or right</td><td>4</td></tr>
+<tr><td><code>CP</code></td><td>Compare with A (subtract and set flags, discard the result)</td><td>6</td></tr>
+<tr><td><code>SLA, SRL, SRA</code></td><td>Shift left, shift right, shift right keeping the sign</td><td>5</td></tr>
+<tr><td><code>RL, RR, RLC, RRC, RLA, RRA, RLCA, RRCA</code></td><td>Rotate left or right</td><td>5</td></tr>
 <tr><td><code>BIT, SET, RES</code></td><td>Test, set or clear a single bit</td><td>4</td></tr>
-<tr><td><code>SCF</code></td><td>Set the carry flag</td><td>10</td></tr>
+<tr><td><code>SCF</code></td><td>Set the carry flag</td><td>11</td></tr>
 </tbody>
 </table>
 <h2 id="summary-flow">Jumps, Calls and Loops</h2>
 <table>
 <thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>JP, JR</code></td><td>Jump (absolute, or relative with a short range)</td><td>5</td></tr>
-<tr><td><code>JP (HL)</code></td><td>Jump to the address held in HL</td><td>5, 7</td></tr>
-<tr><td><code>DJNZ</code></td><td>Decrement B and jump if it is not zero</td><td>6</td></tr>
-<tr><td><code>CALL, RET</code></td><td>Call a subroutine, return from it (both can be conditional)</td><td>5, 7</td></tr>
-<tr><td><code>RST</code></td><td>One-byte call to one of eight fixed addresses</td><td>9</td></tr>
-<tr><td><code>CPIR</code></td><td>Search for A in memory, stopping on a match or when BC is 0</td><td>8</td></tr>
-<tr><td><code>CPI, CPD</code></td><td>Compare A with one byte, then step the pointer</td><td>8</td></tr>
+<tr><td><code>JP, JR</code></td><td>Jump (absolute, or relative with a short range)</td><td>6</td></tr>
+<tr><td><code>JP (HL)</code></td><td>Jump to the address held in HL</td><td>6, 8</td></tr>
+<tr><td><code>DJNZ</code></td><td>Decrement B and jump if it is not zero</td><td>7</td></tr>
+<tr><td><code>CALL, RET</code></td><td>Call a subroutine, return from it (both can be conditional)</td><td>Introduction, 6, 8</td></tr>
+<tr><td><code>RST</code></td><td>One-byte call to one of eight fixed addresses</td><td>1, 10</td></tr>
+<tr><td><code>CPIR</code></td><td>Search for A in memory, stopping on a match or when BC is 0</td><td>9</td></tr>
+<tr><td><code>CPI, CPD</code></td><td>Compare A with one byte, then step the pointer</td><td>9</td></tr>
 </tbody>
 </table>
 <h2 id="summary-system">System and I/O</h2>
 <table>
 <thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>IN, OUT</code></td><td>Read or write a hardware port</td><td>4, 6, 9</td></tr>
-<tr><td><code>HALT</code></td><td>Wait for the next interrupt</td><td>1, 6</td></tr>
-<tr><td><code>EI, DI</code></td><td>Enable or disable interrupts</td><td>6</td></tr>
+<tr><td><code>IN, OUT</code></td><td>Read or write a hardware port</td><td>7, 10</td></tr>
+<tr><td><code>HALT</code></td><td>Wait for the next interrupt</td><td>1, 7</td></tr>
+<tr><td><code>EI, DI</code></td><td>Enable or disable interrupts</td><td>7</td></tr>
 </tbody>
 </table>
 <h2 id="summary-directives">Assembler Directives</h2>
@@ -2158,10 +2290,10 @@ errors: 1</code></pre>
 <tr><td><code>ORG</code></td><td>Set the address the following code is assembled at</td><td>1</td></tr>
 <tr><td><code>END</code></td><td>Mark the end of the program and give Pasmo&#x27;s BASIC loader its entry point</td><td>1</td></tr>
 <tr><td><code>DB, DW</code></td><td>Place bytes or 16-bit words directly in memory</td><td>2</td></tr>
-<tr><td><code>DS</code></td><td>Reserve a block of empty bytes</td><td>8</td></tr>
-<tr><td><code>EQU</code></td><td>Give a name to a number (no code or memory is produced)</td><td>8</td></tr>
+<tr><td><code>DS</code></td><td>Reserve a block of empty bytes</td><td>9</td></tr>
+<tr><td><code>EQU</code></td><td>Give a name to a number (no code or memory is produced)</td><td>9</td></tr>
 <tr><td><code>INCLUDE</code></td><td>Paste another file in at this point</td><td>Debug Output Routines</td></tr>
-<tr><td><code>$</code></td><td>The current address (for example <code>$ - message</code> is a length)</td><td>9</td></tr>
+<tr><td><code>$</code></td><td>The current address (for example <code>$ - message</code> is a length)</td><td>10</td></tr>
 </tbody>
 </table>
 <h2 id="summary-other">Not Used in This Guide</h2>

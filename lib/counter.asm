@@ -19,7 +19,7 @@ main_loop:
     INC C
     LD A, C
     CP 21                ; Reached 21 yet?
-    JP NZ, main_loop     ; No - keep counting
+    JR NZ, main_loop     ; No - keep counting
 
     ; Finished counting
     LD A, 13
@@ -30,11 +30,11 @@ main_loop:
     ; Verify: C should be 21
     LD A, C
     CP 21
-    JP NZ, verify_fail
+    JR NZ, verify_fail
 
     LD HL, msg_pass
     CALL print_string
-    JP done
+    JR done
 
 verify_fail:
     LD HL, msg_fail

@@ -16,7 +16,7 @@ delay_loop:
     INC C
     LD A, C
     CP 8                 ; Have we shown all 8 colours (0-7)?
-    JP NZ, colour_loop   ; No — go back for the next one
+    JR NZ, colour_loop   ; No — go back for the next one
 
     RET                  ; Yes — all colours shown, return to BASIC
 

@@ -2,14 +2,14 @@
     CALL debug_init
     LD A, (var_a)        ; Load a
     CP 10                ; Compare with 10 (sets Z if equal)
-    JP NZ, else_block    ; If not equal, jump to else
+    JR NZ, else_block    ; If not equal, jump to else
 
     ; If block (a == 10)
     LD A, 1
     LD (var_b), A
     LD HL, msg_equal
     CALL print_string    ; Print confirmation
-    JP end_if            ; Skip the else block
+    JR end_if            ; Skip the else block
 
 else_block:
     ; Else block (a != 10)
