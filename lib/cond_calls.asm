@@ -30,8 +30,8 @@
 print_if_nonzero:
     OR A                 ; Sets Z if A is 0
     RET Z                ; Zero: return without printing anything
-    JP print_number      ; Otherwise print it. JP, not CALL: print_number's
-                         ; own RET then returns straight to our caller
+    CALL print_number    ; Otherwise print it
+    RET
 
 label_a: DB "a=", 0
 label_b: DB "b=", 0

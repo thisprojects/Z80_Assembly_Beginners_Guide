@@ -34,7 +34,7 @@ next_command:
     OR A
     JR Z, command_ok
     LD HL, error_count
-    INC (HL)                 ; Count the failure
+    INC (HL)                 ; Count the failure: add 1 to the byte at (HL)
 command_ok:
     POP HL
     INC HL                   ; Next letter

@@ -8,11 +8,15 @@
     LD A, 13
     RST 0x10            ; Newline
 
-    ; Count from 0 to 20
+    ; Count from 0 to 20, adding each number to a running total
     LD C, 0              ; C = counter
+    LD B, 0              ; B = running total
 main_loop:
+    LD A, B
+    ADD A, C
+    LD B, A              ; Total = total + counter
     LD A, C
-    CALL print_number    ; Display current value
+    CALL print_number    ; Display current value (it keeps B and C safe)
     LD A, ' '
     CALL print_char      ; Space separator
 
@@ -27,9 +31,9 @@ main_loop:
     LD A, 13
     RST 0x10            ; Newline
 
-    ; Verify: C should be 21
-    LD A, C
-    CP 21
+    ; Verify: 0 + 1 + ... + 20 = 210
+    LD A, B
+    CP 210
     JR NZ, verify_fail
 
     LD HL, msg_pass
@@ -39,7 +43,7 @@ main_loop:
 verify_fail:
     LD HL, msg_fail
     CALL print_string
-    LD A, C
+    LD A, B
     CALL print_number
 
 done:
@@ -49,7 +53,7 @@ done:
 
 msg_header: DB "Counting 0 to 20:", 0
 msg_pass:   DB "Verification PASSED", 0
-msg_fail:   DB "FAILED! C = ", 0
+msg_fail:   DB "FAILED! total = ", 0
 
     INCLUDE "debug_output.asm"
 

@@ -195,10 +195,7 @@ def conditionals():
 
 @test
 def loops():
-    s = Spectrum(); frames = s.run(pasmo_bin('loops'))
-    seq = [b for i, b in enumerate(s.border) if i == 0 or s.border[i - 1] != b]
-    assert seq == list(range(8)), seq
-    assert 8 * 25 - 5 <= frames <= 8 * 25 + 5, f'about 25 frames per colour expected, got {frames} in total'
+    assert run_program('loops').text() == ['55', '1 2 4 8 16 32 64']
 
 @test
 def counter():
@@ -207,6 +204,15 @@ def counter():
     numbers = ' '.join(' '.join(l.split()) for l in t[1:-1]).split()   # the number line wraps at 32 columns
     assert numbers == [str(i) for i in range(21)], numbers
     assert t[-1] == 'Verification PASSED', t
+    assert 210 == sum(range(21))
+
+@test
+def counter_reports_a_wrong_total():
+    code = bytearray(pasmo_bin('counter'))
+    assert code.count(bytes([0xFE, 210])) == 1       # CP 210: the book's check against 0 + 1 + ... + 20
+    code[code.index(bytes([0xFE, 210])) + 1] = 211   # expect the wrong answer, so the check must fail
+    s = Spectrum(); s.run(bytes(code))
+    assert s.text()[-1] == 'FAILED! total = 210', s.text()
 
 @test
 def test_program():
