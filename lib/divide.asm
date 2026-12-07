@@ -1,6 +1,7 @@
 ; Division subroutine with error checking
 ; Input: A = dividend, B = divisor
 ; Output: A = quotient, carry flag set on error
+; Changes: A, C, D, flags
 divide:
     LD C, A              ; Save dividend
     LD A, B

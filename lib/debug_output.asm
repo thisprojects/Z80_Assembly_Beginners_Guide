@@ -6,9 +6,13 @@
 ; Call debug_init once at the start of your program to set up
 ; the screen channel. Then use:
 ;
+;   debug_init    - Changes: A, BC, DE, HL, flags
 ;   print_char    - Print a single character.  Input: A = char
+;                   Changes: A, flags
 ;   print_string  - Print a null-terminated string.  Input: HL
+;                   Changes: A, HL, flags
 ;   print_number  - Print an 8-bit number (0-255).  Input: A
+;                   Changes: A, DE, HL, flags (BC is kept)
 ;
 ; For a newline, just do: LD A, 13 / RST 0x10
 ; =============================================================

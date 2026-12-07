@@ -7,7 +7,7 @@
     LD HL, msg_hello
     CALL print_string
     LD A, 13
-    RST 0x10            ; Newline
+    CALL print_char     ; Newline
 
     ; Test 2: Do some maths and print the result
     LD A, 25

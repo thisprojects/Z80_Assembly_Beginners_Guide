@@ -1,5 +1,6 @@
 ; Assert: A should equal expected value
 ; If not, print an error message and the actual value
+; Changes: flags. A failure also changes A, DE and HL
 assert_a_equals:
     ; B = expected value, A = actual value
     CP B

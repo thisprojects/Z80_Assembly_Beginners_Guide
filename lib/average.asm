@@ -45,6 +45,7 @@ show_done:
 ; Input: A = total, B = count
 ; Output: A = average, carry clear; or carry SET if the count is 0
 ;         or the average is 100 or more
+; Changes: A, C, D, flags
 average:
     CALL divide              ; A = total / count, or carry set if count is 0
     RET C                    ; divide failed: its carry flag is already set,

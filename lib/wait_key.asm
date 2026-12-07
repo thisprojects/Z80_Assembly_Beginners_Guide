@@ -15,7 +15,7 @@ LD A, 1
 CALL 0x1601
 CALL 0x15D4          ; WAIT-KEY: blocks until key pressed
                      ; key code returned in A
-PUSH AF              ; keep the key (and the flags) on the stack while we switch channel
+PUSH AF              ; keep the key on the stack while we switch channel
 LD A, 2
 CALL 0x1601          ; back to the main screen
 POP AF

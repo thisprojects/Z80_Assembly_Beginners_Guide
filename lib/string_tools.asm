@@ -120,8 +120,11 @@ cmd_length:
 ; S: count the spaces in the buffer
 cmd_spaces:
     LD HL, buffer
-    LD BC, text_len          ; Do not search past the end of the text
     LD D, 0                  ; D = number of spaces found
+    LD BC, text_len          ; Do not search past the end of the text
+    LD A, B
+    OR C                     ; Empty text? CPIR with BC = 0 searches 65536 bytes
+    JR Z, spaces_done
 space_loop:
     LD A, ' '
     CPIR
@@ -142,12 +145,13 @@ spaces_done:
 commands:    DB "ULSX", 0         ; The commands to run: X is not valid
 letters:     DB "ULS"             ; Valid command letters...
 letter_count EQU $ - letters
-handlers:    DW cmd_upper, cmd_length, cmd_spaces   ; ...and their handlers, in the same order
+; The handlers, in the same order as the letters:
+handlers:    DW cmd_upper, cmd_length, cmd_spaces
 
 original:    DB "hello world", 0
 original_len EQU $ - original
 text_len     EQU original_len - 1
-buffer:      DS 20
+buffer:      DS original_len    ; Always big enough for the copy
 error_count: DB 0
 
 msg_text:    DB "text: ", 0

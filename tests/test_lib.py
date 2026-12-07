@@ -1,5 +1,6 @@
 """Tests for lib/*.asm: assemble every file, then run it on an emulated Z80 with the real
 48K Spectrum ROM and check what appears on screen.  See tests/README.md."""
+import html
 import os, re, subprocess, sys, tempfile
 import z80
 
@@ -137,6 +138,42 @@ class Spectrum:
         return out
 
 
+def load_program(name, frames=600):
+    """Build the .tap as the book says (pasmo --tapbas), type LOAD "" at the BASIC prompt and let the loader
+    run it. The ROM's tape-reading routine is replaced by copying each block straight into memory."""
+    tap = f'{TMP}/{name}.tap'
+    subprocess.run(['pasmo', '--tapbas', f'{LIB}/{name}.asm', tap], check=True, capture_output=True, cwd=LIB)
+    data, blocks, i = open(tap, 'rb').read(), [], 0
+    while i < len(data):
+        n = data[i] | data[i + 1] << 8
+        blocks.append(data[i + 2:i + 2 + n]); i += 2 + n
+    s = Spectrum(); m = s.m
+    keys = [0xEF, 34, 34, 13]                          # LOAD "" ENTER
+    LD_BYTES, LAST_K, FLAGS = 0x0556, 0x5C08, 0x5C3B
+    m.set_breakpoint(LD_BYTES)
+    done = 0
+    while done < frames:
+        if done > 5 and keys and not s.rd(FLAGS) & 0x20:
+            s.put(LAST_K, [keys.pop(0)]); s.put(FLAGS, [s.rd(FLAGS) | 0x20])
+        m.ticks_to_stop = 69888
+        ev = m.run()
+        if ev == 4: ev = m.run()
+        if ev & 8:
+            m.on_handle_active_int(); done += 1
+        elif m.pc == LD_BYTES:
+            want, block = m.de, blocks.pop(0)
+            s.put(m.ix, block[1:1 + want])
+            ret = s.rd(m.sp) | s.rd(m.sp + 1) << 8
+            m.sp += 2; m.pc = ret; m.ix = (m.ix + want) & 0xFFFF; m.de = 0; m.f |= 1
+    assert not blocks, 'the loader did not read the whole tape'
+    return s
+
+def loaded_output(name):
+    """What the program itself printed: the screen without the loader's Bytes: line and BASIC's report."""
+    lines = [l for l in load_program(name).text(range(24)) if l]
+    assert lines[0].startswith('Bytes:') and lines[-1].startswith('0 OK'), lines
+    return lines[1:-1]
+
 def run_program(name, **kw):
     s = Spectrum(); s.run(pasmo_bin(name), **kw); return s
 
@@ -149,9 +186,11 @@ def test(fn):
         RESULTS.append((fn.__name__, False, f'{type(e).__name__}: {e}'))
     return fn
 
-PROGRAMS = ['first', 'example1', 'variables', 'conditionals', 'loops', 'counter', 'test',
+PROGRAMS = ['first', 'example1', 'variables', 'conditionals', 'loops', 'marks', 'test',
             'print_a_char', 'print_hello', 'print_at', 'print_block', 'wait_key', 'beep',
-            'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic']
+            'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
+            'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'sort', 'list_add', 'array_stats',
+            'string_more', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div16', 'ascii_digit']
 ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',)}
 
 
@@ -198,21 +237,18 @@ def loops():
     assert run_program('loops').text() == ['55', '1 2 4 8 16 32 64']
 
 @test
-def counter():
-    t = run_program('counter').text()
-    assert t[0] == 'Counting 0 to 20:', t
-    numbers = ' '.join(' '.join(l.split()) for l in t[1:-1]).split()   # the number line wraps at 32 columns
-    assert numbers == [str(i) for i in range(21)], numbers
-    assert t[-1] == 'Verification PASSED', t
-    assert 210 == sum(range(21))
+def marks():
+    t = run_program('marks').text()
+    assert t == ['total: 416', 'average: 69 remainder 2', 'highest: 91', 'passed: 4', 'total check PASSED'], t
 
 @test
-def counter_reports_a_wrong_total():
-    code = bytearray(pasmo_bin('counter'))
-    assert code.count(bytes([0xFE, 210])) == 1       # CP 210: the book's check against 0 + 1 + ... + 20
-    code[code.index(bytes([0xFE, 210])) + 1] = 211   # expect the wrong answer, so the check must fail
+def marks_reports_a_wrong_total():
+    code = bytearray(pasmo_bin('marks'))
+    data = bytes([67, 82, 45, 91, 58, 73])
+    assert code.count(data) == 1
+    code[code.index(data)] = 68                      # change one mark: the hand-worked total no longer matches
     s = Spectrum(); s.run(bytes(code))
-    assert s.text()[-1] == 'FAILED! total = 210', s.text()
+    assert s.text()[-1] == 'total check FAILED', s.text()
 
 @test
 def test_program():
@@ -405,6 +441,14 @@ def string_tools():
 
 
 @test
+def string_tools_with_empty_text():
+    src = open(os.path.join(LIB, 'string_tools.asm')).read()
+    assert src.count('"hello world", 0') == 1
+    s = Spectrum(); s.run(sjasm('string_empty', src.replace('"hello world", 0', '0'))[0])
+    assert s.text()[1:4] == ['U:', 'L: 0', 'S: 0'], s.text()
+
+
+@test
 def wide_add():
     code, sym = sjasm('wide_add')
     def le32(v): return list((v & 0xFFFFFFFF).to_bytes(4, 'little'))
@@ -447,11 +491,18 @@ def average():
     assert run_program('average').text() == ['100 / 4: 25', '50 / 0:  error', '255 / 2: error', '9 / 3:   3']
 
 @test
+def every_program_has_an_entry_point():
+    # without END <address>, pasmo --tapbas builds a loader that loads the code but never runs it
+    for name in PROGRAMS:
+        src = open(f'{LIB}/{name}.asm').read()
+        assert re.search(r'(?mi)^\s+END\s+0x8000\b', src), name
+
+@test
 def debug_bug_shows_the_clobbered_pointer():
-    bad = run_program('debug_bug').text()
-    assert bad == ['1 0 128 0 128'], bad                      # the output the book quotes
-    assert run_program('debug_bug_fixed').text() == ['1 2 3 4 5']
-    probe = run_program('debug_bug_probe').text()
+    bad = loaded_output('debug_bug')                          # the values depend on how it was loaded
+    assert bad == ['1 0 34 0 34'], bad                        # the output the book quotes
+    assert loaded_output('debug_bug_fixed') == ['1 2 3 4 5']
+    probe = loaded_output('debug_bug_probe')
     assert probe[0] == '1 5CA2', probe                         # HL no longer points into the table
 
 @test
@@ -475,6 +526,225 @@ def arithmetic():
         code, _ = sjasm('arithmetic_variant', v)
         s = Spectrum(); s.run(code)
         assert s.text()[0] == str(((a + b) * 2 - c) & 255), (a, b, c, s.text())
+
+
+# ---- additions: flags, arithmetic, BCD, structures, interrupts, input, debugging ----
+@test
+def signed_overflow():
+    assert run_program('signed_overflow').text() == ['positive', 'negative', 'overflow', 'overflow']
+
+@test
+def mul8():
+    assert run_program('mul8').text() == ['1 181', '156 64']
+    code, sym = sjasm('mul8')
+    for a, e in [(0, 0), (1, 255), (255, 255), (13, 11), (128, 2), (7, 0), (100, 3)]:
+        s = Spectrum(); s.open_screen(); s.put(0x8000, code)
+        s.run(bytes([0xCD]) + sym['mul8'].to_bytes(2, 'little') + b'\xC9', org=0xF000, a=a, e=e)
+        assert s.m.hl == a * e, (a, e, s.m.hl)
+
+@test
+def bcd_add():
+    assert run_program('bcd_add').text() == ['091233']
+    code, sym = sjasm('bcd_add')
+    def bcd(n): return bytes(((n // 10 ** (2 * i + 1)) % 10) << 4 | (n // 10 ** (2 * i)) % 10 for i in range(3))
+    for x, y in [(1, 1), (999999 - 1, 1), (45, 55), (123456, 654321), (9, 1), (0, 0), (500000, 500000)]:
+        b = bytearray(code)
+        b[sym['price'] - 0x8000:sym['price'] - 0x8000 + 3] = bcd(x)
+        b[sym['extra'] - 0x8000:sym['extra'] - 0x8000 + 3] = bcd(y)
+        s = Spectrum(); s.run(bytes(b))
+        got = bytes(s.rd(sym['price'] + i) for i in range(3))
+        assert got == bcd((x + y) % 1000000), (x, y, got.hex())
+
+@test
+def hex_digit_daa():
+    assert run_program('hex_digit_daa').text() == ['0123456789ABCDEF']
+
+@test
+def inline_param():
+    assert run_program('inline_param').text() == ['Hello, inline!', '18 52']
+
+@test
+def queue():
+    assert run_program('queue').text() == ['7 8 9 empty']
+
+@test
+def sort():
+    assert run_program('sort').text() == ['9 3 7 3 8 1', '1 3 3 7 8 9']
+    code, sym = sjasm('sort')
+    import random
+    random.seed(3)
+    for n in (0, 1, 2, 3, 6, 20):
+        data = [random.randrange(256) for _ in range(n)]
+        s = Spectrum(); s.put(0x9000, bytes(data)); s.open_screen(); s.put(0x8000, code)
+        s.run(bytes([0xCD]) + sym['sort'].to_bytes(2, 'little') + b'\xC9', org=0xF000, hl=0x9000, b=n)
+        assert [s.rd(0x9000 + i) for i in range(n)] == sorted(data), data
+    # equal elements must not make it loop for ever
+    s = Spectrum(); s.put(0x9000, bytes([5, 5, 5, 5])); s.open_screen(); s.put(0x8000, code)
+    s.run(bytes([0xCD]) + sym['sort'].to_bytes(2, 'little') + b'\xC9', org=0xF000, hl=0x9000, b=4)
+
+@test
+def list_add():
+    assert run_program('list_add').text() == ['4: 4 9 7 2']
+
+@test
+def array_stats():
+    data = [23, 4, 91, 17, 60]
+    x = 0
+    for d in data: x ^= d
+    assert run_program('array_stats').text() == [f'{max(data)} {min(data)} {x}'], x
+
+@test
+def string_more():
+    assert run_program('string_more').text() == ['5 5', 'different', 'same', '195 65']
+
+@test
+def div16():
+    assert run_program('div16').text() == ['0 142 6', '1 1 0', 'divide by zero']
+
+@test
+def ascii_digit():
+    assert run_program('ascii_digit').text() == ['7 0 9 ? ? ?']
+
+@test
+def frame_wait():
+    assert run_program('frame_wait').text() == ['10']
+
+@test
+def im2_tick():
+    s = run_program('im2_tick')
+    assert s.text() == ['5'], s.text()
+
+@test
+def delay():
+    s = Spectrum(); frames = s.run(pasmo_bin('delay'))
+    assert s.text() == ['Waiting... done', '77'], s.text()
+    assert 5 <= frames <= 8, frames
+
+@test
+def key_scan():
+    s = Spectrum(); s.run(pasmo_bin('key_scan'), key_after=5, key='1')
+    assert s.text() == ['15'], s.text()
+    s = Spectrum(); s.run(pasmo_bin('key_scan'), key_after=5, key='caps')
+    assert s.text() == ['0'], s.text()
+
+@test
+def bitbang_tx():
+    s = Spectrum(); s.run(pasmo_bin('bitbang_tx'))
+    bits = [(v >> 4) & 1 for v in s.ear]
+    assert bits == [0] + [(0xA5 >> i) & 1 for i in range(8)] + [1], bits
+
+@test
+def debug_table_bug():
+    assert run_program('debug_table_bug').text() == ['28 31 31 0']
+    assert run_program('debug_table_bug_fixed').text() == ['31 28 30 31']
+    # the intermediate version in the book: off-by-one fixed, table typo still there
+    src = open(f'{LIB}/debug_table_bug.asm').read().replace('    LD HL, month_days\n', '    LD HL, month_days\n    DEC A\n', 1)
+    code, _ = sjasm('debug_table_bug_step', src)
+    s = Spectrum(); s.run(code)
+    assert s.text() == ['31 28 31 31'], s.text()
+
+@test
+def reg_dump():
+    assert run_program('reg_dump').text() == ['12 3456 789A BCDE', '12 3456 789A BCDE']
+
+@test
+def book_conditional_jump_table():
+    # CP n leaves carry set when A < n and zero when A = n: check the jump choices the book lists
+    for a in (9, 10, 11):
+        for jp, want in (('JR C', a < 10), ('JR Z', a == 10), ('JR NC', a >= 10)):
+            code = snippet(f"    LD B, 0\n    CP 10\n    {jp}, hit\n    JR done\nhit: LD B, 1\ndone: LD A, B", run=False)
+            s = Spectrum(); s.run(code, a=a)
+            assert s.m.a == int(want), (a, jp)
+
+@test
+def book_sbc_a_a_and_add_hl_hl():
+    code = snippet("    SBC A, A", run=False)
+    for c, want in ((0, 0), (1, 255)):
+        s = Spectrum(); s.run(code, a=77, f=c); assert s.m.a == want
+    code = snippet("    ADD HL, HL", run=False)
+    s = Spectrum(); s.run(code, hl=0x4321); assert s.m.hl == 0x8642
+
+@test
+def book_ix_bit_ops():
+    code = snippet("    LD IX, 0x9000\n    SET 3, (IX+2)\n    RES 0, (IX+2)\n    BIT 3, (IX+2)\n    LD A, 0\n    JR Z, no\n    LD A, 1\nno:", run=False)
+    s = Spectrum(); s.put(0x9002, [0x01]); s.run(code)
+    assert s.rd(0x9002) == 0x08 and s.m.a == 1
+
+
+@test
+def asm_tips():
+    assert run_program('asm_tips').text() == ['OK', 'debug is on', '5', '52']
+    src = open(f'{LIB}/asm_tips.asm').read().replace('DEBUG   EQU 1', 'DEBUG   EQU 0')
+    code, _ = sjasm('asm_tips_nodebug', src)
+    assert b'debug is on' not in code, 'the message text must be left out too'
+    s = Spectrum(); s.run(code)
+    assert s.text() == ['OK', '5', '52'], s.text()
+    # DEFL and ELSE: pasmo and sjasmplus must agree
+    frag = "    ORG 0x8000\ncount DEFL 3\n    LD A, count\ncount DEFL count + 1\n    LD B, count\n    IF count > 3\n    LD C, 1\n    ELSE\n    LD C, 2\n    ENDIF\n    RET\n    END 0x8000\n"
+    open(f'{TMP}/frag.asm', 'w').write(frag)
+    subprocess.run(['pasmo', f'{TMP}/frag.asm', f'{TMP}/frag.bin'], check=True, capture_output=True)
+    sj, _ = sjasm('frag2', frag)
+    assert open(f'{TMP}/frag.bin', 'rb').read() == sj == bytes([0x3E, 3, 6, 4, 0x0E, 1, 0xC9])
+
+@test
+def book_sign_extend_and_rld():
+    code = snippet("    LD L, A\n    RLA\n    SBC A, A\n    LD H, A", run=False)
+    for v in range(256):
+        s = Spectrum(); s.run(code, a=v)
+        assert s.m.hl == ((v - 256 if v > 127 else v) & 0xFFFF) & 0xFF00 | v, v
+    code = snippet("    LD HL, 0x9000\n    RLD", run=False)
+    s = Spectrum(); s.put(0x9000, [0x47]); s.run(code, a=0x05)
+    assert s.rd(0x9000) == 0x75 and s.m.a == 0x04
+    code = snippet("    LD HL, 0x9000\n    RRD", run=False)
+    s = Spectrum(); s.put(0x9000, [0x75]); s.run(code, a=0x04)
+    assert s.rd(0x9000) == 0x47 and s.m.a == 0x05
+
+@test
+def book_signed_compare():
+    code = snippet("    CP B\n    JP PE, flipped\n    JP M, is_less\n    JR not_less\nflipped:\n    JP P, is_less\nnot_less:\n    LD C, 0\n    JR done\nis_less:\n    LD C, 1\ndone:", run=False)
+    sg = lambda v: v - 256 if v > 127 else v
+    for a in range(0, 256, 5):
+        for b in range(0, 256, 7):
+            s = Spectrum(); s.run(code, a=a, b=b)
+            assert s.m.c == int(sg(a) < sg(b)), (a, b)
+
+@test
+def book_sp_and_index_jumps():
+    code = snippet("    LD (0x9000), SP\n    LD HL, 0x1234\n    LD SP, HL\n    LD SP, (0x9000)\n    LD IX, here\n    JP (IX)\n    LD A, 1\nhere:", run=False)
+    s = Spectrum(); s.run(code, a=7)
+    assert s.m.a == 7                       # the LD A,1 was jumped over, and the stack came back
+
+@test
+def book_interrupt_state_save():
+    # LD A,I copies IFF2 into P/V: the "put interrupts back as you found them" fragment
+    body = "    LD A, I\n    JP PE, read_ok\n    LD A, I\nread_ok:\n    PUSH AF\n    DI\n    POP AF\n    JP PO, stay_off\n    EI\nstay_off:"
+    code = snippet(body, run=False)
+    s = Spectrum(); s.run(code)
+    assert s.m.iff1, 'interrupts were on before, so they must be on after'
+
+@test
+def list_add_stops_when_the_list_is_full():
+    src = open(os.path.join(LIB, 'list_add.asm')).read()
+    body = src[src.index('add_unique:'):src.index('INCLUDE')]
+    code, sym = sjasm('listfull', "    ORG 0x8000\n    LD B, 17\nfill: LD A, B\n    PUSH BC\n    CALL add_unique\n    POP BC\n"
+                      "    DJNZ fill\n    SBC A, A\n    RET\n" + body)
+    s = Spectrum(); s.run(code)
+    assert s.rd(sym['list_len']) == 16, 'the 17th value must not be added'
+    assert s.m.a == 255, 'carry set when the list is full'
+
+@test
+def send_byte_returns_with_interrupts_on():
+    s = Spectrum(); s.run(pasmo_bin('bitbang_tx'))
+    assert s.m.iff1
+
+@test
+def book_jump_table_fragment_prints_one():
+    book = open(os.path.join(LIB, '..', 'z80_book.html')).read()
+    pres = [html.unescape(re.sub(r'<[^>]+>', '', x)) for x in re.findall(r'<pre><code>(.*?)</code></pre>', book, re.S)]
+    frag, = [x for x in pres if 'CALL dispatch' in x and 'ORG' not in x]
+    code, _ = sjasm('jtfrag', '    ORG 0x8000\n    CALL debug_init\n' + frag + '\n    INCLUDE "debug_output.asm"\n')
+    s = Spectrum(); s.run(code)
+    assert s.text() == ['one'], s.text()
 
 
 if __name__ == '__main__':

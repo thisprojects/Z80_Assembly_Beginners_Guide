@@ -3,7 +3,9 @@
 Assembles every file in `lib/` (pasmo, as the book does, and sjasmplus as a cross-check), then runs
 them on an emulated Z80 with the **real 48K Spectrum ROM** and checks what ends up on screen:
 printed text, attributes, border colours, key input, beeper edges, and the register results of
-`divide`, `print_number` and `assert_a_equals`.
+`divide`, `print_number` and `assert_a_equals`. It also checks the arithmetic, sorting, queue,
+BCD, interrupt, keyboard-scan and bit-banging programs from the later chapters, the vector-table
+interrupt (IM 2), and several instruction snippets quoted in the book's text.
 
 Needs `pasmo` and `sjasmplus` on the PATH, the Python `z80` package, and a 48K ROM image
 (found automatically inside Fuse.app on macOS, or set `Z80_ROM=/path/to/48.rom`):
@@ -12,4 +14,7 @@ Needs `pasmo` and `sjasmplus` on the PATH, the Python `z80` package, and a 48K R
     .venv/bin/python tests/test_lib.py              # all tests
     .venv/bin/python tests/test_lib.py loops beep   # some tests by name
 
-Not covered: exact timing/frequencies, tape loading, the BASIC loader produced by `--tapbas`.
+The bug-hunt programs are loaded through the BASIC loader produced by `--tapbas`, because what they print
+depends on it. The ROM's tape-reading routine is replaced, so real tape loading is not covered.
+
+Not covered: exact timing/frequencies, tape loading.

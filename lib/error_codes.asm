@@ -38,6 +38,7 @@ second_done:
 
 ; Input: A = index, B = array length
 ; Output: A = 0 if the index is valid, 1 if it is out of range
+; Changes: A, flags
 check_index:
     CP B                 ; Compare index with length
     JR NC, bad_index     ; Index >= length: out of range

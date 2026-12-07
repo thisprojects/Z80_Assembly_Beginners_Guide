@@ -22,7 +22,7 @@ add_stack:
     PUSH IX              ; Save the caller's IX (this pushes 2 more bytes)
     LD IX, 0
     ADD IX, SP           ; IX = SP, so (IX+0) is the saved IX
-    LD A, (IX+6)         ; (IX+2) is the return address, (IX+4) the second parameter, (IX+6) the first
+    LD A, (IX+6)         ; (IX+2) = return address, (IX+4) = second, (IX+6) = first
     ADD A, (IX+4)        ; A = first + second
     POP IX               ; Restore the caller's IX
     RET

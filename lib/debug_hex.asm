@@ -1,10 +1,11 @@
 ; Debug helpers for looking at bytes in hexadecimal.
-; Needs debug_output.asm (INCLUDE that first).
+; Prints with RST 0x10: open the screen first (CALL debug_init).
 ;
 ;   print_hex  - print A as two hex digits, e.g. 255 prints FF.  Input: A
+;                Changes: A, flags
 ;   dump       - print B bytes of memory as hex, separated by spaces.
 ;                Input: HL = first address, B = number of bytes
-;                (B = 0 prints 256 bytes)
+;                (B = 0 prints 256 bytes). Changes: A, B, HL, flags
 
 ; --- Print A as two hex digits ---
 print_hex:
@@ -31,13 +32,9 @@ nibble_out:
 ; --- Print B bytes starting at HL, as hex, with a space after each ---
 dump:
     LD A, (HL)
-    PUSH HL
-    PUSH BC
     CALL print_hex
     LD A, ' '
     RST 0x10
-    POP BC
-    POP HL
     INC HL
     DJNZ dump
     RET
