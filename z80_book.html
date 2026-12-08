@@ -201,7 +201,8 @@ tr.highlight-row {
 <li><a href="#while-loop">While Loop</a></li>
 <li><a href="#iterating-over-an-array">Iterating Over an Array</a></li>
 <li><a href="#counting-bits">Looping Over the Bits of a Byte</a></li>
-<li><a href="#array-stats">Largest, Smallest and a Checksum</a></li>
+<li><a href="#array-stats">Largest and Smallest</a></li>
+<li><a href="#checksum">A Checksum</a></li>
 <li><a href="#loops-try-it">Try It Yourself</a></li>
 </ul></li>
 <li><a href="#8-functions">8. Functions</a>
@@ -864,7 +865,17 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
     <span class="keyword">JP</span> P, label          <span class="comment">; Jump if sign flag is clear (positive)</span></code></pre>
 <p>There is also <strong>JR</strong> (Jump Relative), which works the same way but encodes the destination as an offset from the current position rather than an absolute address. JR is one byte smaller than JP, but it can only jump within -128 to +127 bytes, counted from the instruction after the JR, and it only supports four conditions: Z, NZ, C, and NC. Use JR for short, nearby branches and JP when the target is far away or you need the S or P/V flags. The examples in this guide use JR wherever the target is close.</p>
 <h3 id="conditional-calls-and-returns">Conditional Calls and Returns</h3>
-<p>CALL and RET accept the same conditions as JP: <code>CALL Z, label</code> calls only if the Zero flag is set, and <code>RET NC</code> returns only if the Carry flag is clear. A conditional <code>RET</code> is the neat way to write a guard at the top of a subroutine, as in the <code>print_string</code> routine in Appendix 1. This one prints A only if it is not zero:</p>
+<p>CALL and RET accept the same conditions as JP: <code>CALL Z, label</code> calls only if the Zero flag is set, and <code>RET NC</code> returns only if the Carry flag is clear.</p>
+<p><code>JR</code>, <code>JP</code> and <code>CALL</code> all test a flag in the same way. The difference is what happens when the condition is true. <code>JR</code> and <code>JP</code> simply go to the label, and the CPU keeps no record of where it came from. <code>CALL</code> first saves the address of the next instruction on the stack (Chapter 8 explains the stack), so that the <code>RET</code> at the end of the subroutine can come back to it. Use a jump to choose which way the program goes, and a call to do something extra and then carry on:</p>
+<pre><code>    <span class="keyword">CP</span> <span class="number">10</span>
+    <span class="keyword">JR</span> Z, is_ten        <span class="comment">; Equal: go to is_ten. Nothing brings you back</span>
+
+    <span class="keyword">OR</span> A
+    <span class="keyword">CALL</span> NZ, print_number <span class="comment">; Not zero: print A, then come back</span>
+    <span class="comment">; Execution reaches here whether or not the call was made</span></code></pre>
+<p>Do not swap one for the other. If you wrote <code>JP NZ, print_number</code> here, the <code>RET</code> inside <code>print_number</code> would not return to the following line, because the jump never saved that address. It would use whatever address is on top of the stack, which typically means leaving the routine you were in altogether.</p>
+<p>A conditional <code>CALL</code> takes 3 bytes, and 17 T-states when it calls (10 when it does not).</p>
+<p>A conditional <code>RET</code> is the neat way to write a guard at the top of a subroutine, as in the <code>print_string</code> routine in Appendix 1. This one prints A only if it is not zero:</p>
 <pre><code><span class="comment">; Print A as a number, unless A is zero</span>
 <span class="label">print_if_nonzero</span>:
     <span class="keyword">OR</span> A                 <span class="comment">; Sets Z if A is 0</span>
@@ -1089,7 +1100,15 @@ overflow</code></pre>
 
 <span class="label">my_array</span>: <span class="directive">DB</span> 10, 20, 30, 40, 50</code></pre>
 <p>This works, but the length is baked into the code. If you add or remove elements from the array, you must remember to update the <code>LD B, 5</code> line as well — a common source of bugs.</p>
-<p>A better approach is to make the array carry its own length as the first byte. The data follows immediately after:</p>
+<p>One fix is to ask the assembler to do the counting. Replace <code>LD B, 5</code> with <code>LD B, array_len</code>, and define the name straight after the array:</p>
+<pre><code><span class="label">my_array</span>:  <span class="directive">DB</span> 10, 20, 30, 40, 50
+<span class="label">array_len</span>  <span class="directive">EQU</span> $ - my_array   <span class="comment">; array_len is 5</span></code></pre>
+<ul>
+<li><code>EQU</code> (short for &ldquo;equals&rdquo;) gives a name to a number. Wherever you write <code>array_len</code>, the assembler puts that number in its place, so <code>LD B, array_len</code> becomes <code>LD B, 5</code>. Like <code>ORG</code>, it is an instruction to the assembler rather than to the Z80, and it uses no memory in your program.</li>
+<li><code>$</code> stands for the address the assembler has reached. On the line straight after the list, that is the address just past the last number.</li>
+</ul>
+<p><code>my_array</code> is the address of the first number, so <code>$ - my_array</code> is the end of the list minus its start: the number of bytes in it. Each number here takes one byte, so that is also how many numbers there are. The <code>EQU</code> line must come immediately after the list, or whatever sits in between is counted too.</p>
+<p>Another approach is to make the array carry its own length as the first byte. A routine then needs only the address of the array, and a program can change the length while it runs. The data follows immediately after:</p>
 <pre><code><span class="label">my_array</span>: <span class="directive">DB</span> 5, 10, 20, 30, 40, 50
 <span class="comment">;            ^  ^--- the actual data starts here</span>
 <span class="comment">;            |</span>
@@ -1107,7 +1126,7 @@ overflow</code></pre>
     <span class="keyword">CALL</span> print_number    <span class="comment">; Display the sum on screen</span>
     <span class="keyword">LD</span> A, 13
     <span class="keyword">RST</span> <span class="number">0x10</span>            <span class="comment">; Newline</span></code></pre>
-<p>With this approach, you can change the array data freely, but you must keep the length byte accurate. The Z80 has no built-in way to know how long an array is, so you must track the length yourself. You can hardcode it, store it alongside the data as above, or use a terminator value like the null terminator we use for strings.</p>
+<p>With this approach, you can change the array data freely, but you must keep the length byte accurate. The Z80 has no built-in way to know how long an array is, so you must track the length yourself. You can hardcode it, have the assembler count it with <code>EQU</code>, store it alongside the data as above, or use a terminator value like the null terminator we use for strings.</p>
 
 <h3 id="counting-bits">Looping Over the Bits of a Byte</h3>
 <p>Chapter 5 showed that a shift moves the bit that falls off into the carry flag. That makes it easy to loop over the bits of a byte: shift right eight times, and each time test the carry flag with <code>JR NC</code>. This counts the 1 bits in A:</p>
@@ -1123,10 +1142,11 @@ overflow</code></pre>
     <span class="keyword">LD</span> A, C
     <span class="keyword">CALL</span> print_number    <span class="comment">; Should display 5</span></code></pre>
 <p><code>DJNZ</code> repeats the body eight times, once per bit. The <code>JR NC</code> skips the <code>INC C</code> when the bit that fell off was 0, so only the 1 bits are counted.</p>
+<p>The same loop is the basis of drawing graphics pixel by pixel, sending data one bit at a time and multiplying, wherever each bit of a byte needs its own action.</p>
 
-<h3 id="array-stats">Largest, Smallest and a Checksum</h3>
+<h3 id="array-stats">Largest and Smallest</h3>
 <p>Loops over arrays often keep a &ldquo;best so far&rdquo; value in A. To find the largest byte in a list, start with the first element, then compare each later one against it and replace it whenever the new one is bigger. <code>CP (HL)</code> compares A with the byte that HL points to, just as <code>CP B</code> compares it with B. The count starts one lower because the first element is already dealt with, and <code>RET Z</code> handles a list of exactly one element. A list of zero elements is not allowed, so the caller must check for it.</p>
-<p>A <em>checksum</em> boils a whole block of bytes down to one byte, so that you can tell later whether anything has changed. The simplest is to XOR all the bytes together, starting from zero. <code>XOR (HL)</code> does each step: it XORs A with the byte HL points to. This program finds the largest and smallest values and the checksum of five numbers. It also lets the assembler count them. <code>$</code> means &quot;the current address&quot;, so <code>$ - data</code> is the number of bytes since the label <code>data</code>, and <code>EQU</code> gives that number the name <code>data_len</code> without using any memory:</p>
+<p>This program finds the largest and smallest of five numbers. It uses <code>EQU</code> to count them, as in <a href="#iterating-over-an-array">Iterating Over an Array</a>:</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
     <span class="keyword">CALL</span> debug_init
@@ -1142,13 +1162,6 @@ overflow</code></pre>
     <span class="keyword">LD</span> B, data_len
     <span class="keyword">CALL</span> find_min
     <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 4</span>
-    <span class="keyword">LD</span> A, <span class="string">&#x27; &#x27;</span>
-    <span class="keyword">RST</span> <span class="number">0x10</span>
-
-    <span class="keyword">LD</span> HL, data
-    <span class="keyword">LD</span> B, data_len
-    <span class="keyword">CALL</span> checksum
-    <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 101</span>
     <span class="keyword">LD</span> A, 13
     <span class="keyword">RST</span> <span class="number">0x10</span>
 
@@ -1186,6 +1199,37 @@ overflow</code></pre>
     <span class="keyword">DJNZ</span> find_min_next
     <span class="keyword">RET</span>
 
+<span class="label">data</span>:     <span class="directive">DB</span> 23, 4, 91, 17, 60
+<span class="label">data_len</span>  <span class="directive">EQU</span> $ - data
+
+    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
+<p>Expected output on screen:</p>
+<pre><code>91 4</code></pre>
+<h3 id="checksum">A Checksum</h3>
+<p>A <em>checksum</em> boils a whole block of bytes down to one byte, so that you can tell later whether anything has changed. The simplest is to XOR all the bytes together, starting from zero. The Spectrum uses exactly this on tape: each saved block ends with an XOR checksum, and if it does not match when the block is loaded, you see <code>R Tape loading error</code>. It is a test for corrupted data: a worn tape or the wrong volume can make the computer misread some of it, and the checksum catches this before you try to run a damaged program.</p>
+<p><code>XOR (HL)</code> does each step: it XORs A with the byte HL points to. To check data, you need a checksum worked out earlier, while the data was known to be good. Here <code>saved_sum</code> holds 101, the checksum of the same five numbers. The program calculates the checksum again and compares the two with <code>CP (HL)</code>:</p>
+<pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="keyword">LD</span> HL, data
+    <span class="keyword">LD</span> B, data_len
+    <span class="keyword">CALL</span> checksum        <span class="comment">; A = checksum of the data as it is now</span>
+    <span class="keyword">LD</span> HL, saved_sum
+    <span class="keyword">CP</span> (HL)              <span class="comment">; Does it match the one worked out earlier?</span>
+    <span class="keyword">JR</span> NZ, changed
+    <span class="keyword">LD</span> HL, msg_ok
+    <span class="keyword">JR</span> report
+<span class="label">changed</span>:
+    <span class="keyword">LD</span> HL, msg_changed
+<span class="label">report</span>:
+    <span class="keyword">CALL</span> print_string
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> <span class="number">0x10</span>
+
+    <span class="keyword">RET</span>
+
 <span class="comment">; XOR all the bytes together: a cheap way to spot a changed byte</span>
 <span class="comment">; Input:  HL = first byte, B = count (at least 1)</span>
 <span class="comment">; Output: A = the checksum. Changes: B, HL, flags</span>
@@ -1199,18 +1243,16 @@ overflow</code></pre>
 
 <span class="label">data</span>:     <span class="directive">DB</span> 23, 4, 91, 17, 60
 <span class="label">data_len</span>  <span class="directive">EQU</span> $ - data
+<span class="label">saved_sum</span>:   <span class="directive">DB</span> 101      <span class="comment">; The checksum of those five numbers</span>
+<span class="label">msg_ok</span>:      <span class="directive">DB</span> <span class="string">"data ok"</span>, 0
+<span class="label">msg_changed</span>: <span class="directive">DB</span> <span class="string">"data changed"</span>, 0
 
     <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
     <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
 <p>Expected output on screen:</p>
-<pre><code>91 4 101</code></pre>
+<pre><code>data ok</code></pre>
+<p>Change one of the numbers in <code>data</code>, leaving <code>saved_sum</code> alone, and the program prints <code>data changed</code> instead.</p>
 <p>An XOR checksum notices a single changed byte, but not two bytes swapped, because XOR does not care about order. It also misses the same bit flipping in two different bytes, because the two changes cancel out. Adding the bytes instead still misses swaps, but it often catches a double flip: if the bit was 0 in both bytes, the total goes up.</p>
-<p><strong>Try these:</strong></p>
-<ul>
-<li>Change <code>checksum</code> to add the bytes instead of XORing them, then flip bit 1 in both 4 and 60 in <code>data</code> and see which kind of checksum notices.</li>
-<li>Make <code>find_max</code> also return the position of the largest byte, by keeping a second counter in C.</li>
-<li>Make <code>find_min</code> safe for an empty list by returning with the carry flag set when B is 0.</li>
-</ul>
 <h3 id="loops-try-it">Try It Yourself</h3>
 <p>Copy the program below into VS Code, save it as <code>loops.asm</code> in the same folder as <code>debug_output.asm</code>, then assemble and run it. It uses both loop patterns from this chapter. The first part is a <code>DJNZ</code> loop that adds 10 + 9 + &hellip; + 1. The second is a while-style loop that doubles a number until it reaches 100.</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
@@ -1759,11 +1801,6 @@ divide by zero</code></pre>
 <p>Expected output on screen:</p>
 <pre><code>0123456789ABCDEF</code></pre>
 <p>Why does it work? Try it by hand for 5 and for 12. A hint: the first <code>ADD</code> and <code>DAA</code> send the values 0 to 9 and 10 to 15 down different routes, and only the second group sets the carry flag.</p>
-<p><strong>Try these:</strong></p>
-<ul>
-<li>Write <code>bcd_sub</code>, which subtracts one BCD number from another with <code>SBC</code> and <code>DAA</code>.</li>
-<li>Count from 0 to 99 in BCD with <code>ADD A, 1</code> and <code>DAA</code>, printing each value with <code>print_bcd</code>.</li>
-</ul>
 <p><strong>Compared with high-level languages:</strong> The width of every number is your decision, and nothing widens it for you. A result that does not fit is cut off, and at most a flag records that it happened.</p>
 </section>
 

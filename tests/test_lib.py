@@ -189,7 +189,7 @@ def test(fn):
 PROGRAMS = ['first', 'example1', 'variables', 'conditionals', 'loops', 'marks', 'test',
             'print_a_char', 'print_hello', 'print_at', 'print_block', 'wait_key', 'beep',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
-            'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'sort', 'list_add', 'array_stats',
+            'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_more', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div16', 'ascii_digit']
 ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',)}
 
@@ -591,7 +591,14 @@ def array_stats():
     data = [23, 4, 91, 17, 60]
     x = 0
     for d in data: x ^= d
-    assert run_program('array_stats').text() == [f'{max(data)} {min(data)} {x}'], x
+    assert run_program('array_stats').text() == [f'{max(data)} {min(data)}']
+    code, sym = sjasm('checksum')
+    assert code[sym['saved_sum'] - 0x8000] == x, x
+    for changed, expected in ((False, 'data ok'), (True, 'data changed')):
+        image = bytearray(code)
+        image[sym['data'] - 0x8000] ^= changed
+        s = Spectrum(); s.run(bytes(image))
+        assert s.text() == [expected], s.text()
 
 @test
 def string_more():

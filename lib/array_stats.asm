@@ -13,13 +13,6 @@
     LD B, data_len
     CALL find_min
     CALL print_number    ; Shows 4
-    LD A, ' '
-    RST 0x10
-
-    LD HL, data
-    LD B, data_len
-    CALL checksum
-    CALL print_number    ; Shows 101
     LD A, 13
     RST 0x10
 
@@ -55,17 +48,6 @@ find_min_next:
 find_min_keep:
     INC HL
     DJNZ find_min_next
-    RET
-
-; XOR all the bytes together: a cheap way to spot a changed byte
-; Input:  HL = first byte, B = count (at least 1)
-; Output: A = the checksum. Changes: B, HL, flags
-checksum:
-    XOR A                ; start from 0
-checksum_next:
-    XOR (HL)
-    INC HL
-    DJNZ checksum_next
     RET
 
 data:     DB 23, 4, 91, 17, 60
