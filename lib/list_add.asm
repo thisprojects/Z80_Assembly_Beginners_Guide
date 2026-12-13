@@ -54,10 +54,10 @@ add_unique:
     RET Z                ; already in the list
 add_at_end:
     LD A, (list_len)
-    CP LIST_SIZE         ; carry set while there is still room
-    CCF                  ; flip it: carry now means full
+    LD C, A              ; C = the length
+    LD A, LIST_SIZE - 1
+    CP C                 ; carry set if LIST_SIZE - 1 is below the length: full
     RET C
-    LD C, A
     LD B, 0
     LD HL, list
     ADD HL, BC           ; HL = the first free slot

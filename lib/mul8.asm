@@ -27,7 +27,7 @@ mul8:
 mul8_step:
     ADD HL, HL           ; product = product * 2
     RLCA                 ; the next multiplier bit, top one first, goes into carry
-    JR NC, mul8_next     ; a 0 bit adds nothing
+    JR NC, mul8_next     ; a 0 bit: skip the add (the doubling already happened)
     ADD HL, DE           ; a 1 bit adds the multiplicand
 mul8_next:
     DJNZ mul8_step

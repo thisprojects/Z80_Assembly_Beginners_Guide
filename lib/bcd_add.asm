@@ -52,7 +52,7 @@ print_digit:
     RST 0x10
     RET
 
-; Each number is stored as pairs of decimal digits, lowest pair first
+; BCD: one decimal digit per hex digit, so 0x95 holds "95". Lowest pair first
 price:  DB 0x95, 0x99, 0x08    ; 089995
 extra:  DB 0x38, 0x12, 0x00    ; 001238
 

@@ -80,12 +80,12 @@ queue_tail: DW 0
 msg_empty:  DB "empty", 0
 
 ; Each job: two bytes of link, then one byte of data
-job_a:  DW 0
-        DB 7
-job_b:  DW 0
-        DB 8
-job_c:  DW 0
-        DB 9
+job_a:  DW 0             ; link (0 for now: enqueue fills it in)
+        DB 7             ; data
+job_b:  DW 0             ; link (0 for now: enqueue fills it in)
+        DB 8             ; data
+job_c:  DW 0             ; link (0 for now: enqueue fills it in)
+        DB 9             ; data
 
     INCLUDE "debug_output.asm"
     END 0x8000

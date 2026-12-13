@@ -1,18 +1,17 @@
-ORG 0x8000
+    ORG 0x8000
 
-; Open channel 2
-LD A, 2
-CALL 0x1601
+    CALL debug_init
 
-; Print a string using the ROM block print
-LD DE, message       ; DE = address of string
-LD BC, msg_len       ; BC = number of bytes to print
-CALL 0x203C          ; ROM routine: print BC bytes from DE
+    LD DE, message                  ; DE = address of the text
+    LD BC, message_end - message    ; BC = how many characters to print
+    CALL 0x203C                     ; ROM routine: print BC bytes from DE
+    LD A, 13
+    RST 0x10                        ; Newline
 
-RET
+    RET
 
-message:
-    DB "Printed with one CALL!"
-msg_len EQU $ - message
+message:     DB "Printed with one CALL!"
+message_end:
 
-END 0x8000
+    INCLUDE "debug_output.asm"
+    END 0x8000

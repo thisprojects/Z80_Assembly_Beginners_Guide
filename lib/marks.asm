@@ -95,8 +95,8 @@ pass_skip:
     LD A, C
     RET
 
-; Divide a 16-bit number by a byte (Chapter 9, without the zero check:
-; MARK_COUNT is never 0).
+; Divide a 16-bit number by a byte (Chapter 9's div8 widened to 16 bits,
+; without a zero check: MARK_COUNT is never 0).
 ; Input: HL, C = divisor. Output: HL = quotient, A = remainder
 ; Changes: A, B, HL, flags
 div16:

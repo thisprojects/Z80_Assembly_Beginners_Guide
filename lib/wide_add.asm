@@ -31,8 +31,8 @@
     RET
 
 ; Each 32-bit number is stored as two 16-bit words, low word first
-num1:       DW 0x86A0, 0x0001    ; 0x000186A0 = 100000
-num2:       DW 0xC350, 0x0000    ; 0x0000C350 = 50000
+num1:       DW 34464, 1          ; 1 * 65536 + 34464 = 100000
+num2:       DW 50000, 0          ; 0 * 65536 + 50000 = 50000
 sum:        DS 4                 ; DS reserves 4 empty bytes
 difference: DS 4
 

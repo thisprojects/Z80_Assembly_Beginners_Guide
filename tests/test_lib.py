@@ -186,11 +186,11 @@ def test(fn):
         RESULTS.append((fn.__name__, False, f'{type(e).__name__}: {e}'))
     return fn
 
-PROGRAMS = ['first', 'example1', 'variables', 'conditionals', 'loops', 'marks', 'test',
+PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops', 'marks', 'test',
             'print_a_char', 'print_hello', 'print_at', 'print_block', 'wait_key', 'beep',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
-            'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'sort', 'list_add', 'array_stats', 'checksum',
-            'string_more', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div16', 'ascii_digit']
+            'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
+            'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit']
 ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',)}
 
 
@@ -291,6 +291,13 @@ def snippet(src, run=True, **kw):
     code, _ = sjasm(f'snip{_n[0]}', f'    ORG 0x8000\n{src}\n    RET\n')
     if not run: return code
     s = Spectrum(); s.run(code, **kw); return s
+
+@test
+def colour():
+    s = Spectrum()
+    s.run(pasmo_bin('colour'))
+    assert s.rd(0x594C) == 87, 'bright red paper, white ink at row 10, column 12'
+    assert s.rd(0x594B) == s.rd(0x594D) == 0x38, 'neighbouring cells untouched'
 
 @test
 def book_memory_fill_leaves_attributes_alone():
@@ -601,12 +608,33 @@ def array_stats():
         assert s.text() == [expected], s.text()
 
 @test
-def string_more():
-    assert run_program('string_more').text() == ['5 5', 'different', 'same', '195 65']
+def string_length():
+    assert run_program('string_length').text() == ['5 5']
 
 @test
-def div16():
-    assert run_program('div16').text() == ['0 142 6', '1 1 0', 'divide by zero']
+def string_compare():
+    assert run_program('string_compare').text() == ['different', 'same']
+
+@test
+def parity():
+    assert run_program('parity').text() == ['195 65']
+
+@test
+def div8():
+    assert run_program('div8').text() == ['14 2', '25 5']
+    code, sym = sjasm('div8')
+    for n, d in [(0, 1), (255, 1), (255, 255), (255, 129), (254, 255), (200, 200), (128, 3), (1, 255), (100, 7), (255, 10), (77, 100), (250, 127)]:
+        s = Spectrum(); s.put(0x8000, code)
+        s.run(bytes([0xCD]) + sym['div8'].to_bytes(2, 'little') + b'\xC9', org=0xF000, d=n, c=d)
+        assert (s.m.d, s.m.a) == divmod(n, d), (n, d, s.m.d, s.m.a)
+
+@test
+def linked_list():
+    assert run_program('linked_list').text() == ['9 8 7']
+
+@test
+def array_append():
+    assert run_program('array_append').text() == ['4 60']
 
 @test
 def ascii_digit():
@@ -748,10 +776,15 @@ def send_byte_returns_with_interrupts_on():
 def book_jump_table_fragment_prints_one():
     book = open(os.path.join(LIB, '..', 'z80_book.html')).read()
     pres = [html.unescape(re.sub(r'<[^>]+>', '', x)) for x in re.findall(r'<pre><code>(.*?)</code></pre>', book, re.S)]
-    frag, = [x for x in pres if 'CALL dispatch' in x and 'ORG' not in x]
-    code, _ = sjasm('jtfrag', '    ORG 0x8000\n    CALL debug_init\n' + frag + '\n    INCLUDE "debug_output.asm"\n')
-    s = Spectrum(); s.run(code)
-    assert s.text() == ['one'], s.text()
+    jr_version, = [x for x in pres if 'CALL dispatch' in x and 'ORG' not in x]
+    table_version, = [x for x in pres if x.startswith('dispatch:') and 'DW case0' in x]
+    # the address table replaces dispatch and table, and keeps the rest
+    head = jr_version[:jr_version.index('dispatch:\n')]
+    cases = jr_version[jr_version.index('case0:\n'):]
+    for frag in (jr_version, head + table_version + '\n' + cases):
+        code, _ = sjasm('jtfrag', '    ORG 0x8000\n    CALL debug_init\n' + frag + '\n    INCLUDE "debug_output.asm"\n')
+        s = Spectrum(); s.run(code)
+        assert s.text() == ['one'], s.text()
 
 
 if __name__ == '__main__':

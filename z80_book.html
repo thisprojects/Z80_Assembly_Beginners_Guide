@@ -170,6 +170,7 @@ tr.highlight-row {
 <li><a href="#data-types">Data Types</a></li>
 <li><a href="#loading-and-storing">Loading and Storing</a></li>
 <li><a href="#loading-storing-example">Try It Yourself</a></li>
+<li><a href="#print-with-length">Printing Text of a Known Length</a></li>
 </ul></li>
 <li><a href="#3-arithmetic-expressions">3. Arithmetic &amp; Expressions</a>
 <ul>
@@ -194,6 +195,7 @@ tr.highlight-row {
 <li><a href="#comparison">Comparison</a></li>
 <li><a href="#building-an-if-else">Building an If/Else</a></li>
 <li><a href="#signed-overflow">Signed Numbers and Overflow</a></li>
+<li><a href="#parity">Parity and the P/V Flag</a></li>
 </ul></li>
 <li><a href="#7-control-flow-loops">7. Control Flow: Loops</a>
 <ul>
@@ -222,7 +224,7 @@ tr.highlight-row {
 <li><a href="#sixteen-bit">16-Bit Arithmetic</a></li>
 <li><a href="#beyond-16-bits">Beyond 16 Bits: ADC and SBC</a></li>
 <li><a href="#multiplying">Multiplying Two Bytes</a></li>
-<li><a href="#dividing">Dividing a 16-Bit Number</a></li>
+<li><a href="#dividing">Dividing Two Bytes</a></li>
 <li><a href="#bcd">Decimal Arithmetic with DAA</a></li>
 </ul></li>
 <li><a href="#10-data-structures">10. Data Structures</a>
@@ -249,6 +251,7 @@ tr.highlight-row {
 <li><a href="#common-rom-routines">Common ROM Routines</a></li>
 <li><a href="#practical-examples">Practical Examples</a></li>
 <li><a href="#memory-mapped-i-o">Memory-Mapped I/O</a></li>
+<li><a href="#screen-colour">Screen Colour</a></li>
 <li><a href="#keyboard-input">Keyboard Input</a></li>
 <li><a href="#key-scan">Finding Any Key</a></li>
 </ul></li>
@@ -401,10 +404,10 @@ tr.highlight-row {
 <tr><td>above that</td><td>RAM: the BASIC program and its variables, then free space for your code and data, with the stack at the top</td></tr>
 </tbody>
 </table>
-<p>This is why Chapter 1 uses <code>ORG 0x8000</code>: address 32768 is well clear of the ROM, the screen and BASIC, so your program will not overwrite them. It also shows that the screen is not a separate device. <em>Changing the screen means writing bytes into ordinary memory.</em></p>
+<p>This is why Chapter 1 uses <code>ORG 0x8000</code> (<code>ORG</code> is short for <em>origin</em>): address 32768 is well clear of the ROM, the screen and BASIC, so your program will not overwrite them. It also shows that the screen is not a separate device. <em>Changing the screen means writing bytes into ordinary memory.</em></p>
 
 <h2 id="memory-vs-port-io">Memory and Ports</h2>
-<p>A few devices, such as the keyboard, are reached through <em>ports</em> instead of memory addresses, using the <code>IN</code> and <code>OUT</code> instructions and the <code>IORQ</code> wire. Chapter 12 covers <code>IN</code>, and Chapter 13 uses <code>OUT</code>.</p>
+<p>A few devices, such as the keyboard, are reached through <em>ports</em> instead of memory addresses, using the <code>IN</code> (<em>input</em>) and <code>OUT</code> (<em>output</em>) instructions and the <code>IORQ</code> wire. Chapter 12 covers <code>IN</code>, and Chapter 13 uses <code>OUT</code>.</p>
 </section>
 
 <section id="1-introduction-setup">
@@ -588,6 +591,8 @@ sudo make install</code></pre>
 </tbody>
 </table>
 <p><strong>Parentheses mean &ldquo;the contents at this address&rdquo;.</strong> This is the single most important syntax rule in Z80 assembly, and the two loads in the table show it. <code>LD A, (my_byte)</code> has parentheses, so the CPU goes to the address and reads the value stored there. <code>LD HL, my_string</code> has none, so the CPU just loads the address number itself and never looks at what is stored there. It is the difference between reading a value from a postbox and writing down the postbox&#x27;s location. Both are useful, but mixing them up is one of the most common beginner mistakes in Z80 programming.</p>
+<p>Only A can load from or store to a fixed address like <code>(my_byte)</code>. To get that byte into another register, load it into A first and copy it across (<code>LD A, (my_byte)</code> then <code>LD C, A</code>), or point HL at it and use <code>LD C, (HL)</code>.</p>
+<p>You can also add a number to a label. <code>LD A, (my_word + 1)</code> reads the byte one past <code>my_word</code>, which is address <code>0x9002</code> in the table above, so A becomes 3 (the high byte of 1000). The assembler does the addition for you before the program runs. This is called <em>label arithmetic</em>.</p>
 <p>To verify that your loads and stores are working, use the debug routines. After the instructions above, <code>my_byte</code> holds 72 rather than 42:</p>
 <pre><code>    <span class="keyword">LD</span> A, (my_byte)      <span class="comment">; Load the value</span>
     <span class="keyword">CALL</span> print_number    <span class="comment">; Display it on screen - should show 72</span>
@@ -612,9 +617,31 @@ sudo make install</code></pre>
 
     <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
     <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
-<p>The string is stored in memory as one character code after another, ending with a zero byte, exactly as in the memory map above. <code>LD HL, my_string</code> puts the <em>address</em> of the first character in HL, and <code>print_string</code> reads the characters from that address one at a time and prints each of them, stopping when it reaches the zero.</p>
+<p>The string is stored in memory as one character code after another, ending with a zero byte, exactly as in the memory map above. <code>LD HL, my_string</code> puts the <em>address</em> of the first character in HL, and <code>print_string</code> reads the characters from that address one at a time and prints each of them, stopping when it reaches the zero. The ROM also has a routine that prints a block of text from its length instead of looking for a zero; the next section shows it.</p>
 <p>Expected output on screen:</p>
 <pre><code>Hello</code></pre>
+<h3 id="print-with-length">Printing Text of a Known Length</h3>
+<p><code>print_string</code> finds the end of the text by looking for a zero. The ROM has a routine, at address <code>0x203C</code>, that finds the end a different way: you give it the address in DE and the number of characters in BC, and it prints exactly that many. The text needs no terminating zero, but you must know its length. The assembler can work that out if you put a label straight after the text, because the length is then the difference between the two labels (the label arithmetic above):</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="keyword">LD</span> DE, message                  <span class="comment">; DE = address of the text</span>
+    <span class="keyword">LD</span> BC, message_end - message    <span class="comment">; BC = how many characters to print</span>
+    <span class="keyword">CALL</span> 0x203C                     <span class="comment">; ROM routine: print BC bytes from DE</span>
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10                        <span class="comment">; Newline</span>
+
+    <span class="keyword">RET</span>
+
+<span class="label">message</span>:     <span class="directive">DB</span> <span class="string">"Printed with one CALL!"</span>
+<span class="label">message_end</span>:
+
+    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Expected output on screen:</p>
+<pre><code>Printed with one CALL!</code></pre>
+<p>Chapter 12 explains the ROM routines in more detail.</p>
 <p><strong>Compared with high-level languages:</strong> There&#x27;s no type checking, no automatic conversion, no protection. If you write a 16-bit value to an 8-bit location, you&#x27;ll overwrite whatever&#x27;s next in memory. You must track what&#x27;s stored where.</p>
 </section>
 
@@ -627,6 +654,7 @@ sudo make install</code></pre>
 <h2 id="in-z80-assembly-2">In Z80 Assembly</h2>
 <p>There are no expressions. Each operation is a separate instruction, and results almost always go into the accumulator (A). To compute (a + b) * c, you must break it down step by step.</p>
 <h3 id="arithmetic-instructions">Arithmetic Instructions</h3>
+<p>The names are short for what they do: <code>ADD</code> adds, <code>SUB</code> is <em>subtract</em>, <code>INC</code> is <em>increment</em> (add 1), <code>DEC</code> is <em>decrement</em> (take away 1) and <code>NEG</code> is <em>negate</em>.</p>
 <pre><code><span class="comment">; Addition</span>
     <span class="keyword">ADD</span> A, B             <span class="comment">; A = A + B</span>
     <span class="keyword">ADD</span> A, 5             <span class="comment">; A = A + 5</span>
@@ -745,7 +773,7 @@ Result ('A')      0 1 0 0 0 0 0 1</code></pre>
 OR  %00100000     0 0 1 0 0 0 0 0
 Result ('a')      0 1 1 0 0 0 0 1</code></pre>
 <p>If a letter is already lower case, its bit 5 is already 1, so OR leaves it unchanged.</p>
-<p><strong>XOR</strong> — a bit in the result is 1 if the two inputs are <em>different</em>, and 0 if they are the same. This is why XOR A with itself always gives 0 — every bit matches, so every result bit is 0. It is the fastest way to clear A on the Z80 (one byte, four T-states, versus two bytes for LD A, 0). XOR is also useful for toggling bits: XOR with a mask flips just the bits where the mask has a 1, so doing it twice puts everything back. Here it toggles a letter&#x27;s case:</p>
+<p><strong>XOR</strong> (<em>exclusive OR</em>) — a bit in the result is 1 if the two inputs are <em>different</em>, and 0 if they are the same. This is why XOR A with itself always gives 0 — every bit matches, so every result bit is 0. It is the fastest way to clear A on the Z80 (one byte, four T-states, versus two bytes for LD A, 0). XOR is also useful for toggling bits: XOR with a mask flips just the bits where the mask has a 1, so doing it twice puts everything back. Here it toggles a letter&#x27;s case:</p>
 <pre><code>    <span class="keyword">LD</span> A, <span class="string">'a'</span>            <span class="comment">; A = %01100001</span>
     <span class="keyword">XOR</span> %00100000        <span class="comment">; Flip bit 5: A = %01000001, the letter 'A'</span>
     <span class="keyword">XOR</span> %00100000        <span class="comment">; Flip it again: back to %01100001, the letter 'a'</span>
@@ -797,14 +825,14 @@ After two XORs ('a') 0 1 1 0 0 0 0 1</code></pre>
 <table>
 <thead><tr><th>Instruction</th><th>What it does</th><th>Typical use</th></tr></thead>
 <tbody>
-<tr><td><code>SLA r</code></td><td>Shift left. Bit 7 goes to carry, 0 enters bit 0</td><td>Multiply by 2</td></tr>
-<tr><td><code>SRL r</code></td><td>Shift right. Bit 0 goes to carry, 0 enters bit 7</td><td>Unsigned divide by 2</td></tr>
-<tr><td><code>SRA r</code></td><td>Shift right, but bit 7 keeps its value</td><td>Signed divide by 2 (rounds down)</td></tr>
-<tr><td><code>RL r</code>, <code>RR r</code></td><td>Rotate left or right <em>through</em> the carry flag: the old carry enters, the bit that leaves becomes the new carry</td><td>Shifting numbers wider than 8 bits</td></tr>
-<tr><td><code>RLC r</code>, <code>RRC r</code></td><td>Rotate left or right: the bit that leaves also re-enters at the other end, and is copied to carry</td><td>Rotating a bit pattern</td></tr>
+<tr><td><code>SLA r</code></td><td>Shift left (<em>shift left arithmetic</em>). Bit 7 goes to carry, 0 enters bit 0</td><td>Multiply by 2</td></tr>
+<tr><td><code>SRL r</code></td><td>Shift right (<em>shift right logical</em>). Bit 0 goes to carry, 0 enters bit 7</td><td>Unsigned divide by 2</td></tr>
+<tr><td><code>SRA r</code></td><td>Shift right (<em>shift right arithmetic</em>), but bit 7 keeps its value</td><td>Signed divide by 2 (rounds down)</td></tr>
+<tr><td><code>RL r</code>, <code>RR r</code></td><td>Rotate left or right (<em>rotate left, rotate right</em>) <em>through</em> the carry flag: the old carry enters, the bit that leaves becomes the new carry</td><td>Shifting numbers wider than 8 bits</td></tr>
+<tr><td><code>RLC r</code>, <code>RRC r</code></td><td>Rotate left or right (<em>rotate left circular, rotate right circular</em>): the bit that leaves also re-enters at the other end, and is copied to carry</td><td>Rotating a bit pattern</td></tr>
 </tbody>
 </table>
-<p>Here <code>r</code> is any 8-bit register or <code>(HL)</code>. The four rotates also have one-byte, faster forms that work only on A: <code>RLA</code>, <code>RRA</code>, <code>RLCA</code> and <code>RRCA</code>. They leave the Z, S and P/V flags alone, so use the longer forms if you want to test the result.</p>
+<p>Here <code>r</code> is any 8-bit register or <code>(HL)</code>. The four rotates also have one-byte, faster forms that work only on A: <code>RLA</code>, <code>RRA</code>, <code>RLCA</code> and <code>RRCA</code>. The extra <code>A</code> stands for <em>accumulator</em>: <code>RLCA</code>, for example, is <em>rotate left circular accumulator</em>. They leave the Z, S and P/V flags alone, so use the longer forms if you want to test the result.</p>
 <p>To multiply by a number that is not a power of two, split it into shifts and adds. Here is 7 &times; 10, worked as (7 &times; 4 + 7) &times; 2:</p>
 <pre><code>    <span class="keyword">LD</span> A, 7
     <span class="keyword">LD</span> C, A              <span class="comment">; C = 7 (keep the original)</span>
@@ -866,7 +894,7 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <p>There is also <strong>JR</strong> (Jump Relative), which works the same way but encodes the destination as an offset from the current position rather than an absolute address. JR is one byte smaller than JP, but it can only jump within -128 to +127 bytes, counted from the instruction after the JR, and it only supports four conditions: Z, NZ, C, and NC. Use JR for short, nearby branches and JP when the target is far away or you need the S or P/V flags. The examples in this guide use JR wherever the target is close.</p>
 <h3 id="conditional-calls-and-returns">Conditional Calls and Returns</h3>
 <p>CALL and RET accept the same conditions as JP: <code>CALL Z, label</code> calls only if the Zero flag is set, and <code>RET NC</code> returns only if the Carry flag is clear.</p>
-<p><code>JR</code>, <code>JP</code> and <code>CALL</code> all test a flag in the same way. The difference is what happens when the condition is true. <code>JR</code> and <code>JP</code> simply go to the label, and the CPU keeps no record of where it came from. <code>CALL</code> first saves the address of the next instruction on the stack (Chapter 8 explains the stack), so that the <code>RET</code> at the end of the subroutine can come back to it. Use a jump to choose which way the program goes, and a call to do something extra and then carry on:</p>
+<p><code>JR</code>, <code>JP</code> (<em>jump</em>) and <code>CALL</code> all test a flag in the same way. The difference is what happens when the condition is true. <code>JR</code> and <code>JP</code> simply go to the label, and the CPU keeps no record of where it came from. <code>CALL</code> first saves the address of the next instruction on the stack (Chapter 8 explains the stack), so that the <code>RET</code> at the end of the subroutine can come back to it. Use a jump to choose which way the program goes, and a call to do something extra and then carry on:</p>
 <pre><code>    <span class="keyword">CP</span> <span class="number">10</span>
     <span class="keyword">JR</span> Z, is_ten        <span class="comment">; Equal: go to is_ten. Nothing brings you back</span>
 
@@ -898,7 +926,7 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
     <span class="comment">; If we reach here, A was greater than 10</span></code></pre>
 <p>Think of it as asking a question: CP asks "how does A compare?", and the conditional jump acts on the answer. The common patterns are:</p>
 <ul>
-<li><code>CP n</code> then <code>JR Z</code> — jump if A equals n</li>
+<li><code>CP n</code> (<em>compare</em>) then <code>JR Z</code> — jump if A equals n</li>
 <li><code>CP n</code> then <code>JR NZ</code> — jump if A does not equal n</li>
 <li><code>CP n</code> then <code>JR C</code> — jump if A is less than n</li>
 <li><code>CP n</code> then <code>JR NC</code> — jump if A is greater than or equal to n</li>
@@ -972,7 +1000,7 @@ SRL A instead      0 1 1 1 1 1 1 0   = 126   (a 0 is fed into bit 7)</code></pre
 <tr><td><code>PO</code></td><td>parity odd</td><td>P/V is clear: no overflow</td></tr>
 </tbody>
 </table>
-<p>The parity names come from the flag&rsquo;s other job (Chapter 11). All four conditions work with <code>JP</code>, <code>CALL</code> and <code>RET</code>, but not <code>JR</code>. This program tries each row of the first table:</p>
+<p>The parity names come from the flag&rsquo;s other job, described at the end of this chapter. All four conditions work with <code>JP</code>, <code>CALL</code> and <code>RET</code>, but not <code>JR</code>. This program tries each row of the first table:</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
     <span class="keyword">CALL</span> debug_init
@@ -1033,6 +1061,38 @@ overflow</code></pre>
 <span class="label">flipped</span>:
     <span class="keyword">JP</span> P, is_less         <span class="comment">; Overflow: sign clear means A &lt; B</span>
 <span class="label">not_less</span>:</code></pre>
+<h3 id="parity">Parity and the P/V Flag</h3>
+<p>The P/V flag has a second job. After a logic instruction such as <code>OR A</code>, it is set when the result has an even number of 1 bits, which is where the names <code>PE</code> (parity even) and <code>PO</code> (parity odd) come from. This is useful for error checking. On a noisy link, text is often sent as 7-bit characters, and the spare top bit is set so that the number of 1 bits is always even. The receiver can then spot a single corrupted bit. The routine below adds that bit:</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="keyword">LD</span> A, <span class="string">'C'</span>            <span class="comment">; 0x43 has three 1 bits (odd)</span>
+    <span class="keyword">CALL</span> add_even_parity
+    <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 195, which is %11000011: four 1 bits</span>
+    <span class="keyword">LD</span> A, <span class="string">' '</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, <span class="string">'A'</span>            <span class="comment">; 0x41 has two 1 bits (already even)</span>
+    <span class="keyword">CALL</span> add_even_parity
+    <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 65, unchanged</span>
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10
+
+    <span class="keyword">RET</span>
+
+<span class="comment">; Make the number of 1 bits in A even by setting bit 7 if needed.</span>
+<span class="comment">; Input: A (bit 7 must be 0). Output: A. Changes: flags</span>
+<span class="label">add_even_parity</span>:
+    <span class="keyword">OR</span> A                 <span class="comment">; set flags from A; P/V = 1 if the count of 1s is even</span>
+    <span class="keyword">RET</span> PE               <span class="comment">; already even</span>
+    <span class="keyword">OR</span> %10000000         <span class="comment">; make it even by adding a 1 bit</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> "debug_output.asm"
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Expected output on screen:</p>
+<pre><code>195 65</code></pre>
+<p><code>RET PE</code> returns if the byte is already even, and otherwise the routine sets bit 7. The letter C (0x43) has three 1 bits, so it becomes 195, which has four. The letter A (0x41) has two, so it is returned as it is.</p>
 <p><strong>Compared with high-level languages:</strong> To sum up the chapter, here is how its comparisons and jumps replace an ordinary <code>if</code>/<code>else</code>, such as <code>if (a == 10) { b = 1; } else { b = 2; }</code>:</p>
 <pre><code>    <span class="keyword">CP</span> 10                <span class="comment">; Is A equal to 10?</span>
     <span class="keyword">JR</span> NZ, else_part     <span class="comment">; No: go to the else block</span>
@@ -1316,7 +1376,21 @@ overflow</code></pre>
     <span class="keyword">ADD</span> A, A             <span class="comment">; A = A * 2</span>
     <span class="keyword">RET</span>                  <span class="comment">; Return to caller</span></code></pre>
 <h3 id="the-stack">The Stack</h3>
-<p>The stack is a region of memory that grows downward. SP (stack pointer) points to the top. PUSH adds values, POP removes them:</p>
+<p>The <strong>stack</strong> is an area of ordinary memory used for putting values aside and getting them back later. It works like a pile of plates: you add to the top and take from the top, so the last value you put on is the first one you get back.</p>
+<p>The CPU keeps track of the pile with <strong>SP</strong>, the <strong>stack pointer</strong>. SP is a 16-bit register that holds a memory address: the address of the value on top of the stack. When your program is run from BASIC, SP has already been set up, so you can use the stack straight away.</p>
+<p>Two instructions use it:</p>
+<ul>
+<li><code>PUSH</code> subtracts 2 from SP, then copies a register pair into the two bytes at that address.</li>
+<li><code>POP</code> copies the two bytes at SP into a register pair, then adds 2 to SP.</li>
+</ul>
+<p>Both always move 16 bits, so you push <code>BC</code>, not <code>B</code> alone. They work with AF, BC, DE, HL, IX and IY.</p>
+<p>The stack grows <strong>downward</strong>: each <code>PUSH</code> moves SP to a lower address, so the &ldquo;top&rdquo; of the stack is the lowest address in use. Suppose SP is 0xFF00 and BC is 0x1234. This is what <code>PUSH BC</code> does:</p>
+<pre><code>Address    Before PUSH BC     After PUSH BC
+0xFF00     older value &lt;- SP  older value
+0xFEFF     unused             0x12  (B)
+0xFEFE     unused             0x34  (C)  &lt;- SP</code></pre>
+<p>A <code>POP</code> now would read 0x1234 back and return SP to 0xFF00. The two bytes are not erased, but they count as free, and the next <code>PUSH</code> overwrites them.</p>
+<p>Because the last value pushed comes off first, pop in the reverse order to the one you pushed in:</p>
 <pre><code>    <span class="keyword">PUSH</span> BC              <span class="comment">; Save BC on stack (SP decreases by 2)</span>
     <span class="keyword">PUSH</span> DE              <span class="comment">; Save DE</span>
     <span class="comment">; ... do work that modifies BC and DE ...</span>
@@ -1389,11 +1463,11 @@ overflow</code></pre>
     <span class="keyword">ADD</span> A, (IX+4)         <span class="comment">; A = first + second</span>
     <span class="keyword">POP</span> IX                <span class="comment">; Restore the caller&#x27;s IX</span>
     <span class="keyword">RET</span></code></pre>
-<p>This flexibility has a price. Setting up the frame (<code>PUSH IX</code>, <code>LD IX, 0</code>, <code>ADD IX, SP</code>) and removing it with <code>POP IX</code> takes 15 + 14 + 15 + 14 = 58 T-states on top of the routine’s own work, and each <code>LD A, (IX+d)</code> adds 19 more. That is fine for a routine called now and then, but inside a loop that runs thousands of times, passing parameters in registers is far cheaper.</p>
+<p>This flexibility has a price. Setting up the frame (<code>PUSH IX</code>, <code>LD IX, 0</code>, <code>ADD IX, SP</code>) and removing it with <code>POP IX</code> takes 15 + 14 + 15 + 14 = 58 T-states on top of the routine’s own work, and each <code>LD A, (IX+d)</code> adds 19 more (<code>d</code> stands for the offset, such as the 4 or 6 above). That is fine for a routine called now and then, but inside a loop that runs thousands of times, passing parameters in registers is far cheaper.</p>
 <p>Two rules keep this safe. Every <code>PUSH</code> needs a matching <code>POP</code>, so someone must remove the parameters after the call; here the caller does it, and if nobody does, the stack grows by four bytes on every call. And a subroutine must <code>POP</code> everything it pushed before it executes <code>RET</code>, or <code>RET</code> will jump to the wrong address.</p>
 <h3 id="inline-parameters">Parameters After the CALL</h3>
 <p>There is one more place to put a parameter: in the bytes right after the <code>CALL</code> instruction. This works because <code>CALL</code> pushes the address of the <em>next</em> instruction, and that address is exactly where the parameter bytes begin. The routine reads its data through the return address, then moves the return address past the data so that execution carries on after it. It is the same idea as a stack parameter, but the value is fixed at assembly time, which suits messages and constants. The Spectrum ROM&rsquo;s own error call works this way: the single byte after <code>RST 8</code> is the error number.</p>
-<p>The new instruction here is <code>EX (SP), HL</code>. It swaps HL with the 16-bit word on top of the stack in one step. Called at the start of <code>say</code>, it puts the return address into HL and parks the caller&rsquo;s HL on the stack. At the end, a second swap puts the caller&rsquo;s HL back and leaves the <em>moved</em> return address on the stack:</p>
+<p>The new instruction here is <code>EX (SP), HL</code>. <code>EX</code> is short for <em>exchange</em>: it swaps two values, so each ends up where the other was. This one swaps HL with the 16-bit word on top of the stack in one step. Called at the start of <code>say</code>, it puts the return address into HL and parks the caller&rsquo;s HL on the stack. At the end, a second swap puts the caller&rsquo;s HL back and leaves the <em>moved</em> return address on the stack:</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
     <span class="keyword">CALL</span> debug_init
@@ -1442,28 +1516,61 @@ overflow</code></pre>
 18 52</code></pre>
 <p>The caller&rsquo;s HL (0x1234, which is 18 and 52 in decimal) comes back untouched, because it spent the call on the stack. Two cautions apply. The bytes after the <code>CALL</code> must never be executed, so the routine has to skip them; if it did not, the CPU would try to run the text as instructions. And disassemblers and debuggers will show those bytes as nonsense instructions, so mark them with a comment.</p>
 <h3 id="exchange-instructions">Exchange and Stack-Pointer Instructions</h3>
-<p><code>EX DE, HL</code> swaps the contents of DE and HL in one instruction. Two other exchanges use a second, <strong>shadow</strong> set of registers: <code>EXX</code> swaps BC, DE and HL with their shadow copies BC&#x27;, DE&#x27; and HL&#x27;, and <code>EX AF, AF&#x27;</code> does the same for A and the flags. They are a very fast way to save and restore registers, much quicker than PUSH and POP, but only across code that leaves the shadow registers alone. The ROM does not: printing a character changes BC&#x27;, DE&#x27; and AF&#x27;, so values you have swapped out with <code>EXX</code> or <code>EX AF, AF&#x27;</code> are lost if you print before swapping them back. The Spectrum&#x27;s BASIC keeps a value it needs in HL&#x27;. If your program uses HL&#x27;, save it at the start with <code>EXX</code>, <code>PUSH HL</code>, <code>EXX</code>, and put it back before you return to BASIC with <code>EXX</code>, <code>POP HL</code>, <code>EXX</code>.</p>
-<p>A few more instructions belong here. <code>LD SP, HL</code> copies HL into the stack pointer, which is how a program switches to a stack it has calculated. <code>LD (nn), SP</code> and <code>LD SP, (nn)</code> store and fetch SP itself. A program that may need to bail out from deep inside nested calls can save SP at the start and restore it at the exit, which throws away all the return addresses in between. <code>JP (IX)</code> and <code>JP (IY)</code> work like <code>JP (HL)</code>: they jump to the address held in the index register, without reading memory. Finally, the index registers also reach single bits in memory: <code>BIT 3, (IX+2)</code>, <code>SET 3, (IX+2)</code> and <code>RES 3, (IX+2)</code> test, set and clear bit 3 of the byte two past the address in IX.</p>
-<p><strong>Leave IY alone.</strong> The Spectrum ROM uses IY to find its system variables, and expects it to hold 0x5C3A. Both the ROM&rsquo;s interrupt handler, which runs fifty times a second, and many ROM routines rely on it. If your program changes IY, the ROM reads and writes the wrong memory: a key press can overwrite your own data, and the damage may not show until much later. Use IX for your own work. If you really need IY, switch interrupts off with <code>DI</code>, save it with <code>PUSH IY</code>, do not call the ROM, and <code>POP IY</code> before <code>EI</code>.</p>
+<p>Unlike <code>LD</code>, <code>EX</code> does not work with any pair of registers you like. The processor has only these forms:</p>
+<table>
+<tr><th>Instruction</th><th>Swaps</th></tr>
+<tr><td><code>EX DE, HL</code></td><td>DE and HL</td></tr>
+<tr><td><code>EX AF, AF&#x27;</code></td><td>AF and its shadow copy</td></tr>
+<tr><td><code>EX (SP), HL</code></td><td>HL and the word on top of the stack</td></tr>
+<tr><td><code>EX (SP), IX</code></td><td>IX and the word on top of the stack</td></tr>
+<tr><td><code>EX (SP), IY</code></td><td>IY and the word on top of the stack</td></tr>
+</table>
+<p>There is no <code>EX BC, HL</code>, <code>EX A, B</code> or <code>EX DE, IX</code>, and the assembler will reject them. To swap two other pairs, push both and pop them in the same order. The stack gives back the last value first, so each pair receives the other&rsquo;s value:</p>
+<pre><code>    <span class="keyword">PUSH</span> BC
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">POP</span> BC                 <span class="comment">; BC = the old HL</span>
+    <span class="keyword">POP</span> HL                 <span class="comment">; HL = the old BC</span></code></pre>
+<p>One related instruction has its own name: <code>EXX</code>, another form of <em>exchange</em>. It and <code>EX AF, AF&#x27;</code> use the shadow registers.</p>
+<p>The <strong>shadow registers</strong> are a second copy of A, F, B, C, D, E, H and L, built into the Z80. The copies are written with a tick: A&#x27;, F&#x27;, BC&#x27;, DE&#x27; and HL&#x27;. No instruction can load, add to or test a shadow register directly. Instead you swap the two sets over, and the ordinary names then refer to the other set:</p>
+<table>
+<tr><th>Instruction</th><th>Swaps</th><th>Leaves alone</th></tr>
+<tr><td><code>EXX</code></td><td>BC, DE and HL with BC&#x27;, DE&#x27; and HL&#x27;. That includes each half: B, C, D, E, H and L</td><td>A, F, IX, IY, SP</td></tr>
+<tr><td><code>EX AF, AF&#x27;</code></td><td>A and F with A&#x27; and F&#x27;</td><td>BC, DE, HL, IX, IY, SP</td></tr>
+</table>
+<p>Nothing is copied or lost. The values you had are put to one side, and the same instruction a second time brings them back. Think of two sheets of scrap paper, where you can only read and write the one on top. What you find after a swap is whatever was left there before, so load a register before you use it.</p>
+<p>This gives you a fresh set of registers to work in, without touching the stack:</p>
+<pre><code>    <span class="keyword">LD</span> B, 5                <span class="comment">; B = 5, in the set you start with</span>
+    <span class="keyword">LD</span> HL, 1000            <span class="comment">; HL = 1000</span>
+    <span class="keyword">EXX</span>                    <span class="comment">; Swap: B and HL are now out of reach</span>
+    <span class="keyword">LD</span> B, 3                <span class="comment">; A different B</span>
+    <span class="keyword">LD</span> HL, 0               <span class="comment">; and a different HL</span>
+<span class="label">count</span>:
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DJNZ</span> count             <span class="comment">; HL = 3, B = 0</span>
+    <span class="keyword">LD</span> A, L                <span class="comment">; A is not swapped: carry the answer in it</span>
+    <span class="keyword">EXX</span>                    <span class="comment">; Swap back: B = 5, HL = 1000, A = 3</span></code></pre>
+<p>They are a very fast way to save and restore registers: swapping three pairs out and back with two <code>EXX</code> instructions takes 8 T-states, while pushing and popping them takes 63. But there is only one spare set. Unlike the stack, it cannot hold two saved values of the same register, so do not call a routine that uses <code>EXX</code> while you have values swapped out with it.</p>
+<p>They are also safe only across code that leaves the shadow registers alone. The ROM does not: printing a character changes BC&#x27;, DE&#x27; and AF&#x27;, so values you have swapped out with <code>EXX</code> or <code>EX AF, AF&#x27;</code> are lost if you print before swapping them back. The Spectrum&#x27;s BASIC keeps a value it needs in HL&#x27;. If your program uses HL&#x27;, save it at the start with <code>EXX</code>, <code>PUSH HL</code>, <code>EXX</code>, and put it back before you return to BASIC with <code>EXX</code>, <code>POP HL</code>, <code>EXX</code>.</p>
+<p>A few more instructions belong here. <code>LD SP, HL</code> copies HL into the stack pointer, which is how a program switches to a stack it has calculated. <code>LD (nn), SP</code> and <code>LD SP, (nn)</code> store and fetch SP itself. Here <code>nn</code> is not something you type: it stands for any 16-bit number, usually written as a label. <code>LD (saved_sp), SP</code> copies SP into the two bytes of memory at <code>saved_sp</code>, and <code>LD SP, (saved_sp)</code> reads it back. A program that may need to bail out from deep inside nested calls can save SP at the start and restore it at the exit, which throws away all the return addresses in between. <code>JP (IX)</code> and <code>JP (IY)</code> work like <code>JP (HL)</code>: they jump to the address held in the index register, without reading memory. Finally, the index registers also reach single bits in memory: <code>BIT 3, (IX+2)</code>, <code>SET 3, (IX+2)</code> and <code>RES 3, (IX+2)</code> test, set and clear bit 3 of the byte two past the address in IX.</p>
+<p><strong>Leave IY alone.</strong> The Spectrum ROM uses IY to find its system variables, and expects it to hold 0x5C3A. Both the ROM&rsquo;s interrupt handler, which pauses your program fifty times a second to scan the keyboard (Chapter 13 explains interrupts), and many ROM routines rely on it. If your program changes IY, the ROM reads and writes the wrong memory: a key press can overwrite your own data, and the damage may not show until much later. Use IX for your own work. If you really need IY, switch interrupts off with <code>DI</code> (<em>disable interrupts</em>), save it with <code>PUSH IY</code>, do not call the ROM, and <code>POP IY</code> before <code>EI</code> (<em>enable interrupts</em>).</p>
 <h3 id="jump-tables">Jump Tables</h3>
-<p>With <code>EX DE, HL</code> and <code>JP (HL)</code> you can build a <strong>jump table</strong>, the assembly version of a <code>switch</code> statement. The table is a list of addresses, the index picks one, and the code jumps to it. Each entry is 2 bytes, so the offset is the index doubled:</p>
+<p>With <code>JP (HL)</code> you can build a <strong>jump table</strong>, the assembly version of a <code>switch</code> statement. The simplest kind is a row of <code>JR</code> instructions, one for each case. The code works out where the right one is and jumps to it, and that <code>JR</code> carries on to the case:</p>
 <pre><code>    <span class="keyword">LD</span> A, 1              <span class="comment">; Which case: 0, 1 or 2</span>
     <span class="keyword">CALL</span> dispatch        <span class="comment">; Prints: one</span>
     <span class="keyword">RET</span>                  <span class="comment">; The main program ends here</span>
 
 <span class="label">dispatch</span>:
-    <span class="keyword">LD</span> HL, table
+    <span class="keyword">ADD</span> A, A             <span class="comment">; A = 2 * index: each JR is 2 bytes</span>
     <span class="keyword">LD</span> E, A
-    <span class="keyword">LD</span> D, 0              <span class="comment">; DE = index</span>
+    <span class="keyword">LD</span> D, 0              <span class="comment">; DE = offset into the table</span>
+    <span class="keyword">LD</span> HL, table
     <span class="keyword">ADD</span> HL, DE
-    <span class="keyword">ADD</span> HL, DE           <span class="comment">; HL = table + 2 * index</span>
-    <span class="keyword">LD</span> E, (HL)           <span class="comment">; Low byte of the address</span>
-    <span class="keyword">INC</span> HL
-    <span class="keyword">LD</span> D, (HL)           <span class="comment">; High byte of the address</span>
-    <span class="keyword">EX</span> DE, HL            <span class="comment">; HL = the address we read</span>
-    <span class="keyword">JP</span> (HL)              <span class="comment">; Jump to it</span>
+    <span class="keyword">JP</span> (HL)              <span class="comment">; Jump into the table</span>
 
-<span class="label">table</span>: <span class="directive">DW</span> case0, case1, case2   <span class="comment">; A list of 16-bit addresses</span>
+<span class="label">table</span>:
+    <span class="keyword">JR</span> case0
+    <span class="keyword">JR</span> case1
+    <span class="keyword">JR</span> case2
 
 <span class="label">case0</span>:
     <span class="keyword">LD</span> HL, msg0
@@ -1478,6 +1585,21 @@ overflow</code></pre>
 <span class="label">msg0</span>: <span class="directive">DB</span> <span class="string">"zero"</span>, 0
 <span class="label">msg1</span>: <span class="directive">DB</span> <span class="string">"one"</span>, 0
 <span class="label">msg2</span>: <span class="directive">DB</span> <span class="string">"two"</span>, 0</code></pre>
+<p>Each <code>JR</code> takes 2 bytes, so the one for case 1 starts 2 bytes into the table and the one for case 2 starts 4 bytes in. That is why the index is doubled.</p>
+<p><strong>The distance limit.</strong> <code>JR</code> can only reach about 127 bytes forward, so every case has to start close to the table. If one is too far away, the assembler reports an error. For cases anywhere in memory, make the table a list of addresses instead. <code>DW</code> stores each address in 2 bytes, so the index is still doubled, but now the code reads the address out of the table and then jumps to it. Only <code>dispatch</code> and <code>table</code> change:</p>
+<pre><code><span class="label">dispatch</span>:
+    <span class="keyword">LD</span> HL, table
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0              <span class="comment">; DE = index</span>
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">ADD</span> HL, DE           <span class="comment">; HL = table + 2 * index</span>
+    <span class="keyword">LD</span> E, (HL)           <span class="comment">; Low byte of the address</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)           <span class="comment">; High byte of the address</span>
+    <span class="keyword">EX</span> DE, HL            <span class="comment">; HL = the address we read</span>
+    <span class="keyword">JP</span> (HL)              <span class="comment">; Jump to it</span>
+
+<span class="label">table</span>: <span class="directive">DW</span> case0, case1, case2   <span class="comment">; A list of 16-bit addresses</span></code></pre>
 <p>Notice that each case ends with <code>JP print_string</code>, not <code>CALL</code>. The caller&#x27;s <code>CALL dispatch</code> already pushed the return address, so when <code>print_string</code> reaches its <code>RET</code> it returns straight to the caller. There is no bounds check on the index; an index of 3 would jump to whatever bytes follow the table.</p>
 
 <p><strong>Compared with high-level languages:</strong> There&#x27;s no scope, no automatic cleanup, no type safety. If a subroutine corrupts a register the caller was using, the bug may manifest far from its cause. Documentation and discipline replace compiler enforcement.</p>
@@ -1506,8 +1628,8 @@ overflow</code></pre>
 <p>Beware that <code>INC HL</code> and <code>DEC BC</code> and the other 16-bit increments and decrements do <strong>not</strong> change the flags. After <code>DEC BC</code> you cannot simply test the Zero flag to see whether BC reached 0. The usual test is <code>LD A, B</code> followed by <code>OR C</code>, which is zero only if both bytes are zero.</p>
 <h3 id="beyond-16-bits">Beyond 16 Bits: ADC and SBC</h3>
 <p>Sometimes 16 bits is not enough. A game score or a timer can easily pass 65,535, and a 32-bit number needs two register pairs, or four bytes in memory. <code>ADD HL, DE</code> cannot do it alone, because it handles only 16 bits. The carry out of the top goes into the carry flag, and nothing more happens to it unless your code uses it.</p>
-<p>The fix is to split the job in two. Add the low 16 bits first. If that overflowed, the carry flag is now set. Then add the high 16 bits <em>plus that carry</em>. Two instructions do the second step: <strong>ADC</strong> (Add with Carry) and <strong>SBC</strong> (Subtract with Carry). They add or subtract as normal but also include the carry flag. It is the same as carrying a digit when you add columns of numbers by hand. For register pairs they are written <code>ADC HL, rr</code> and <code>SBC HL, rr</code>.</p>
-<p>Here is a 32-bit addition. Each number is stored in memory as two 16-bit words, the low word first, just as a single word has its low byte first. The sum is 100000 + 50000 = 150000:</p>
+<p>The fix is to split the job in two. Add the low 16 bits first. If that overflowed, the carry flag is now set. Then add the high 16 bits <em>plus that carry</em>. Two instructions do the second step: <strong>ADC</strong> (Add with Carry) and <strong>SBC</strong> (Subtract with Carry). They add or subtract as normal but also include the carry flag. It is the same as carrying a digit when you add columns of numbers by hand. For register pairs they are written <code>ADC HL, rr</code> and <code>SBC HL, rr</code>, where <code>rr</code> stands for BC, DE, HL or SP.</p>
+<p>Here is a 32-bit addition. Each number is stored in memory as two 16-bit words, the low word first, just as a single word has its low byte first. That puts the high word two bytes after the label, so <code>num1 + 2</code> is its address (the label arithmetic of Chapter 2). The sum is 100000 + 50000 = 150000:</p>
 <pre><code><span class="comment">; result = num1 + num2, as 32-bit numbers</span>
     <span class="keyword">LD</span> HL, (num1)        <span class="comment">; Low 16 bits of num1</span>
     <span class="keyword">LD</span> BC, (num2)        <span class="comment">; Low 16 bits of num2</span>
@@ -1518,10 +1640,11 @@ overflow</code></pre>
     <span class="keyword">ADC</span> HL, BC           <span class="comment">; Add the high words PLUS the carry</span>
     <span class="keyword">LD</span> (sum + 2), HL
 
-<span class="label">num1</span>: <span class="directive">DW</span> 0x86A0, 0x0001  <span class="comment">; 0x000186A0 = 100000</span>
-<span class="label">num2</span>: <span class="directive">DW</span> 0xC350, 0x0000  <span class="comment">; 0x0000C350 = 50000</span>
-<span class="label">sum</span>:  <span class="directive">DS</span> 4               <span class="comment">; DS reserves 4 empty bytes. Will hold 0x000249F0 = 150000</span></code></pre>
-<p>The low words are 0x86A0 + 0xC350 = 0x149F0, which does not fit in 16 bits. So <code>ADD HL, BC</code> leaves 0x49F0 in HL and sets the carry flag. The two <code>LD</code> instructions that follow do not change any flags, which is what lets the carry wait. <code>ADC HL, BC</code> then adds the high words, 1 + 0, plus the carry, giving 2. The result is 0x0002 and 0x49F0, which is 2 &times; 65536 + 18928 = 150000. The code reads every part of both numbers from memory, so it works for any two 32-bit values.</p>
+<span class="label">num1</span>: <span class="directive">DW</span> 34464, 1  <span class="comment">; 1 * 65536 + 34464 = 100000</span>
+<span class="label">num2</span>: <span class="directive">DW</span> 50000, 0  <span class="comment">; 0 * 65536 + 50000 = 50000</span>
+<span class="label">sum</span>:  <span class="directive">DS</span> 4               <span class="comment">; DS reserves 4 empty bytes. Will hold 18928, 2 = 150000</span></code></pre>
+<p>A 32-bit number is too big for one <code>DW</code>, so it is written as two: the low word is the remainder after dividing by 65536, and the high word is the number of whole 65536s. For 100000 that is 34464 and 1. Large numbers are often written in hex instead, which takes less space and typing and splits into words without any division: 100000 is <code>0x000186A0</code>, so the two words are <code>0x86A0</code> and <code>0x0001</code>.</p>
+<p>The low words are 34464 + 50000 = 84464, which does not fit in 16 bits. So <code>ADD HL, BC</code> leaves 84464 &minus; 65536 = 18928 in HL and sets the carry flag. The two <code>LD</code> instructions that follow do not change any flags, which is what lets the carry wait. <code>ADC HL, BC</code> then adds the high words, 1 + 0, plus the carry, giving 2. The result is 2 &times; 65536 + 18928 = 150000. The code reads every part of both numbers from memory, so it works for any two 32-bit values.</p>
 <p>Subtraction works the same way with <code>SBC</code>, which subtracts the value <em>and</em> the carry flag, so a borrow from the low words carries into the high words. One difference matters: <code>ADD</code> ignores the carry flag when it starts, but <code>SBC</code> does not. So you clear the carry with <code>OR A</code> before the first subtraction, and use <code>SBC</code> for both halves:</p>
 <pre><code><span class="comment">; difference = num1 - num2, as 32-bit numbers (100000 - 50000 = 50000)</span>
     <span class="keyword">LD</span> HL, (num1)
@@ -1536,8 +1659,9 @@ overflow</code></pre>
 <p>You will also meet <code>ADC</code> and <code>SBC</code> on 8-bit registers, for example <code>ADC A, B</code>. They are used the same way to chain bytes together, such as a score stored as decimal digits. The principle is always the same: do the low part first, then the high part with the carry.</p>
 
 <h3 id="multiplying">Multiplying Two Bytes</h3>
-<p>The Z80 has no multiply instruction. Chapter 5 built 7 &times; 10 from shifts and adds, but that only works for one fixed number. A general routine does what you would do on paper in binary: for every 1 bit in the multiplier, add the multiplicand shifted into that bit&rsquo;s position. The shortest way to write it is to go through the multiplier from its top bit down. Each round, double the product so far, then add the multiplicand if the multiplier bit is 1. After eight rounds the product is complete.</p>
-<p>Doubling a 16-bit number is <code>ADD HL, HL</code>: adding HL to itself is the 16-bit version of <code>ADD A, A</code>. <code>RLCA</code> rotates A left, so the next multiplier bit, top first, drops into the carry flag. Here is the method on a small case, 11 (%1011) times 13:</p>
+<p>The Z80 has no multiply instruction. Chapter 5 built 7 &times; 10 from shifts and adds, but those shifts were chosen by hand for 10. A general routine needs a method that works for any numbers.</p>
+<p>The method is long multiplication in binary. Each 1 bit in the multiplier adds a copy of the multiplicand, shifted left to that bit&rsquo;s position. For 11 &times; 13, 11 is %1011, which is 8 + 2 + 1, so 11 &times; 13 = 8 &times; 13 + 2 &times; 13 + 1 &times; 13 = 143.</p>
+<p>Shifting each copy by a different amount is awkward in a loop, so the routine does it another way. It reads the multiplier from the top bit down, and each round it first <strong>doubles the product so far</strong>, then <strong>adds the multiplicand if the bit is 1</strong>. The doubling moves everything added earlier up one position, so the shifting happens by itself. The multiplicand never changes. Here are the rounds for 11 &times; 13:</p>
 <table>
 <thead><tr><th>Multiplier bit</th><th>Double the product</th><th>Add 13?</th><th>Product</th></tr></thead>
 <tbody>
@@ -1547,7 +1671,7 @@ overflow</code></pre>
 <tr><td>1</td><td>130</td><td>yes</td><td>143</td></tr>
 </tbody>
 </table>
-<p>The product is 143, which is 11 &times; 13. The routine below does the same for eight bits:</p>
+<p>The product is 143, which is 11 &times; 13. The routine below does the same for eight bits, so it loops eight times:</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
     <span class="keyword">CALL</span> debug_init
@@ -1577,7 +1701,7 @@ overflow</code></pre>
 <span class="label">mul8_step</span>:
     <span class="keyword">ADD</span> HL, HL           <span class="comment">; product = product * 2</span>
     <span class="keyword">RLCA</span>                 <span class="comment">; the next multiplier bit, top one first, goes into carry</span>
-    <span class="keyword">JR</span> NC, mul8_next     <span class="comment">; a 0 bit adds nothing</span>
+    <span class="keyword">JR</span> NC, mul8_next     <span class="comment">; a 0 bit: skip the add (the doubling already happened)</span>
     <span class="keyword">ADD</span> HL, DE           <span class="comment">; a 1 bit adds the multiplicand</span>
 <span class="label">mul8_next</span>:
     <span class="keyword">DJNZ</span> mul8_step
@@ -1602,110 +1726,105 @@ overflow</code></pre>
 <p>Expected output on screen:</p>
 <pre><code>1 181
 156 64</code></pre>
+<p>Here is how each part of <code>mul8</code> does a step of the method:</p>
+<ul>
+<li><code>LD HL, 0</code> starts the product at 0. It is 16 bits because two bytes can multiply to as much as 255 &times; 255 = 65025, which does not fit in one byte.</li>
+<li><code>LD D, 0</code> makes DE hold the multiplicand (E) as a 16-bit number. This is needed because <code>ADD HL, DE</code> can only add a register pair, and a pair holding a small number has 0 in its high byte.</li>
+<li><code>LD B, 8</code> is the round counter: the multiplier has eight bits, so there are eight rounds.</li>
+<li><code>ADD HL, HL</code> doubles the product. Adding a number to itself is the same as multiplying it by 2. Only HL is doubled; DE never changes.</li>
+<li><code>RLCA</code> rotates A left, so its top bit drops out into the carry flag. That is the next multiplier bit to look at, and each round brings the next one up to the top. After eight rounds A has rotated all the way round and is back as it started.</li>
+<li><code>JR NC, mul8_next</code> skips the <code>ADD HL, DE</code> when the carry is clear, which means the bit was 0. Only the addition of the multiplicand is skipped: the doubling above has already happened, in every round, whatever the bit is.</li>
+<li><code>ADD HL, DE</code> adds the multiplicand when the bit was 1.</li>
+<li><code>DJNZ mul8_step</code> counts B down and goes round again until all eight bits are used.</li>
+</ul>
 <p>The answer is a 16-bit number, so the program prints H and L separately. The first line means 1 &times; 256 + 181 = 437, and the second 156 &times; 256 + 64 = 40000. The routine always takes eight rounds, a little under 400 T-states, whatever the numbers are. That is much quicker than adding the multiplicand over and over, which takes time in proportion to the multiplier.</p>
 <p>One related idiom is worth knowing. <code>SBC A, A</code> subtracts A and the carry flag from A, so the result is 0 when carry is clear and 255 when it is set. That turns the carry flag into a byte mask, and it is how you <em>sign-extend</em> a byte, that is, widen a signed 8-bit number to 16 bits. Rotating A left first puts the sign bit into carry:</p>
 <pre><code>    <span class="keyword">LD</span> L, A              <span class="comment">; L = the signed byte</span>
     <span class="keyword">RLA</span>                   <span class="comment">; Bit 7 (the sign) goes into the carry flag</span>
     <span class="keyword">SBC</span> A, A              <span class="comment">; A = 0 for a positive number, 255 for a negative one</span>
     <span class="keyword">LD</span> H, A              <span class="comment">; HL now holds the same number as a signed 16-bit value</span></code></pre>
-<h3 id="dividing">Dividing a 16-Bit Number</h3>
-<p>Division can be done by taking the divisor away again and again and counting how many times it goes, but that is slow when the answer is large. The faster way is long division in binary. Bring down the bits of the number one at a time, top bit first, into a <em>remainder</em>. Whenever the remainder is at least as big as the divisor, subtract the divisor and write a 1 in the answer; otherwise write a 0. Here is 13 (%1101) divided by 3:</p>
+<h3 id="dividing">Dividing Two Bytes</h3>
+<p>Division can be done by taking the divisor away again and again and counting how many times it goes, but that is slow when the answer is large. The faster way is long division in binary. Bring down the bits of the number one at a time, top bit first, into a <em>remainder</em>. Bringing down a bit doubles the remainder and adds the bit, which is 0 or 1. Whenever the remainder is then at least as big as the divisor, subtract the divisor and write a 1 in the answer; otherwise write a 0. Here is 13 (%1101) divided by 3, starting with a remainder of 0:</p>
 <table>
-<thead><tr><th>Bit brought down</th><th>Remainder</th><th>3 fits?</th><th>Answer bit</th></tr></thead>
+<thead><tr><th>Bit brought down</th><th>Remainder: doubled, plus the bit</th><th>3 or more?</th><th>Remainder after</th><th>Answer bit</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>1</td><td>no</td><td>0</td></tr>
-<tr><td>1</td><td>3, then 0</td><td>yes</td><td>1</td></tr>
-<tr><td>0</td><td>0</td><td>no</td><td>0</td></tr>
-<tr><td>1</td><td>1</td><td>no</td><td>0</td></tr>
+<tr><td>1</td><td>0 &times; 2 + 1 = 1</td><td>no</td><td>1</td><td>0</td></tr>
+<tr><td>1</td><td>1 &times; 2 + 1 = 3</td><td>yes: 3 &minus; 3</td><td>0</td><td>1</td></tr>
+<tr><td>0</td><td>0 &times; 2 + 0 = 0</td><td>no</td><td>0</td><td>0</td></tr>
+<tr><td>1</td><td>0 &times; 2 + 1 = 1</td><td>no</td><td>1</td><td>0</td></tr>
 </tbody>
 </table>
-<p>The answer is %0100, which is 4, with 1 left over. The routine below does this for 16 bits. It keeps the number in HL and the remainder in A. <code>ADD HL, HL</code> followed by <code>RLA</code> moves the top bit of HL into the bottom of A. That also leaves bit 0 of HL empty, so the answer is built there as the number moves out of the way.</p>
+<p>The answer is %0100, which is 4, with 1 left over. The routine below does this for a byte. It keeps the number in D and the remainder in A. <code>SLA D</code> shifts D left, so its top bit drops into the carry flag, and <code>RLA</code> rotates that carry into the bottom of A. Shifting also leaves bit 0 of D empty, so the answer is built there as the number moves out of the way.</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> debug_init
 
-    <span class="comment">; --- 1000 / 7 = 142 remainder 6 ---</span>
-    <span class="keyword">LD</span> HL, 1000
+    <span class="comment">; --- 100 / 7 = 14 remainder 2 ---</span>
+    <span class="keyword">LD</span> D, 100
     <span class="keyword">LD</span> C, 7
-    <span class="keyword">CALL</span> div16
-    <span class="keyword">CALL</span> show_result     <span class="comment">; Shows 0 142 6</span>
+    <span class="keyword">CALL</span> div8
+    <span class="keyword">CALL</span> show_result     <span class="comment">; Shows 14 2</span>
 
-    <span class="comment">; --- 65535 / 255 = 257 remainder 0, which is 1 * 256 + 1 ---</span>
-    <span class="keyword">LD</span> HL, 65535
-    <span class="keyword">LD</span> C, 255
-    <span class="keyword">CALL</span> div16
-    <span class="keyword">CALL</span> show_result     <span class="comment">; Shows 1 1 0</span>
+    <span class="comment">; --- 255 / 10 = 25 remainder 5 ---</span>
+    <span class="keyword">LD</span> D, 255
+    <span class="keyword">LD</span> C, 10
+    <span class="keyword">CALL</span> div8
+    <span class="keyword">CALL</span> show_result     <span class="comment">; Shows 25 5</span>
 
-    <span class="comment">; --- Dividing by zero is reported, not attempted ---</span>
-    <span class="keyword">LD</span> HL, 1000
-    <span class="keyword">LD</span> C, 0
-    <span class="keyword">CALL</span> div16
-    <span class="keyword">JR</span> NC, finished
-    <span class="keyword">LD</span> HL, msg_zero
-    <span class="keyword">CALL</span> print_string    <span class="comment">; Shows divide by zero</span>
-    <span class="keyword">LD</span> A, 13
-    <span class="keyword">RST</span> 0x10
-<span class="label">finished</span>:
     <span class="keyword">RET</span>
 
-<span class="comment">; Divide a 16-bit number by a byte (both unsigned).</span>
-<span class="comment">; Input:   HL = number to divide, C = divisor</span>
-<span class="comment">; Output:  HL = quotient, A = remainder, carry clear;</span>
-<span class="comment">;          or carry set if C is 0</span>
-<span class="comment">; Changes: A, B, HL, flags</span>
-<span class="label">div16</span>:
-    <span class="keyword">LD</span> A, C
-    <span class="keyword">OR</span> A
-    <span class="keyword">JR</span> Z, div16_zero
+<span class="comment">; Divide one unsigned byte by another.</span>
+<span class="comment">; Input:   D = number to divide, C = divisor (not 0)</span>
+<span class="comment">; Output:  D = quotient, A = remainder</span>
+<span class="comment">; Changes: A, B, D, flags</span>
+<span class="label">div8</span>:
     <span class="keyword">XOR</span> A                <span class="comment">; the remainder starts at 0</span>
-    <span class="keyword">LD</span> B, 16             <span class="comment">; one step for each bit of the number</span>
-<span class="label">div16_step</span>:
-    <span class="keyword">ADD</span> HL, HL           <span class="comment">; the top bit of HL goes into carry...</span>
+    <span class="keyword">LD</span> B, 8              <span class="comment">; one step for each bit of the number</span>
+<span class="label">div8_step</span>:
+    <span class="keyword">SLA</span> D                <span class="comment">; the top bit of D goes into carry...</span>
     <span class="keyword">RLA</span>                  <span class="comment">; ...and from there into the remainder</span>
-    <span class="keyword">JR</span> C, div16_take     <span class="comment">; the remainder passed 255: the divisor fits</span>
     <span class="keyword">CP</span> C
-    <span class="keyword">JR</span> C, div16_next     <span class="comment">; remainder too small: this quotient bit is 0</span>
-<span class="label">div16_take</span>:
+    <span class="keyword">JR</span> C, div8_next      <span class="comment">; remainder too small: this quotient bit is 0</span>
     <span class="keyword">SUB</span> C
-    <span class="keyword">INC</span> L                <span class="comment">; set the quotient bit (ADD HL, HL left it 0)</span>
-<span class="label">div16_next</span>:
-    <span class="keyword">DJNZ</span> div16_step
-    <span class="keyword">OR</span> A                 <span class="comment">; clear carry: success</span>
-    <span class="keyword">RET</span>
-<span class="label">div16_zero</span>:
-    <span class="keyword">SCF</span>                  <span class="comment">; Set Carry Flag: report the error</span>
+    <span class="keyword">INC</span> D                <span class="comment">; set the quotient bit (SLA D left it 0)</span>
+<span class="label">div8_next</span>:
+    <span class="keyword">DJNZ</span> div8_step
     <span class="keyword">RET</span>
 
-<span class="comment">; Print H, L and A as three numbers, then start a new line</span>
+<span class="comment">; Print the quotient (D) and the remainder (A), then start a new line</span>
 <span class="label">show_result</span>:
-    <span class="keyword">PUSH</span> AF              <span class="comment">; the remainder</span>
-    <span class="keyword">LD</span> A, L
-    <span class="keyword">PUSH</span> AF
-    <span class="keyword">LD</span> A, H
-    <span class="keyword">CALL</span> print_number
+    <span class="keyword">PUSH</span> AF              <span class="comment">; keep the remainder</span>
+    <span class="keyword">LD</span> A, D
+    <span class="keyword">CALL</span> print_number    <span class="comment">; the quotient</span>
     <span class="keyword">LD</span> A, <span class="string">' '</span>
     <span class="keyword">RST</span> 0x10
     <span class="keyword">POP</span> AF
-    <span class="keyword">CALL</span> print_number
-    <span class="keyword">LD</span> A, <span class="string">' '</span>
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">POP</span> AF
-    <span class="keyword">CALL</span> print_number
+    <span class="keyword">CALL</span> print_number    <span class="comment">; the remainder</span>
     <span class="keyword">LD</span> A, 13
     <span class="keyword">RST</span> 0x10
     <span class="keyword">RET</span>
 
-<span class="label">msg_zero</span>: <span class="directive">DB</span> <span class="string">"divide by zero"</span>, 0
-
-    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">INCLUDE</span> "debug_output.asm"
     <span class="directive">END</span> 0x8000</code></pre>
 <p>Expected output on screen:</p>
-<pre><code>0 142 6
-1 1 0
-divide by zero</code></pre>
-<p>Each line shows the high and low bytes of the quotient, then the remainder. The routine takes 16 rounds however large the answer is. The test for carry after <code>RLA</code> matters for divisors above 128: the remainder can then need a ninth bit, which lands in the carry flag.</p>
+<pre><code>14 2
+25 5</code></pre>
+<p>Each line shows the quotient, then the remainder. The routine takes 8 rounds, one for each bit of the number being divided, however large the answer is. It does not check for a divisor of 0, which would quietly give a wrong answer; Chapter 14 shows how to report that error.</p>
+<p>To divide a 16-bit number, keep it in HL and make three changes: <code>ADD HL, HL</code> replaces <code>SLA D</code>, <code>INC L</code> replaces <code>INC D</code>, and the loop runs 16 times (<code>LD B, 16</code>). One more line is needed. With a 16-bit number and a divisor above 127, the remainder can grow past 255 and need a ninth bit, which <code>RLA</code> puts in the carry flag. Then the divisor always fits, so the code goes straight to the subtraction. In the byte version this cannot happen, so it needs no such test. Chapter 16 uses the 16-bit routine:</p>
+<pre><code><span class="label">div16_step</span>:
+    <span class="keyword">ADD</span> HL, HL           <span class="comment">; was SLA D</span>
+    <span class="keyword">RLA</span>
+    <span class="keyword">JR</span> C, div16_take     <span class="comment">; new: the remainder passed 255, so the divisor fits</span>
+    <span class="keyword">CP</span> C
+    <span class="keyword">JR</span> C, div16_next
+<span class="label">div16_take</span>:
+    <span class="keyword">SUB</span> C
+    <span class="keyword">INC</span> L                <span class="comment">; was INC D</span>
+<span class="label">div16_next</span>:
+    <span class="keyword">DJNZ</span> div16_step</code></pre>
 <h3 id="bcd">Decimal Arithmetic with DAA</h3>
-<p>Binary is awkward when you want to show a number in decimal, since you must divide by ten again and again. <strong>Binary-coded decimal</strong> (BCD) avoids that by storing each decimal digit in its own four bits, two digits per byte. The byte <code>0x47</code> then means forty-seven, not 71, and printing it needs only a mask and a shift. BCD wastes some space, but it suits scores, clocks and prices that you display often and rarely multiply.</p>
+<p>The CPU stores numbers in binary, so 137 is held as %10001001, and nothing in those bits is a decimal digit. To display it, something has to split it into digits by dividing by 10 again and again. So far the ROM has done that for you: <code>print_number</code> hands the number to a ROM routine that does the conversion, which is why printing a number has been easy. If your program draws its own digits, as a game does for its score, it has to do all that division itself each time the number is shown.</p>
+<p><strong>Binary-coded decimal</strong> (BCD) avoids that by storing each decimal digit in its own four bits, two digits per byte. The byte <code>0x47</code> then means forty-seven, not 71, and printing it needs only a mask and a shift. BCD wastes some space, but it suits scores, clocks and prices that you display often and rarely multiply.</p>
 <p>The trouble is that <code>ADD</code> knows nothing about decimal: <code>0x19 + 0x01</code> gives <code>0x1A</code>, not <code>0x20</code>. The instruction <code>DAA</code> (decimal adjust accumulator) repairs the result. After an addition it looks at the flags, and wherever a four-bit half went past 9, or carried, it adds 6 to that half, which skips the six unused values <code>A</code> to <code>F</code>. After a subtraction the N flag tells it to correct in the other direction. So <code>0x1A</code> becomes <code>0x20</code>.</p>
 <p><code>DAA</code> relies on two flags that nothing else in this guide reads. <strong>H</strong> (half-carry) is set when there is a carry or borrow between the lower four bits of the byte and the upper four. <strong>N</strong> (subtract) records whether the last arithmetic instruction was a subtraction (set) or an addition (clear).</p>
 <p>The rules are simple. <code>DAA</code> must follow the arithmetic instruction directly, because it reads that instruction&rsquo;s flags. It must follow <em>every</em> addition or subtraction, not just the last one. And it does not suit <code>INC</code> or <code>DEC</code>, which leave carry unchanged; use <code>ADD A, 1</code> to add one in decimal.</p>
@@ -1764,7 +1883,7 @@ divide by zero</code></pre>
     <span class="keyword">RST</span> <span class="number">0x10</span>
     <span class="keyword">RET</span>
 
-<span class="comment">; Each number is stored as pairs of decimal digits, lowest pair first</span>
+<span class="comment">; BCD: one decimal digit per hex digit, so 0x95 holds &quot;95&quot;. Lowest pair first</span>
 <span class="label">price</span>:  <span class="directive">DB</span> <span class="number">0x95</span>, <span class="number">0x99</span>, <span class="number">0x08</span>    <span class="comment">; 089995</span>
 <span class="label">extra</span>:  <span class="directive">DB</span> <span class="number">0x38</span>, <span class="number">0x12</span>, <span class="number">0x00</span>    <span class="comment">; 001238</span>
 
@@ -1773,7 +1892,7 @@ divide by zero</code></pre>
 <p>Expected output on screen:</p>
 <pre><code>091233</code></pre>
 <p><code>INC DE</code>, <code>INC HL</code> and <code>DJNZ</code> all leave the carry flag alone, so the carry from one byte reaches the next. <code>print_bcd</code> shows the other advantage of BCD: it needs no division. It rotates the byte to bring the upper digit down, masks off four bits, and adds the character <code>'0'</code>.</p>
-<p>Two more instructions move digits around. <code>RLD</code> and <code>RRD</code> rotate four-bit digits between A and the byte at <code>(HL)</code>. With A = <code>0x05</code> and <code>(HL)</code> = <code>0x47</code>, <code>RLD</code> leaves <code>(HL)</code> = <code>0x75</code> and A = <code>0x04</code>: the two digits in memory shift one place left, the 5 from A enters on the right, and the 4 that fell off the left arrives in A. <code>RRD</code> does the reverse. They multiply or divide a decimal number by ten, one digit at a time.</p>
+<p>Two more instructions move digits around. <code>RLD</code> (<em>rotate left decimal</em>) and <code>RRD</code> (<em>rotate right decimal</em>) rotate four-bit digits between A and the byte at <code>(HL)</code>. With A = <code>0x05</code> and <code>(HL)</code> = <code>0x47</code>, <code>RLD</code> leaves <code>(HL)</code> = <code>0x75</code> and A = <code>0x04</code>: the two digits in memory shift one place left, the 5 from A enters on the right, and the 4 that fell off the left arrives in A. <code>RRD</code> does the reverse. They multiply or divide a decimal number by ten, one digit at a time.</p>
 <p>Finally, <code>DAA</code> has a famous side use. Converting a value 0 to 15 into a hex digit normally needs a compare and a jump (see <code>print_hex</code> in Chapter 15). This sequence does it with none:</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
@@ -1818,7 +1937,8 @@ divide by zero</code></pre>
 <span class="label">scores</span>: <span class="directive">DS</span> 10            <span class="comment">; DS = Define Space (reserves 10 bytes, all zero)</span>
 
 <span class="comment">; Or define an array with initial values</span>
-<span class="label">primes</span>: <span class="directive">DB</span> 2, 3, 5, 7, 11, 13, 17, 19, 23, 29</code></pre>
+<span class="label">primes</span>: <span class="directive">DB</span> 2, 3, 5, 7, 11, 13, 17, 19, 23, 29
+<span class="label">primes_len</span> <span class="directive">EQU</span> $ - primes   <span class="comment">; 10: the assembler counts the bytes</span></code></pre>
 <p>The <code>primes</code> array is laid out in memory as 10 consecutive bytes. If <code>primes</code> starts at address 40000, it looks like this:</p>
 <pre><code><span class="comment">; Address  Index  Value</span>
 <span class="comment">; 40000    [0]    2</span>
@@ -1827,21 +1947,20 @@ divide by zero</code></pre>
 <span class="comment">; 40003    [3]    7</span>
 <span class="comment">; 40004    [4]    11</span>
 <span class="comment">; ...and so on</span></code></pre>
-<p>To access a specific element, we need to calculate its address: the start of the array plus the index. In a high-level language you would write <code>primes[3]</code> to get the fourth element (7). In Z80 assembly, we do the same calculation manually — but there is a catch. The Z80 has no instruction to add an 8-bit register to HL. <code>ADD HL, DE</code> exists, but <code>ADD HL, B</code> does not. So we must put our index into a 16-bit register pair (DE) first, with D set to 0 since our index is small enough to fit in the low byte alone:</p>
+<p>To access a specific element, we need to calculate its address: the start of the array plus the index. In a high-level language you would write <code>primes[3]</code> to get the fourth element (7). In Z80 assembly, we do the same calculation manually — but there is a catch. The Z80 has no instruction to add an 8-bit register to HL. <code>ADD HL, DE</code> exists, but <code>ADD HL, B</code> does not. So we must put our index into a 16-bit register pair (DE) first:</p>
 <pre><code><span class="comment">; Access element 3 of the primes array (0-based, so this is the fourth value)</span>
-    <span class="keyword">LD</span> B, 3              <span class="comment">; B = the index we want</span>
     <span class="keyword">LD</span> HL, primes        <span class="comment">; HL = address of the first element (e.g. 40000)</span>
-    <span class="keyword">LD</span> D, 0              <span class="comment">; D = 0 (high byte of index, zero because index &lt; 256)</span>
-    <span class="keyword">LD</span> E, B              <span class="comment">; E = 3 (low byte of index — now DE = 3)</span>
+    <span class="keyword">LD</span> DE, 3             <span class="comment">; DE = the index</span>
     <span class="keyword">ADD</span> HL, DE           <span class="comment">; HL = 40000 + 3 = 40003</span>
     <span class="keyword">LD</span> A, (HL)           <span class="comment">; Read the byte at address 40003 — A = 7</span></code></pre>
-<p>Two habits keep array code safe. First, make sure the high byte of the index register is really zero, as the <code>LD D, 0</code> above does. If you forget it, DE holds whatever it held before and the program reads from an unrelated address. Second, check the index against the length <em>before</em> using it. Nothing stops you asking for element 12 of a 10-byte array; you simply get the byte that happens to follow it. To check it, get the index into A (here <code>LD A, B</code>) and use <code>CP 10</code>: carry is set only when the index is below 10, so <code>JR NC, bad_index</code> catches every index that is too big.</p>
+<p>Nothing checks array bounds for you: reading element 12 of a 10-byte array just returns the byte that follows it, and writing there would overwrite it. So check the index against the length before using it. Let the assembler count the length with <code>EQU</code>, as in Chapter 7, instead of typing 10. With the index in A, <code>CP primes_len</code> sets carry only when it is below the length, so <code>JR NC, bad_index</code> catches every index that is too big, and the check stays right when you add or remove values.</p>
 <h3 id="adding-to-an-array">Adding a Value to an Array</h3>
-<p>In a high-level language, adding to an array is simple — <code>my_array.push(60)</code> or <code>my_array.append(60)</code>. The language handles resizing the array if needed. In assembly, there is no resizing. Memory is fixed. If you want to add elements at runtime, you must reserve extra space upfront:</p>
-<pre><code><span class="label">my_array</span>: <span class="directive">DB</span> 3, 10, 20, 30   <span class="comment">; Length byte (3), followed by 3 values</span>
-          <span class="directive">DS</span> 5               <span class="comment">; Reserve 5 extra bytes of room to grow</span></code></pre>
-<p>The array currently holds 3 elements but has room for up to 8. To add the value 60 to the end, we need to: read the current length, calculate where the new element goes, write it there, and update the length byte:</p>
-<pre><code><span class="comment">; Add 60 to the end of my_array</span>
+<p>In a high-level language, adding to an array is simple &mdash; <code>my_array.push(60)</code> or <code>my_array.append(60)</code>. The language handles resizing the array if needed. In assembly, there is no resizing. Memory is fixed. If you want to add elements at runtime, you must reserve extra space upfront. The array below uses the length-byte layout from Chapter 7 and holds 3 elements, with room for up to 8. To add the value 60 to the end, the program reads the current length, calculates where the new element goes, writes it there, and updates the length byte:</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="comment">; Add 60 to the end of my_array</span>
     <span class="keyword">LD</span> HL, my_array      <span class="comment">; HL points to the length byte</span>
     <span class="keyword">LD</span> A, (HL)           <span class="comment">; A = current length (3)</span>
     <span class="keyword">INC</span> A                <span class="comment">; A = new length (4)</span>
@@ -1849,9 +1968,30 @@ divide by zero</code></pre>
     <span class="keyword">LD</span> D, 0
     <span class="keyword">LD</span> E, A              <span class="comment">; DE = new length (4)</span>
     <span class="keyword">ADD</span> HL, DE           <span class="comment">; HL = my_array + 4 = address of the new last element</span>
-    <span class="keyword">LD</span> (HL), 60          <span class="comment">; Write 60 there</span></code></pre>
-<p>After this, the array in memory is: <code>4, 10, 20, 30, 60</code> — the length byte has been updated to 4 and the new value sits at the end.</p>
-<p><strong>There is no bounds checking.</strong> If you add more elements than you reserved space for, you will silently overwrite whatever comes next in memory — other variables, other code, anything. There is no error, no warning. It is entirely your responsibility to check the length before adding and make sure you do not exceed the reserved space.</p>
+    <span class="keyword">LD</span> (HL), 60          <span class="comment">; Write 60 there</span>
+
+    <span class="comment">; Show the new length and the value just added</span>
+    <span class="keyword">LD</span> A, (my_array)
+    <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 4</span>
+    <span class="keyword">LD</span> A, <span class="string">' '</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, (my_array + 4)
+    <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 60</span>
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10
+
+    <span class="keyword">RET</span>
+
+<span class="label">my_array</span>: <span class="directive">DB</span> 3, 10, 20, 30   <span class="comment">; Length byte (3), followed by 3 values</span>
+          <span class="directive">DS</span> 5               <span class="comment">; Reserve 5 extra bytes of room to grow</span>
+
+    <span class="directive">INCLUDE</span> "debug_output.asm"
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Expected output on screen:</p>
+<pre><code>4 60</code></pre>
+<p>After this, the array in memory is: <code>4, 10, 20, 30, 60</code> &mdash; the length byte has been updated to 4 and the new value sits at the end.</p>
+<p>The length is stored in memory instead of being named with <code>EQU</code>, because the assembler works out <code>EQU</code> once, when the program is assembled, and the number never changes afterwards. This length changes as the program runs, so the program has to read it and update it. Use <code>EQU</code> for fixed constant values, such as the room for 8 elements.</p>
+<p><strong>Check the length before adding.</strong> As with reading, nothing stops you going past the end. If you add more elements than you reserved space for, you silently overwrite whatever comes next in memory: other variables, other code, anything. Making sure you do not exceed the reserved space is up to you.</p>
 <h3 id="structures">Structures</h3>
 <p>In a high-level language, you might group related data together using a class or struct:</p>
 <pre><code><span class="comment">// High-level language equivalent</span>
@@ -1870,8 +2010,9 @@ PLAYER_Y     <span class="directive">EQU</span> 1    <span class="comment">; Off
 PLAYER_HP    <span class="directive">EQU</span> 2    <span class="comment">; Offset 2: health (1 byte)</span>
 PLAYER_SCORE <span class="directive">EQU</span> 3    <span class="comment">; Offset 3: score (2 bytes)</span>
 PLAYER_LIVES <span class="directive">EQU</span> 5    <span class="comment">; Offset 5: lives (1 byte)</span>
+PLAYER_SIZE  <span class="directive">EQU</span> 6    <span class="comment">; Total size of one player</span>
 
-<span class="label">player1</span>: <span class="directive">DS</span> 6            <span class="comment">; Reserve 6 bytes of memory for one player</span></code></pre>
+<span class="label">player1</span>: <span class="directive">DS</span> PLAYER_SIZE  <span class="comment">; Reserve 6 bytes of memory for one player</span></code></pre>
 <p>If <code>player1</code> starts at address 40000, the memory looks like this:</p>
 <pre><code><span class="comment">; Address  Offset  Field</span>
 <span class="comment">; 40000    +0      x position</span>
@@ -1894,9 +2035,23 @@ PLAYER_LIVES <span class="directive">EQU</span> 5    <span class="comment">; Off
 <span class="comment">; Write a field — equivalent to: player1.x = 100</span>
     <span class="keyword">LD</span> (IX+PLAYER_X), 100 <span class="comment">; PLAYER_X is 0, so this writes to address 40000</span></code></pre>
 <p>Without EQU, that last line would be <code>LD (IX+0), 100</code> — correct but meaningless to anyone reading the code. The named constants make it clear that we are setting the x position, not just writing to "offset 0." This is as close to <code>player1.x = 100</code> as assembly gets.</p>
+<p>Naming the size pays off when there is more than one player. <code>DS</code> accepts a calculation, so you can reserve a whole array of structures and let the assembler do the multiplication. To move from one player to the next, add the size to IX:</p>
+<pre><code>PLAYER_COUNT <span class="directive">EQU</span> 4
+
+    <span class="keyword">LD</span> IX, players       <span class="comment">; IX = the first player</span>
+    <span class="keyword">LD</span> DE, PLAYER_SIZE
+    <span class="keyword">LD</span> B, PLAYER_COUNT
+<span class="label">heal_loop</span>:
+    <span class="keyword">LD</span> (IX+PLAYER_HP), 100
+    <span class="keyword">ADD</span> IX, DE           <span class="comment">; IX = the next player</span>
+    <span class="keyword">DJNZ</span> heal_loop
+    <span class="keyword">RET</span>
+
+<span class="label">players</span>: <span class="directive">DS</span> PLAYER_COUNT * PLAYER_SIZE  <span class="comment">; 24 bytes</span></code></pre>
+<p>If you later add a field, change <code>PLAYER_SIZE</code> and both the space reserved and the step through the array follow.</p>
 <h3 id="block-instructions">Block Instructions: Copying and Searching</h3>
 <p>A string is an array of bytes ending in a zero, as in Chapter 2, so everything in this section works on strings too. The Z80 has a family of instructions that repeat on their own until a count runs out. They use the same three registers every time: <strong>HL</strong> is the source (or the place to search), <strong>DE</strong> is the destination, and <strong>BC</strong> is the count.</p>
-<p><code>LDIR</code> copies BC bytes from the address in HL to the address in DE, moving both pointers forward after each byte. It is the assembly <code>memcpy</code>:</p>
+<p><code>LDIR</code> (<em>load, increment and repeat</em>) copies BC bytes from the address in HL to the address in DE, moving both pointers forward after each byte. It is the assembly <code>memcpy</code>:</p>
 <pre><code>    <span class="keyword">LD</span> HL, source        <span class="comment">; Copy from here...</span>
     <span class="keyword">LD</span> DE, dest          <span class="comment">; ...to here</span>
     <span class="keyword">LD</span> BC, 6             <span class="comment">; Six bytes: "ABCDE" and its terminator</span>
@@ -1904,7 +2059,7 @@ PLAYER_LIVES <span class="directive">EQU</span> 5    <span class="comment">; Off
 
 <span class="label">source</span>: <span class="directive">DB</span> <span class="string">"ABCDE"</span>, 0
 <span class="label">dest</span>:   <span class="directive">DS</span> 6</code></pre>
-<p>Two cautions. First, <code>LDIR</code> with BC = 0 does not copy zero bytes: it copies 65,536. Second, if the destination overlaps the source and lies <em>above</em> it, <code>LDIR</code> overwrites bytes before it has copied them. In that case use <code>LDDR</code>, which works backwards: point HL and DE at the <em>last</em> byte of each block and it copies downwards.</p>
+<p>Two cautions. First, <code>LDIR</code> with BC = 0 does not copy zero bytes: it copies 65,536. Second, if the destination overlaps the source and lies <em>above</em> it, <code>LDIR</code> overwrites bytes before it has copied them. In that case use <code>LDDR</code> (<em>load, decrement and repeat</em>), which works backwards: point HL and DE at the <em>last</em> byte of each block and it copies downwards.</p>
 <p>For example, to shift a five-byte array up one place and make room at the front, copy it backwards from the last byte:</p>
 <pre><code>    <span class="keyword">LD</span> HL, buf + 4       <span class="comment">; Last byte of the source</span>
     <span class="keyword">LD</span> DE, buf + 5       <span class="comment">; Last byte of the destination (one place higher)</span>
@@ -1912,7 +2067,7 @@ PLAYER_LIVES <span class="directive">EQU</span> 5    <span class="comment">; Off
     <span class="keyword">LDDR</span>                 <span class="comment">; Copy backwards, so nothing is overwritten early</span>
 
 <span class="label">buf</span>: <span class="directive">DB</span> 1, 2, 3, 4, 5, 0   <span class="comment">; Becomes 1, 1, 2, 3, 4, 5 (the 0 is spare room)</span></code></pre>
-<p><code>CPIR</code> searches. A holds the byte to look for, HL the address to start from, and BC the maximum number of bytes to examine. It compares A with each byte in turn and stops when it finds a match or when BC reaches 0. Afterwards the <strong>Zero flag is set if it found the byte</strong>, and HL points <em>one past</em> the match (so <code>DEC HL</code> gives you the match itself):</p>
+<p><code>CPIR</code> (<em>compare, increment and repeat</em>) searches. A holds the byte to look for, HL the address to start from, and BC the maximum number of bytes to examine. It compares A with each byte in turn and stops when it finds a match or when BC reaches 0. Afterwards the <strong>Zero flag is set if it found the byte</strong>, and HL points <em>one past</em> the match (so <code>DEC HL</code> gives you the match itself):</p>
 <pre><code>    <span class="keyword">LD</span> HL, text          <span class="comment">; Where to search</span>
     <span class="keyword">LD</span> BC, text_len      <span class="comment">; How many bytes to search</span>
     <span class="keyword">LD</span> A, <span class="string">'W'</span>            <span class="comment">; The byte to find</span>
@@ -1925,7 +2080,7 @@ PLAYER_LIVES <span class="directive">EQU</span> 5    <span class="comment">; Off
 <span class="label">text</span>: <span class="directive">DB</span> <span class="string">"Hello World"</span>
 text_len EQU $ - text   <span class="comment">; $ is the current address, so this is the length of text</span>
       <span class="directive">DB</span> 0               <span class="comment">; Terminator, so print_string stops</span></code></pre>
-<p>That one instruction replaces a hand-written loop of a load, a compare, a conditional jump and a pointer increment. Each of the block instructions also has a single-step form that does one byte and stops: <code>LDI</code> and <code>LDD</code> copy one byte, and <code>CPI</code> and <code>CPD</code> compare one byte, with the pointer moving up (I) or down (D). The repeating forms (<code>LDIR</code>, <code>LDDR</code>, <code>CPIR</code> and <code>CPDR</code>) are simply those forms run again until BC is 0 (or, for the compares, until they find a match). All of them use the P/V flag to report on the count: it is set while BC is not yet 0, and clear once the count has run out. After a single <code>LDI</code> or <code>CPI</code>, <code>JP PE</code> therefore means &ldquo;there is more to do&rdquo;. Chapter 12 uses <code>LDIR</code> in a different way, to spread one byte across the whole screen.</p>
+<p>That one instruction replaces a hand-written loop of a load, a compare, a conditional jump and a pointer increment. Each of the block instructions also has a single-step form that does one byte and stops: <code>LDI</code> (<em>load and increment</em>) and <code>LDD</code> (<em>load and decrement</em>) copy one byte, and <code>CPI</code> (<em>compare and increment</em>) and <code>CPD</code> (<em>compare and decrement</em>) compare one byte, with the pointer moving up (I) or down (D). The repeating forms (<code>LDIR</code>, <code>LDDR</code>, <code>CPIR</code> and <code>CPDR</code>, where <code>R</code> is for <em>repeat</em>) are simply those forms run again until BC is 0 (or, for the compares, until they find a match). All of them use the P/V flag to report on the count: it is set while BC is not yet 0, and clear once the count has run out. After a single <code>LDI</code> or <code>CPI</code>, <code>JP PE</code> therefore means &ldquo;there is more to do&rdquo;. Chapter 12 uses <code>LDIR</code> in a different way, to spread one byte across the whole screen.</p>
 
 <h3 id="addressing-modes">Addressing Modes at a Glance</h3>
 <p>Every instruction that reads or writes data has to say <em>where</em> the data is. The different ways of saying so are called <strong>addressing modes</strong>. You have now met all but one of them (ports arrive in Chapter 12), and a table puts the names to the forms:</p>
@@ -1934,7 +2089,7 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
 <tbody>
 <tr><td>Register</td><td>In another register</td><td><code>LD A, B</code></td></tr>
 <tr><td>Immediate</td><td>In the instruction itself (8 or 16 bits)</td><td><code>LD A, 5</code>, <code>LD HL, 1000</code></td></tr>
-<tr><td>Direct</td><td>At a fixed memory address</td><td><code>LD A, (0x9000)</code></td></tr>
+<tr><td>Direct</td><td>At a fixed memory address (for 8-bit values, only A can use this form)</td><td><code>LD A, (0x9000)</code></td></tr>
 <tr><td>Register indirect</td><td>At the address held in a register pair</td><td><code>LD A, (HL)</code></td></tr>
 <tr><td>Indexed</td><td>At the address in IX or IY plus an offset</td><td><code>LD A, (IX+2)</code></td></tr>
 <tr><td>Relative</td><td>(For jumps) a short distance from here</td><td><code>JR loop</code></td></tr>
@@ -1958,6 +2113,7 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
 <h3 id="add-if-missing">Keeping a List Free of Duplicates</h3>
 <p>A list that must hold each value once, such as the colours used on a screen, needs a search before every addition. <code>CPIR</code> does the search. If it finds the value, there is nothing to do. If it does not, the value goes in the first free slot and the length, which lives in a memory byte, goes up by one. <code>INC (HL)</code> adds one directly to the byte HL points at, so the counter needs no trip through A.</p>
 <p>There is one trap to avoid. <code>CPIR</code> with BC = 0 does not search nothing: it searches 65,536 bytes, just as <code>LDIR</code> copies that many. An empty list has length 0, so <code>add_unique</code> must skip the search in that case.</p>
+<p>The routine reports a full list through the carry flag, with carry set meaning there was no room. <code>CP</code> sets carry when A is <em>below</em> its operand, so the routine compares the other way round. It puts <code>LIST_SIZE - 1</code> in A and compares that with the length held in C. Carry is set when <code>LIST_SIZE - 1</code> is below the length, which means the length has reached <code>LIST_SIZE</code> and the list is full. The assembler works out <code>LIST_SIZE - 1</code> itself, as in Chapter 7.</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
     <span class="keyword">CALL</span> debug_init
@@ -2014,10 +2170,10 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
     <span class="keyword">RET</span> Z                <span class="comment">; already in the list</span>
 <span class="label">add_at_end</span>:
     <span class="keyword">LD</span> A, (list_len)
-    <span class="keyword">CP</span> LIST_SIZE         <span class="comment">; carry set while there is still room</span>
-    <span class="keyword">CCF</span>                  <span class="comment">; flip it: carry now means full</span>
+    <span class="keyword">LD</span> C, A              <span class="comment">; C = the length</span>
+    <span class="keyword">LD</span> A, LIST_SIZE - 1
+    <span class="keyword">CP</span> C                 <span class="comment">; carry set if LIST_SIZE - 1 is below the length: full</span>
     <span class="keyword">RET</span> C
-    <span class="keyword">LD</span> C, A
     <span class="keyword">LD</span> B, 0
     <span class="keyword">LD</span> HL, list
     <span class="keyword">ADD</span> HL, BC           <span class="comment">; HL = the first free slot</span>
@@ -2034,11 +2190,11 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
     <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
 <p>Expected output on screen:</p>
 <pre><code>4: 4 9 7 2</code></pre>
-<p>The list has room for <code>LIST_SIZE</code> entries. Before it adds one, <code>add_unique</code> compares the length with that limit, and if there is no room it returns with the carry flag set instead of writing past the end. <code>CCF</code> flips the carry flag.</p>
+<p>The list has room for <code>LIST_SIZE</code> entries. Before it adds one, <code>add_unique</code> compares the length with that limit, and if there is no room it returns with the carry flag set instead of writing past the end.</p>
 <p>The search takes longer as the list grows. If the list is kept in order, you can stop as soon as you pass the place where the value would be. For long ordered lists, a <em>binary search</em> is faster still: compare with the middle element, then repeat on whichever half could hold the value. Each step halves the work.</p>
 <h3 id="bubble-sort">Sorting an Array</h3>
 <p>Sorting is the classic first real algorithm. The simplest method for a short array is the <em>bubble sort</em>. Walk along the array comparing each element with its right-hand neighbour, and swap the pair if they are the wrong way round. After one pass the largest value has bubbled to the end. Repeat until a whole pass makes no swap, and the array is in order. A flag, here the D register, records whether the current pass swapped anything.</p>
-<p>Three details make the routine correct. A pass compares one fewer pair than there are elements, so C holds the length minus one. An array of none or one element is already sorted, and the routine returns at once, which also avoids an underflow when it subtracts one from a count of zero. And elements that are <em>equal</em> must not be swapped. If they were, every pass would find something to swap and the loop would never end.</p>
+<p>The routine has 3 rules. First, a pass compares neighbouring pairs, and an array always has one fewer pair than it has elements (six elements make five pairs), so C is set to the length minus one. Second, an array of none or one element is already sorted, and the routine returns at once, which also avoids an underflow when it subtracts one from a count of zero. Third, elements that are <em>equal</em> must not be swapped. If they were, every pass would find something to swap and the loop would never end.</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
     <span class="keyword">CALL</span> debug_init
@@ -2113,7 +2269,70 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
 1 3 3 7 8 9</code></pre>
 <p>Bubble sort does work proportional to the square of the length, so it is fine for a few dozen elements and slow beyond that. Try three changes: sort into descending order; rewrite the routine using <code>(IX+0)</code> and <code>(IX+1)</code> to reach the pair and compare the size and speed; and count how many passes a given array needs.</p>
 <h3 id="linked-lists">Linked Lists and Queues</h3>
-<p>An array keeps its elements side by side, so removing the first one means shifting all the others. A <strong>linked list</strong> avoids that by letting each element, called a <em>node</em>, say where the next one is. Here each node starts with a two-byte link holding the address of the following node, then its data. A link of 0 means &ldquo;none&rdquo;. A <strong>queue</strong> is a list where you add at the back and remove from the front, so items come out in the order they went in. It keeps two pointers: <code>queue_head</code> is the first node and <code>queue_tail</code> the last.</p>
+<p>An array keeps its elements side by side, so removing the first one means shifting all the others. A <strong>linked list</strong> avoids that by letting each element, called a <em>node</em>, say where the next one is. Here each node starts with a two-byte link holding the address of the following node, then its data. A link of 0 means &ldquo;none&rdquo;, and a pointer, <code>list_head</code>, holds the address of the first node.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="comment">; Put three nodes at the front of the list, one after another</span>
+    <span class="keyword">LD</span> HL, node_a
+    <span class="keyword">CALL</span> push_front
+    <span class="keyword">LD</span> HL, node_b
+    <span class="keyword">CALL</span> push_front
+    <span class="keyword">LD</span> HL, node_c
+    <span class="keyword">CALL</span> push_front
+
+    <span class="comment">; Walk the list from the head, printing each node's data</span>
+    <span class="keyword">LD</span> HL, (list_head)
+<span class="label">walk</span>:
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">OR</span> L                 <span class="comment">; a 16-bit zero test: 0 means the end of the list</span>
+    <span class="keyword">JR</span> Z, walk_done
+    <span class="keyword">PUSH</span> HL              <span class="comment">; print_number changes HL</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">INC</span> HL               <span class="comment">; skip the two-byte link to reach the data</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CALL</span> print_number
+    <span class="keyword">LD</span> A, <span class="string">' '</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">POP</span> HL
+    <span class="keyword">LD</span> E, (HL)           <span class="comment">; DE = the link to the next node</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)
+    <span class="keyword">EX</span> DE, HL            <span class="comment">; HL = the next node</span>
+    <span class="keyword">JR</span> walk
+<span class="label">walk_done</span>:
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10             <span class="comment">; Shows 9 8 7</span>
+    <span class="keyword">RET</span>
+
+<span class="comment">; Add the node at HL to the front of the list.</span>
+<span class="comment">; Changes: DE, HL, flags</span>
+<span class="label">push_front</span>:
+    <span class="keyword">LD</span> DE, (list_head)   <span class="comment">; DE = the old first node</span>
+    <span class="keyword">LD</span> (HL), E           <span class="comment">; the new node's link = the old first node</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), D
+    <span class="keyword">DEC</span> HL               <span class="comment">; HL = the new node again</span>
+    <span class="keyword">LD</span> (list_head), HL   <span class="comment">; the new node is now the front</span>
+    <span class="keyword">RET</span>
+
+<span class="label">list_head</span>: <span class="directive">DW</span> 0          <span class="comment">; 0 = the list is empty</span>
+
+<span class="comment">; Each node: two bytes of link, then one byte of data</span>
+<span class="label">node_a</span>: <span class="directive">DW</span> 0             <span class="comment">; link (0 for now: push_front fills it in)</span>
+        <span class="directive">DB</span> 7             <span class="comment">; data</span>
+<span class="label">node_b</span>: <span class="directive">DW</span> 0             <span class="comment">; link (0 for now: push_front fills it in)</span>
+        <span class="directive">DB</span> 8             <span class="comment">; data</span>
+<span class="label">node_c</span>: <span class="directive">DW</span> 0             <span class="comment">; link (0 for now: push_front fills it in)</span>
+        <span class="directive">DB</span> 9             <span class="comment">; data</span>
+
+    <span class="directive">INCLUDE</span> "debug_output.asm"
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Expected output on screen:</p>
+<pre><code>9 8 7</code></pre>
+<p><code>push_front</code> points the new node&rsquo;s link at the old first node, then makes the new node the head, so nothing else has to move. It takes the same few instructions however long the list is. The walk starts at the head and follows each link until it reaches 0. Each new node went in front of the last, so the list comes out in reverse.</p>
+<p>A <strong>queue</strong> is a list where you add at the back and remove from the front, so items come out in the order they went in. It keeps two pointers: <code>queue_head</code> is the first node and <code>queue_tail</code> the last.</p>
 <p>Adding a node (<code>enqueue</code>) clears the new node&rsquo;s link, because nothing follows it yet. If the queue was empty, the node becomes both head and tail. Otherwise the old last node&rsquo;s link is pointed at the new node, and the tail pointer moves on. Removing a node (<code>dequeue</code>) reads the head node&rsquo;s link to find the next node and makes that the new head. If that leaves the queue empty, the tail pointer is cleared too. The test for an empty queue is the 16-bit zero test from Chapter 9 (<code>LD A, H</code> then <code>OR L</code>).</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
@@ -2197,12 +2416,12 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
 <span class="label">msg_empty</span>:  <span class="directive">DB</span> <span class="string">"empty"</span>, 0
 
 <span class="comment">; Each job: two bytes of link, then one byte of data</span>
-<span class="label">job_a</span>:  <span class="directive">DW</span> 0
-        <span class="directive">DB</span> 7
-<span class="label">job_b</span>:  <span class="directive">DW</span> 0
-        <span class="directive">DB</span> 8
-<span class="label">job_c</span>:  <span class="directive">DW</span> 0
-        <span class="directive">DB</span> 9
+<span class="label">job_a</span>:  <span class="directive">DW</span> 0             <span class="comment">; link (0 for now: enqueue fills it in)</span>
+        <span class="directive">DB</span> 7             <span class="comment">; data</span>
+<span class="label">job_b</span>:  <span class="directive">DW</span> 0             <span class="comment">; link (0 for now: enqueue fills it in)</span>
+        <span class="directive">DB</span> 8             <span class="comment">; data</span>
+<span class="label">job_c</span>:  <span class="directive">DW</span> 0             <span class="comment">; link (0 for now: enqueue fills it in)</span>
+        <span class="directive">DB</span> 9             <span class="comment">; data</span>
 
     <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
     <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
@@ -2210,59 +2429,22 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
 <pre><code>7 8 9 empty</code></pre>
 <p>The nodes here are fixed in memory, because the Z80 has no memory allocator. Real programs keep a pool of free nodes and take one from it for each addition. The payoff is that a node can join or leave the queue in a few instructions, however long the queue is.</p>
 <h3 id="string-routines">String Routines</h3>
-<p>A string is an array that ends in a zero, so the array tools work on it. This section shows two ways to find a string&rsquo;s length, a comparison, and a parity trick. The loop version counts in B until it reaches the zero. The <code>CPIR</code> version searches for a zero byte with BC starting at 0, which allows up to 65,536 bytes. <code>CPIR</code> reduces BC by one for each byte it checks, including the zero, so afterwards BC is minus (length + 1). Flipping the bits of the low byte with <code>CPL</code> gives the length, for strings up to 255 characters. <code>CPIR</code> needs about 21 T-states per character, against about 40 for the loop.</p>
-<p>To compare two strings, check one character from each. Stop with NZ at the first difference. Stop with Z if the characters match and are the terminating zero, which means both strings ended together. Otherwise move both pointers on.</p>
-<p>The last routine adds <em>even parity</em>. Text sent over a noisy link often uses only seven bits per character, and the spare top bit is set so that the number of 1 bits is always even. The receiver can then spot a single corrupted bit. This is the second job of the P/V flag: after a logic instruction it records the <em>parity</em> of the result. After <code>OR A</code>, then, P/V is set if the count of 1 bits is already even. In that case <code>RET PE</code> returns with the byte unchanged; otherwise the routine sets bit 7.</p>
-<pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
+<p>A string is an array that ends in a zero, so the array tools work on it. This section has two programs: one finds a string&rsquo;s length, and the other compares two strings.</p>
+<p><strong>Length.</strong> The loop version counts in B until it reaches the zero. The <code>CPIR</code> version searches for a zero byte with BC starting at 0, which allows up to 65,536 bytes. <code>CPIR</code> reduces BC by one for each byte it checks, including the zero, so afterwards BC is minus (length + 1). Flipping the bits of the low byte with <code>CPL</code> gives the length, for strings up to 255 characters. <code>CPIR</code> needs about 21 T-states per character, against about 40 for the loop.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> debug_init
 
-    <span class="comment">; --- Two ways to find a string&#x27;s length ---</span>
-    <span class="keyword">LD</span> HL, word_a
+    <span class="keyword">LD</span> HL, word
     <span class="keyword">CALL</span> length_loop
     <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 5</span>
-    <span class="keyword">LD</span> A, <span class="string">&#x27; &#x27;</span>
-    <span class="keyword">RST</span> <span class="number">0x10</span>
-    <span class="keyword">LD</span> HL, word_a
+    <span class="keyword">LD</span> A, <span class="string">' '</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> HL, word
     <span class="keyword">CALL</span> length_cpir
     <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 5</span>
     <span class="keyword">LD</span> A, 13
-    <span class="keyword">RST</span> <span class="number">0x10</span>
-
-    <span class="comment">; --- Are two strings the same? ---</span>
-    <span class="keyword">LD</span> HL, word_a
-    <span class="keyword">LD</span> DE, word_b
-    <span class="keyword">CALL</span> same_text
-    <span class="keyword">LD</span> HL, msg_same
-    <span class="keyword">JR</span> Z, say_it
-    <span class="keyword">LD</span> HL, msg_different
-<span class="label">say_it</span>:
-    <span class="keyword">CALL</span> print_string    <span class="comment">; Shows different</span>
-    <span class="keyword">LD</span> A, 13
-    <span class="keyword">RST</span> <span class="number">0x10</span>
-
-    <span class="keyword">LD</span> HL, word_a
-    <span class="keyword">LD</span> DE, word_c
-    <span class="keyword">CALL</span> same_text
-    <span class="keyword">LD</span> HL, msg_same
-    <span class="keyword">JR</span> Z, say_it2
-    <span class="keyword">LD</span> HL, msg_different
-<span class="label">say_it2</span>:
-    <span class="keyword">CALL</span> print_string    <span class="comment">; Shows same</span>
-    <span class="keyword">LD</span> A, 13
-    <span class="keyword">RST</span> <span class="number">0x10</span>
-
-    <span class="comment">; --- Even parity: set bit 7 so the number of 1 bits is even ---</span>
-    <span class="keyword">LD</span> A, <span class="string">&#x27;C&#x27;</span>            <span class="comment">; 0x43 has three 1 bits (odd)</span>
-    <span class="keyword">CALL</span> add_even_parity
-    <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 195, which is %11000011: four 1 bits</span>
-    <span class="keyword">LD</span> A, <span class="string">&#x27; &#x27;</span>
-    <span class="keyword">RST</span> <span class="number">0x10</span>
-    <span class="keyword">LD</span> A, <span class="string">&#x27;A&#x27;</span>            <span class="comment">; 0x41 has two 1 bits (already even)</span>
-    <span class="keyword">CALL</span> add_even_parity
-    <span class="keyword">CALL</span> print_number    <span class="comment">; Shows 65, unchanged</span>
-    <span class="keyword">LD</span> A, 13
-    <span class="keyword">RST</span> <span class="number">0x10</span>
+    <span class="keyword">RST</span> 0x10
 
     <span class="keyword">RET</span>
 
@@ -2292,6 +2474,40 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
     <span class="keyword">CPL</span>                  <span class="comment">; BC went down by (length + 1); -C - 1 = length</span>
     <span class="keyword">RET</span>
 
+<span class="label">word</span>: <span class="directive">DB</span> <span class="string">"spark"</span>, 0
+
+    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Expected output on screen:</p>
+<pre><code>5 5</code></pre>
+<p><strong>Comparing.</strong> To compare two strings, check one character from each. Stop with NZ at the first difference. Stop with Z if the characters match and are the terminating zero, which means both strings ended together. Otherwise move both pointers on.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> debug_init
+
+    <span class="keyword">LD</span> HL, word_a
+    <span class="keyword">LD</span> DE, word_b
+    <span class="keyword">CALL</span> same_text
+    <span class="keyword">CALL</span> report          <span class="comment">; Shows different</span>
+
+    <span class="keyword">LD</span> HL, word_a
+    <span class="keyword">LD</span> DE, word_c
+    <span class="keyword">CALL</span> same_text
+    <span class="keyword">CALL</span> report          <span class="comment">; Shows same</span>
+
+    <span class="keyword">RET</span>
+
+<span class="comment">; Print "same" or "different" from the Z flag, then start a new line.</span>
+<span class="label">report</span>:
+    <span class="keyword">LD</span> HL, msg_same
+    <span class="keyword">JR</span> Z, report_print
+    <span class="keyword">LD</span> HL, msg_different
+<span class="label">report_print</span>:
+    <span class="keyword">CALL</span> print_string
+    <span class="keyword">LD</span> A, 13
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">RET</span>
+
 <span class="comment">; Compare two zero-terminated strings.</span>
 <span class="comment">; Input: HL, DE = the strings. Output: Z set if they are identical.</span>
 <span class="comment">; Changes: A, DE, HL, flags</span>
@@ -2305,14 +2521,6 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
     <span class="keyword">INC</span> HL
     <span class="keyword">JR</span> same_text
 
-<span class="comment">; Make the number of 1 bits in A even by setting bit 7 if needed.</span>
-<span class="comment">; Input: A (bit 7 must be 0). Output: A. Changes: flags</span>
-<span class="label">add_even_parity</span>:
-    <span class="keyword">OR</span> A                 <span class="comment">; set flags from A; P/V = 1 if the count of 1s is even</span>
-    <span class="keyword">RET</span> PE               <span class="comment">; already even</span>
-    <span class="keyword">OR</span> <span class="number">%10000000</span>         <span class="comment">; make it even by adding a 1 bit</span>
-    <span class="keyword">RET</span>
-
 <span class="label">word_a</span>:         <span class="directive">DB</span> <span class="string">"spark"</span>, 0
 <span class="label">word_b</span>:         <span class="directive">DB</span> <span class="string">"spare"</span>, 0
 <span class="label">word_c</span>:         <span class="directive">DB</span> <span class="string">"spark"</span>, 0
@@ -2320,14 +2528,12 @@ text_len EQU $ - text   <span class="comment">; $ is the current address, so thi
 <span class="label">msg_different</span>:  <span class="directive">DB</span> <span class="string">"different"</span>, 0
 
     <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
-    <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
+    <span class="directive">END</span> 0x8000</code></pre>
 <p>Expected output on screen:</p>
-<pre><code>5 5
-different
-same
-195 65</code></pre>
+<pre><code>different
+same</code></pre>
 <h3 id="digit-value">Turning a Character into a Number</h3>
-<p>Text that stands for a number, such as something typed at the keyboard, arrives as characters. The character <code>'7'</code> is the code 55, so subtracting <code>'0'</code> (48) gives its value. The routine must also reject characters that are not digits. If the subtraction borrows, the character was below <code>'0'</code>. If the result is 10 or more, it was above <code>'9'</code>. <code>CP 10</code> sets carry for the <em>good</em> values, so <code>CCF</code> (complement carry flag) flips it, and carry then means &ldquo;error&rdquo; on both paths.</p>
+<p>Text that stands for a number, such as something typed at the keyboard, arrives as characters. The character <code>'7'</code> is the code 55, so subtracting <code>'0'</code> (48) gives its value. The routine must also reject characters that are not digits. If the subtraction borrows, the character was below <code>'0'</code>. If the result is 10 or more, it was above <code>'9'</code>. <code>CP 10</code> sets carry for the <em>good</em> values, so <code>CCF</code> (<em>complement carry flag</em>) flips it: set becomes clear, and clear becomes set. Carry then means &ldquo;error&rdquo; on both paths. In general, <code>CP n</code> followed by <code>CCF</code> leaves carry set when A is <em>n or more</em>.</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> debug_init
@@ -2441,9 +2647,9 @@ same
 </tr>
 <tr>
 <td><code>0x203C</code></td>
-<td>PRINT-STR</td>
+<td>PR-STRING</td>
 <td>DE = address, BC = length</td>
-<td>Print string of BC bytes from DE</td>
+<td>Print string of BC bytes from DE (Chapter 2)</td>
 </tr>
 <tr>
 <td><code>0x0DAF</code></td>
@@ -2559,32 +2765,7 @@ same
 
     <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
 
-<h4 id="example-3-block-print">Example 3: Print a String Using the Block Print Routine</h4>
-
-<p>Instead of looping character by character, use the ROM's built-in string printer. You pass it a pointer and a length, and it does the rest:</p>
-
-<pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
-
-    <span class="comment">; Open channel 2</span>
-    <span class="keyword">LD</span> A, 2
-    <span class="keyword">CALL</span> <span class="number">0x1601</span>
-
-    <span class="comment">; Print a string using the ROM block print</span>
-    <span class="keyword">LD</span> DE, message       <span class="comment">; DE = address of string</span>
-    <span class="keyword">LD</span> BC, msg_len       <span class="comment">; BC = number of bytes to print</span>
-    <span class="keyword">CALL</span> <span class="number">0x203C</span>          <span class="comment">; ROM routine: print BC bytes from DE</span>
-
-    <span class="keyword">RET</span>
-
-<span class="label">message</span>:
-    <span class="directive">DB</span> <span class="string">"Printed with one CALL!"</span>
-<span class="label">msg_len</span> <span class="directive">EQU</span> $ - message
-
-    <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
-
-<p>The <code>$</code> symbol means "the current address" in Pasmo, so <code>$ - message</code> calculates the string length automatically at assembly time. No need to count characters by hand.</p>
-
-<h4 id="example-4-wait-for-keypress">Example 4: Wait for a Keypress</h4>
+<h4 id="example-3-wait-for-keypress">Example 3: Wait for a Keypress</h4>
 
 <p>Display a prompt, wait for the user to press a key, then print what they pressed:</p>
 
@@ -2623,7 +2804,7 @@ same
 
 <p><code>PUSH AF</code> and <code>POP AF</code> are needed here because the second <code>CALL 0x1601</code> overwrites A, and the key code has to survive it.</p>
 
-<h4 id="example-5-play-a-beep">Example 5: Play a Beep</h4>
+<h4 id="example-4-play-a-beep">Example 4: Play a Beep</h4>
 
 <p>Use the BEEPER ROM routine to play a tone. The pitch and duration values take some experimentation &mdash; lower HL values give higher pitched notes:</p>
 
@@ -2647,6 +2828,37 @@ same
     <span class="keyword">LD</span> BC, 6143          <span class="comment">; Screen size minus 1: LD (HL), 255 sets the first byte</span>
     <span class="keyword">LD</span> (HL), 255         <span class="comment">; Fill pattern</span>
     <span class="keyword">LDIR</span>                 <span class="comment">; Block copy (fills screen)</span></code></pre>
+<h3 id="screen-colour">Screen Colour</h3>
+<p>Colour is held apart from the pixels, in the 768 bytes from <code>0x5800</code>. The screen is 24 rows of 32 character cells, and each cell has one colour byte, stored row by row. So the byte for a cell is at <code>0x5800 + row * 32 + column</code>, counting rows and columns from 0.</p>
+<p>Each colour byte packs several settings together. The <strong>ink</strong> is the colour of the pixels that are set and the <strong>paper</strong> is the colour behind them:</p>
+<table>
+<thead><tr><th>Bits</th><th>Meaning</th><th>Add to the byte</th></tr></thead>
+<tbody>
+<tr><td>0&ndash;2</td><td>Ink colour</td><td>ink</td></tr>
+<tr><td>3&ndash;5</td><td>Paper colour</td><td>paper &times; 8</td></tr>
+<tr><td>6</td><td>Bright</td><td>64</td></tr>
+<tr><td>7</td><td>Flash</td><td>128</td></tr>
+</tbody>
+</table>
+<p>The colour numbers are 0 black, 1 blue, 2 red, 3 magenta, 4 green, 5 cyan, 6 yellow and 7 white. You could work out the byte and the address by hand, but it is clearer to let the assembler do it. Save this as <code>colour.asm</code>, then assemble and run it:</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+INK_COLOUR <span class="directive">EQU</span> 7                <span class="comment">; white</span>
+PAPER      <span class="directive">EQU</span> 2                <span class="comment">; red</span>
+BRIGHT     <span class="directive">EQU</span> 64
+COLOUR     <span class="directive">EQU</span> PAPER * 8 + INK_COLOUR + BRIGHT
+
+CELL_ROW   <span class="directive">EQU</span> 10
+COLUMN     <span class="directive">EQU</span> 12
+CELL_ADDR  <span class="directive">EQU</span> 0x5800 + CELL_ROW * 32 + COLUMN
+
+    <span class="keyword">LD</span> A, COLOUR
+    <span class="keyword">LD</span> (CELL_ADDR), A        <span class="comment">; colour one character cell</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A bright red square appears at row 10, column 12. The cell has no pixels set, so all you see is the paper colour. The assembler turns <code>COLOUR</code> into 87 and the address into <code>0x594C</code>, so the program itself is only two loads and a <code>RET</code>. This works when the row and column are fixed. If they change while the program runs, the program has to do the sum itself.</p>
+
 <h3 id="keyboard-input">Keyboard Input</h3>
 <p>The keyboard is read through an I/O port rather than memory. The Spectrum&#x27;s 40 keys are wired as eight <strong>half-rows</strong> of five keys each. The physical keyboard has four rows of ten keys, and each row is split down the middle into a left half and a right half. One read returns one half-row. The five low bits of the byte are its five keys, with bit 0 the key at the outer edge, and a bit is 0 if its key is down. The top three bits are not keys: bit 6 is the tape input (the EAR socket), and bits 5 and 7 are unused and read as 1.</p>
 <p><code>IN A, (0xFE)</code> reads port 0xFE. The CPU also puts the value in A onto the top half of the port address, and the keyboard hardware uses that to choose which half-row to report. A 0 in one bit of A picks one half-row, as the table shows: all eight bits of A are used, one for each of the eight half-rows, and the single 0 moves along one place per row. That is why A is loaded <em>before</em> the IN.</p>
@@ -2799,7 +3011,7 @@ same
 <pre><code>10</code></pre>
 <p>The routine needs interrupts on, because <code>HALT</code> never ends without them. Passing 0 would wait 256 frames (see Chapter 7).</p>
 <h3 id="interrupt-modes">The Three Interrupt Modes</h3>
-<p>The Z80 has three ways to find the handler when an interrupt arrives. You choose between them with the instructions <code>IM 0</code>, <code>IM 1</code> and <code>IM 2</code>:</p>
+<p>The Z80 has three ways to find the handler when an interrupt arrives. You choose between them with the instructions <code>IM 0</code>, <code>IM 1</code> and <code>IM 2</code> (<code>IM</code> is short for <em>interrupt mode</em>):</p>
 <ul>
 <li><strong>Mode 0:</strong> the device that raised the interrupt puts an instruction on the data bus, normally a <code>RST</code>, and the CPU executes it. Nothing on the Spectrum supplies one, and the bus normally reads 0xFF, which is <code>RST 0x38</code>. So on a stock machine mode 0 behaves like mode 1.</li>
 <li><strong>Mode 1:</strong> the CPU always runs <code>RST 0x38</code>. No extra hardware is needed. The ROM selects this mode at start-up, which is why every program so far has used the ROM&rsquo;s handler.</li>
@@ -2865,7 +3077,7 @@ same
 <p>Expected output on screen:</p>
 <pre><code>5</code></pre>
 <p>The program builds the table with <code>LDIR</code>, copying each byte to the one after it. It also turns interrupts off while it changes mode and sets up I, so no interrupt arrives half way through. While mode 2 is active the ROM&rsquo;s handler does not run, so the keyboard stops being scanned and the frame counter stops. That is why the program restores mode 1 before it returns to BASIC.</p>
-<p>Three more details belong with this. <code>EI</code> takes effect only after the instruction that follows it, so <code>EI</code> directly followed by <code>RET</code> or <code>RETI</code> cannot be interrupted in between. <code>RETI</code> does the same job as <code>RET</code> for the CPU and is the traditional way to leave a maskable handler. <code>RETN</code> is its counterpart for the non-maskable interrupt. And the CPU keeps two copies of the interrupt-enable switch, called IFF1 and IFF2. IFF1 is the real switch. IFF2 remembers its state during an NMI, and <code>LD A, I</code> copies IFF2 into the P/V flag, so you can ask whether interrupts were on and put them back as you found them:</p>
+<p>Three more details belong with this. <code>EI</code> takes effect only after the instruction that follows it, so <code>EI</code> directly followed by <code>RET</code> or <code>RETI</code> cannot be interrupted in between. <code>RETI</code> (<em>return from interrupt</em>) does the same job as <code>RET</code> for the CPU and is the traditional way to leave a maskable handler. <code>RETN</code> (<em>return from non-maskable interrupt</em>) is its counterpart for the non-maskable interrupt. And the CPU keeps two copies of the interrupt-enable switch, called IFF1 and IFF2. IFF1 is the real switch. IFF2 remembers its state during an NMI, and <code>LD A, I</code> copies IFF2 into the P/V flag, so you can ask whether interrupts were on and put them back as you found them:</p>
 <pre><code>    <span class="keyword">LD</span> A, I              <span class="comment">; P/V now holds the interrupt-enable state</span>
     <span class="keyword">JP</span> PE, read_ok        <span class="comment">; "on" can be trusted</span>
     <span class="keyword">LD</span> A, I               <span class="comment">; "off" might be wrong: read it again</span>
@@ -3545,7 +3757,7 @@ same
     <span class="keyword">LD</span> A, C
     <span class="keyword">RET</span>
 
-<span class="comment">; Divide a 16-bit number by a byte (Chapter 9, without the zero check:</span>
+<span class="comment">; Divide a 16-bit number by a byte (Chapter 9's div8 widened to 16 bits, without a zero check:</span>
 <span class="comment">; MARK_COUNT is never 0).</span>
 <span class="comment">; Input: HL, C = divisor. Output: HL = quotient, A = remainder</span>
 <span class="comment">; Changes: A, B, HL, flags</span>
@@ -3818,7 +4030,7 @@ text_len     EQU original_len - 1
 <li>Change the text to one with no spaces, or with a space at the very end, and check that <code>S</code> still counts correctly.</li>
 <li>The program still works if you remove the <code>OR A</code> before <code>SBC HL, DE</code>. Trace the carry flag from the main loop to that instruction to find out why, then explain why it is still safer to keep the <code>OR A</code>.</li>
 <li>Rebuild the program top-down. Replace every handler with a stub, check that the dispatcher reaches all three, then restore the real handlers one at a time.</li>
-<li>Add a command <code>P</code> that gives every character even parity, using the routine from Chapter 11.</li>
+<li>Add a command <code>P</code> that gives every character even parity, using the routine from Chapter 6.</li>
 </ul>
 </section>
 
@@ -4024,83 +4236,91 @@ text_len     EQU original_len - 1
 <h1>Appendix 2: Instruction Summary</h1>
 <a href="#toc" class="back-to-top">[Back to Contents]</a>
 <p>Every instruction that this guide uses, grouped by purpose, with the chapter that explains it. Directives, which instruct the assembler rather than the CPU, have their own table. A table of which flags each instruction changes follows the directives. The last group lists instructions the guide does not need but you will meet in other people&#x27;s code.</p>
+<p>Some lower-case letters in these tables stand for something you choose. You do not type them as they are:</p>
+<ul>
+<li><code>n</code>: an 8-bit number (0 to 255)</li>
+<li><code>nn</code>: a 16-bit number or address (0 to 65535), often written as a label</li>
+<li><code>d</code>: an offset from IX or IY (-128 to 127)</li>
+<li><code>r</code>: one of the registers A, B, C, D, E, H or L</li>
+<li><code>rr</code>: a register pair, such as BC, DE or HL</li>
+</ul>
 <h2 id="summary-data">Moving Data</h2>
 <table>
-<thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
+<thead><tr><th>Instruction</th><th>Stands for</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>LD</code></td><td>Copy a value into a register or memory (8 or 16 bit)</td><td>Introduction, 2</td></tr>
-<tr><td><code>PUSH, POP</code></td><td>Save a register pair on the stack, or take it back</td><td>8</td></tr>
-<tr><td><code>(IX+d)</code></td><td>Address the byte at IX plus an offset (also IY), for example <code>LD A, (IX+2)</code></td><td>8, 10</td></tr>
-<tr><td><code>EX DE, HL</code></td><td>Swap DE and HL</td><td>8</td></tr>
-<tr><td><code>EX (SP), HL</code></td><td>Swap HL with the 16-bit word on top of the stack</td><td>8</td></tr>
-<tr><td><code>LD SP, HL</code>, <code>LD (nn), SP</code>, <code>LD SP, (nn)</code></td><td>Copy HL into the stack pointer, or store and fetch the stack pointer itself</td><td>8</td></tr>
-<tr><td><code>EXX, EX AF, AF&#x27;</code></td><td>Swap with the shadow registers</td><td>8</td></tr>
-<tr><td><code>LDIR, LDDR</code></td><td>Copy a block of BC bytes upwards or downwards</td><td>10, 12</td></tr>
-<tr><td><code>LDI, LDD</code></td><td>Copy one byte, then step the pointers</td><td>10</td></tr>
+<tr><td><code>LD</code></td><td>Load</td><td>Copy a value into a register or memory (8 or 16 bit)</td><td>Introduction, 2</td></tr>
+<tr><td><code>PUSH, POP</code></td><td>Push, pop</td><td>Save a register pair on the stack, or take it back</td><td>8</td></tr>
+<tr><td><code>(IX+d)</code></td><td>&mdash;</td><td>Address the byte at IX plus an offset (also IY), for example <code>LD A, (IX+2)</code></td><td>8, 10</td></tr>
+<tr><td><code>EX DE, HL</code></td><td>Exchange</td><td>Swap DE and HL</td><td>8</td></tr>
+<tr><td><code>EX (SP), HL</code></td><td>Exchange</td><td>Swap HL with the 16-bit word on top of the stack</td><td>8</td></tr>
+<tr><td><code>LD SP, HL</code>, <code>LD (nn), SP</code>, <code>LD SP, (nn)</code></td><td>Load</td><td>Copy HL into the stack pointer, or store and fetch the stack pointer itself</td><td>8</td></tr>
+<tr><td><code>EXX, EX AF, AF&#x27;</code></td><td>Exchange (all three pairs), exchange</td><td>Swap with the shadow registers</td><td>8</td></tr>
+<tr><td><code>LDIR, LDDR</code></td><td>Load, increment and repeat; load, decrement and repeat</td><td>Copy a block of BC bytes upwards or downwards</td><td>10, 12</td></tr>
+<tr><td><code>LDI, LDD</code></td><td>Load and increment, load and decrement</td><td>Copy one byte, then step the pointers</td><td>10</td></tr>
 </tbody>
 </table>
 <h2 id="summary-arith">Arithmetic and Logic</h2>
 <table>
-<thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
+<thead><tr><th>Instruction</th><th>Stands for</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>ADD, SUB</code></td><td>Add to or subtract from A (ADD also works on HL, IX, IY)</td><td>3, 9</td></tr>
-<tr><td><code>ADC, SBC</code></td><td>Add or subtract including the carry flag (<code>SBC A, A</code> turns carry into 0 or 255)</td><td>9</td></tr>
-<tr><td><code>DAA</code></td><td>Fix up A after adding or subtracting decimal digits stored two to a byte (BCD)</td><td>9</td></tr>
-<tr><td><code>RLD, RRD</code></td><td>Rotate a decimal digit between A and the byte at (HL), for working with BCD</td><td>9</td></tr>
-<tr><td><code>INC, DEC</code></td><td>Add or subtract 1 (16-bit forms do not change flags)</td><td>3, 9</td></tr>
-<tr><td><code>NEG</code></td><td>A = 0 &minus; A</td><td>3</td></tr>
-<tr><td><code>AND, OR, XOR</code></td><td>Bitwise operations on A</td><td>4</td></tr>
-<tr><td><code>CPL</code></td><td>Flip every bit of A</td><td>4</td></tr>
-<tr><td><code>CP</code></td><td>Compare with A (subtract and set flags, discard the result)</td><td>6</td></tr>
-<tr><td><code>SLA, SRL, SRA</code></td><td>Shift left, shift right, shift right keeping the sign</td><td>5</td></tr>
-<tr><td><code>RL, RR, RLC, RRC, RLA, RRA, RLCA, RRCA</code></td><td>Rotate left or right</td><td>5</td></tr>
-<tr><td><code>BIT, SET, RES</code></td><td>Test, set or clear a single bit</td><td>4</td></tr>
-<tr><td><code>SCF</code></td><td>Set the carry flag</td><td>9, 14</td></tr>
-<tr><td><code>CCF</code></td><td>Flip the carry flag</td><td>11</td></tr>
+<tr><td><code>ADD, SUB</code></td><td>Add, subtract</td><td>Add to or subtract from A (ADD also works on HL, IX, IY)</td><td>3, 9</td></tr>
+<tr><td><code>ADC, SBC</code></td><td>Add with carry, subtract with carry</td><td>Add or subtract including the carry flag (<code>SBC A, A</code> turns carry into 0 or 255)</td><td>9</td></tr>
+<tr><td><code>DAA</code></td><td>Decimal adjust accumulator</td><td>Fix up A after adding or subtracting decimal digits stored two to a byte (BCD)</td><td>9</td></tr>
+<tr><td><code>RLD, RRD</code></td><td>Rotate left decimal, rotate right decimal</td><td>Rotate a decimal digit between A and the byte at (HL), for working with BCD</td><td>9</td></tr>
+<tr><td><code>INC, DEC</code></td><td>Increment, decrement</td><td>Add or subtract 1 (16-bit forms do not change flags)</td><td>3, 9</td></tr>
+<tr><td><code>NEG</code></td><td>Negate</td><td>A = 0 &minus; A</td><td>3</td></tr>
+<tr><td><code>AND, OR, XOR</code></td><td>And, or, exclusive or</td><td>Bitwise operations on A</td><td>4</td></tr>
+<tr><td><code>CPL</code></td><td>Complement</td><td>Flip every bit of A</td><td>4</td></tr>
+<tr><td><code>CP</code></td><td>Compare</td><td>Compare with A (subtract and set flags, discard the result)</td><td>6</td></tr>
+<tr><td><code>SLA, SRL, SRA</code></td><td>Shift left arithmetic, shift right logical, shift right arithmetic</td><td>Shift left, shift right, shift right keeping the sign</td><td>5</td></tr>
+<tr><td><code>RL, RR, RLC, RRC, RLA, RRA, RLCA, RRCA</code></td><td>Rotate left, rotate right, rotate left circular, rotate right circular; the final A in the last four means accumulator</td><td>Rotate left or right</td><td>5</td></tr>
+<tr><td><code>BIT, SET, RES</code></td><td>Bit test, set bit, reset bit</td><td>Test, set or clear a single bit</td><td>4</td></tr>
+<tr><td><code>SCF</code></td><td>Set carry flag</td><td>Set the carry flag</td><td>14</td></tr>
+<tr><td><code>CCF</code></td><td>Complement carry flag</td><td>Flip the carry flag</td><td>11</td></tr>
 </tbody>
 </table>
 <h2 id="summary-flow">Jumps, Calls and Loops</h2>
 <table>
-<thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
+<thead><tr><th>Instruction</th><th>Stands for</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>JP, JR</code></td><td>Jump (absolute, or relative with a short range)</td><td>6</td></tr>
-<tr><td><code>JP (HL)</code>, <code>JP (IX)</code>, <code>JP (IY)</code></td><td>Jump to the address held in the register (memory is not read)</td><td>6, 8</td></tr>
-<tr><td><code>JP PE, JP PO</code></td><td>Jump on the P/V flag: overflow after arithmetic, parity after logic</td><td>6, 11</td></tr>
-<tr><td><code>DJNZ</code></td><td>Decrement B and jump if it is not zero</td><td>7</td></tr>
-<tr><td><code>CALL, RET</code></td><td>Call a subroutine, return from it (both can be conditional)</td><td>Introduction, 6, 8</td></tr>
-<tr><td><code>RST</code></td><td>One-byte call to one of eight fixed addresses</td><td>1, 12</td></tr>
-<tr><td><code>CPIR, CPDR</code></td><td>Search for A in memory, stopping on a match or when BC is 0 (CPIR moves upwards, CPDR downwards)</td><td>10</td></tr>
-<tr><td><code>CPI, CPD</code></td><td>Compare A with one byte, then step the pointer</td><td>10</td></tr>
+<tr><td><code>JP, JR</code></td><td>Jump, jump relative</td><td>Jump (absolute, or relative with a short range)</td><td>6</td></tr>
+<tr><td><code>JP (HL)</code>, <code>JP (IX)</code>, <code>JP (IY)</code></td><td>Jump</td><td>Jump to the address held in the register (memory is not read)</td><td>6, 8</td></tr>
+<tr><td><code>JP PE, JP PO</code></td><td>Jump if parity even, jump if parity odd</td><td>Jump on the P/V flag: overflow after arithmetic, parity after logic</td><td>6</td></tr>
+<tr><td><code>DJNZ</code></td><td>Decrement and jump if not zero</td><td>Decrement B and jump if it is not zero</td><td>7</td></tr>
+<tr><td><code>CALL, RET</code></td><td>Call, return</td><td>Call a subroutine, return from it (both can be conditional)</td><td>Introduction, 6, 8</td></tr>
+<tr><td><code>RST</code></td><td>Restart</td><td>One-byte call to one of eight fixed addresses</td><td>1, 12</td></tr>
+<tr><td><code>CPIR, CPDR</code></td><td>Compare, increment and repeat; compare, decrement and repeat</td><td>Search for A in memory, stopping on a match or when BC is 0 (CPIR moves upwards, CPDR downwards)</td><td>10</td></tr>
+<tr><td><code>CPI, CPD</code></td><td>Compare and increment, compare and decrement</td><td>Compare A with one byte, then step the pointer</td><td>10</td></tr>
 </tbody>
 </table>
 <h2 id="summary-system">System and I/O</h2>
 <table>
-<thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
+<thead><tr><th>Instruction</th><th>Stands for</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>IN, OUT</code></td><td>Read or write a hardware port</td><td>12, 13</td></tr>
-<tr><td><code>HALT</code></td><td>Wait for the next interrupt</td><td>13</td></tr>
-<tr><td><code>EI, DI</code></td><td>Enable or disable interrupts</td><td>13</td></tr>
-<tr><td><code>IM 0 / 1 / 2</code></td><td>Choose how maskable interrupts find their handler (the Spectrum starts in mode 1)</td><td>13</td></tr>
-<tr><td><code>RETI, RETN</code></td><td>Return from a maskable or a non-maskable interrupt handler</td><td>13</td></tr>
-<tr><td><code>LD A, I</code>, <code>LD I, A</code></td><td>Read or set the interrupt vector register. <code>LD A, I</code> also copies the interrupt-enable state into P/V</td><td>13</td></tr>
-<tr><td><code>IN r, (C)</code></td><td>Read the port whose address is in BC into any register, and set the flags</td><td>12</td></tr>
+<tr><td><code>IN, OUT</code></td><td>Input, output</td><td>Read or write a hardware port</td><td>12, 13</td></tr>
+<tr><td><code>HALT</code></td><td>Halt</td><td>Wait for the next interrupt</td><td>13</td></tr>
+<tr><td><code>EI, DI</code></td><td>Enable interrupts, disable interrupts</td><td>Enable or disable interrupts</td><td>8, 13</td></tr>
+<tr><td><code>IM 0 / 1 / 2</code></td><td>Interrupt mode</td><td>Choose how maskable interrupts find their handler (the Spectrum starts in mode 1)</td><td>13</td></tr>
+<tr><td><code>RETI, RETN</code></td><td>Return from interrupt, return from non-maskable interrupt</td><td>Return from a maskable or a non-maskable interrupt handler</td><td>13</td></tr>
+<tr><td><code>LD A, I</code>, <code>LD I, A</code></td><td>Load</td><td>Read or set the interrupt vector register. <code>LD A, I</code> also copies the interrupt-enable state into P/V</td><td>13</td></tr>
+<tr><td><code>IN r, (C)</code></td><td>Input</td><td>Read the port whose address is in BC into any register, and set the flags</td><td>12</td></tr>
 </tbody>
 </table>
 <h2 id="summary-directives">Assembler Directives</h2>
 <table>
-<thead><tr><th>Directive</th><th>What it does</th><th>Chapter</th></tr></thead>
+<thead><tr><th>Directive</th><th>Stands for</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>ORG</code></td><td>Set the address the following code is assembled at</td><td>1</td></tr>
-<tr><td><code>END</code></td><td>Mark the end of the program and give Pasmo&#x27;s BASIC loader its entry point</td><td>1</td></tr>
-<tr><td><code>DB, DW</code></td><td>Place bytes or 16-bit words directly in memory</td><td>2</td></tr>
-<tr><td><code>DS</code></td><td>Reserve a block of empty bytes</td><td>9, 10</td></tr>
-<tr><td><code>EQU</code></td><td>Give a name to a number (no code or memory is produced)</td><td>7, 10</td></tr>
-<tr><td><code>INCLUDE</code></td><td>Paste another file in at this point</td><td>Debug Output Routines</td></tr>
-<tr><td><code>$</code></td><td>The current address (for example <code>$ - message</code> is a length)</td><td>7, 12</td></tr>
-<tr><td><code>DEFB, DEFW, DEFS</code></td><td>Other names for <code>DB</code>, <code>DW</code> and <code>DS</code></td><td>Appendix 3</td></tr>
-<tr><td><code>MACRO, ENDM</code></td><td>Define a block of source lines that can be pasted in by name</td><td>Appendix 3</td></tr>
-<tr><td><code>IF, ELSE, ENDIF</code></td><td>Assemble some lines only if a condition holds</td><td>Appendix 3</td></tr>
-<tr><td><code>DEFL</code></td><td>Like <code>EQU</code>, but the value can be changed later in the source</td><td>Appendix 3</td></tr>
+<tr><td><code>ORG</code></td><td>Origin</td><td>Set the address the following code is assembled at</td><td>1</td></tr>
+<tr><td><code>END</code></td><td>End</td><td>Mark the end of the program and give Pasmo&#x27;s BASIC loader its entry point</td><td>1</td></tr>
+<tr><td><code>DB, DW</code></td><td>Define byte, define word</td><td>Place bytes or 16-bit words directly in memory</td><td>2</td></tr>
+<tr><td><code>DS</code></td><td>Define space</td><td>Reserve a block of empty bytes</td><td>9, 10</td></tr>
+<tr><td><code>EQU</code></td><td>Equals</td><td>Give a name to a number (no code or memory is produced)</td><td>7, 10</td></tr>
+<tr><td><code>INCLUDE</code></td><td>Include</td><td>Paste another file in at this point</td><td>Debug Output Routines</td></tr>
+<tr><td><code>$</code></td><td>&mdash;</td><td>The current address (for example <code>$ - message</code> is a length)</td><td>7, 12</td></tr>
+<tr><td><code>DEFB, DEFW, DEFS</code></td><td>Define byte, define word, define space</td><td>Other names for <code>DB</code>, <code>DW</code> and <code>DS</code></td><td>Appendix 3</td></tr>
+<tr><td><code>MACRO, ENDM</code></td><td>Macro, end macro</td><td>Define a block of source lines that can be pasted in by name</td><td>Appendix 3</td></tr>
+<tr><td><code>IF, ELSE, ENDIF</code></td><td>If, else, end if</td><td>Assemble some lines only if a condition holds</td><td>Appendix 3</td></tr>
+<tr><td><code>DEFL</code></td><td>Define label</td><td>Like <code>EQU</code>, but the value can be changed later in the source</td><td>Appendix 3</td></tr>
 </tbody>
 </table>
 <h2 id="summary-flags">Flags at a Glance</h2>
@@ -4130,11 +4350,11 @@ text_len     EQU original_len - 1
 </table>
 <h2 id="summary-other">Not Used in This Guide</h2>
 <table>
-<thead><tr><th>Instruction</th><th>What it does</th><th>Chapter</th></tr></thead>
+<thead><tr><th>Instruction</th><th>Stands for</th><th>What it does</th><th>Chapter</th></tr></thead>
 <tbody>
-<tr><td><code>OUTI, OUTD, OTIR, OTDR</code></td><td>Block output through a port: one byte (stepping up or down), or repeated until B is 0</td><td>&mdash;</td></tr>
-<tr><td><code>INI, IND, INIR, INDR</code></td><td>Block input from a port: one byte (stepping up or down), or repeated until B is 0</td><td>&mdash;</td></tr>
-<tr><td><code>NOP</code></td><td>Do nothing for one instruction (useful as padding or a delay)</td><td>&mdash;</td></tr>
+<tr><td><code>OUTI, OUTD, OTIR, OTDR</code></td><td>Output and increment, output and decrement; output, increment and repeat; output, decrement and repeat</td><td>Block output through a port: one byte (stepping up or down), or repeated until B is 0</td><td>&mdash;</td></tr>
+<tr><td><code>INI, IND, INIR, INDR</code></td><td>Input and increment, input and decrement; input, increment and repeat; input, decrement and repeat</td><td>Block input from a port: one byte (stepping up or down), or repeated until B is 0</td><td>&mdash;</td></tr>
+<tr><td><code>NOP</code></td><td>No operation</td><td>Do nothing for one instruction (useful as padding or a delay)</td><td>&mdash;</td></tr>
 </tbody>
 </table>
 </section>
@@ -4149,14 +4369,18 @@ text_len     EQU original_len - 1
 <span class="label">table_end</span>:
 <span class="label">table_len</span>   <span class="directive">EQU</span> table_end - table    <span class="comment">; 5, and it stays right when you add values</span></code></pre>
 <p>Without this, the length is a number you must update by hand every time the table changes, and forgetting is a classic bug. The same applies to the offsets in a structure, as in Chapter 10.</p>
-<p>Names that mean the same as <code>DB</code>, <code>DW</code> and <code>DS</code> exist too: <code>DEFB</code>, <code>DEFW</code> and <code>DEFS</code>. Use whichever you prefer, but be consistent. Remember that <code>DW</code> and <code>DEFW</code> store the low byte first, so <code>DW 0x1234</code> places <code>0x34</code> at the lower address.</p>
-<p><code>DEFL</code> is like <code>EQU</code>, but you may give the same name a new value later in the source. It is handy for counters that the assembler keeps while it works:</p>
+<p>Sometimes you need only one byte of a 16-bit number, usually of an address. <code>HIGH</code> gives the high byte and <code>LOW</code> the low byte:</p>
+<pre><code>    <span class="keyword">LD</span> H, HIGH table     <span class="comment">; the same as table / 256</span>
+    <span class="keyword">LD</span> L, LOW table      <span class="comment">; the same as table AND 255</span></code></pre>
+<p>Together these two do the job of <code>LD HL, table</code>. They are useful separately when a program needs half an address in a register, or stores the two halves in different places.</p>
+<p>Names that mean the same as <code>DB</code>, <code>DW</code> and <code>DS</code> exist too: <code>DEFB</code> (<em>define byte</em>), <code>DEFW</code> (<em>define word</em>) and <code>DEFS</code> (<em>define space</em>). Use whichever you prefer, but be consistent. Remember that <code>DW</code> and <code>DEFW</code> store the low byte first, so <code>DW 0x1234</code> places <code>0x34</code> at the lower address.</p>
+<p><code>DEFL</code> (<em>define label</em>) is like <code>EQU</code>, but you may give the same name a new value later in the source. It is handy for counters that the assembler keeps while it works:</p>
 <pre><code><span class="label">count</span> DEFL 3
     <span class="keyword">LD</span> A, count          <span class="comment">; LD A, 3</span>
 <span class="label">count</span> DEFL count + 1
     <span class="keyword">LD</span> B, count          <span class="comment">; LD B, 4</span></code></pre>
 <h2 id="tips-macros">Macros</h2>
-<p>A <strong>macro</strong> is a name for a few lines of source. Wherever you use the name, the assembler pastes the lines in, filling in any parameters. It is like a function that is expanded at assembly time, with no <code>CALL</code> and no <code>RET</code>. The program below defines a macro that prints a character, and uses it three times:</p>
+<p>A <strong>macro</strong> is a name for a few lines of source. Wherever you use the name, the assembler pastes the lines in, filling in any parameters. It is like a function that is expanded at assembly time, with no <code>CALL</code> and no <code>RET</code>. The program below defines a macro that prints a character, and uses it three times: A definition starts with <code>MACRO</code> and ends with <code>ENDM</code> (<em>end macro</em>).</p>
 <pre><code>    <span class="directive">ORG</span> <span class="number">0x8000</span>
 
 <span class="label">DEBUG</span>   <span class="directive">EQU</span> 1                <span class="comment">; set to 0 to leave out the debug messages</span>
