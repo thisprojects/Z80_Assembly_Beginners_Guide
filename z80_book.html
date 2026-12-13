@@ -1364,6 +1364,10 @@ overflow</code></pre>
 <p>Functions are called &#x27;subroutines&#x27;. CALL pushes the return address onto the stack and jumps. RET pops that address and returns. Everything else—parameters, return values, local storage—is your responsibility.</p>
 <h3 id="basic-subroutine">Basic Subroutine</h3>
 <pre><code><span class="comment">; Main code</span>
+    <span class="directive">ORG</span> <span class="number">0x8000</span>
+
+    <span class="keyword">CALL</span> debug_init
+
     <span class="keyword">LD</span> A, 5              <span class="comment">; Set up parameter in A</span>
     <span class="keyword">CALL</span> double_it       <span class="comment">; Call subroutine</span>
     <span class="keyword">CALL</span> print_number    <span class="comment">; Display result - should show 10</span>
@@ -1374,7 +1378,10 @@ overflow</code></pre>
 <span class="comment">; Subroutine: doubles the value in A</span>
 <span class="label">double_it</span>:
     <span class="keyword">ADD</span> A, A             <span class="comment">; A = A * 2</span>
-    <span class="keyword">RET</span>                  <span class="comment">; Return to caller</span></code></pre>
+    <span class="keyword">RET</span>                  <span class="comment">; Return to caller</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
 <h3 id="the-stack">The Stack</h3>
 <p>The <strong>stack</strong> is an area of ordinary memory used for putting values aside and getting them back later. It works like a pile of plates: you add to the top and take from the top, so the last value you put on is the first one you get back.</p>
 <p>The CPU keeps track of the pile with <strong>SP</strong>, the <strong>stack pointer</strong>. SP is a 16-bit register that holds a memory address: the address of the value on top of the stack. When your program is run from BASIC, SP has already been set up, so you can use the stack straight away.</p>
@@ -1404,6 +1411,10 @@ overflow</code></pre>
 <p>Fixed memory: Store parameters at known addresses. Simple but not reentrant.</p>
 <pre><code><span class="comment">; Example: pass two parameters via registers</span>
 <span class="comment">; add_numbers: adds B and C, returns result in A</span>
+    <span class="directive">ORG</span> <span class="number">0x8000</span>
+
+    <span class="keyword">CALL</span> debug_init
+
     <span class="keyword">LD</span> B, 10
     <span class="keyword">LD</span> C, 20
     <span class="keyword">CALL</span> add_numbers
@@ -1415,7 +1426,10 @@ overflow</code></pre>
 <span class="label">add_numbers</span>:
     <span class="keyword">LD</span> A, B
     <span class="keyword">ADD</span> A, C
-    <span class="keyword">RET</span></code></pre>
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
 <h3 id="documenting-routines">Documenting a Routine</h3>
 <p>A routine is only reusable if you can tell what it needs and what it leaves behind without reading its code. Assembly has no function signature, so write one yourself in a comment above the label. A good header records four facts:</p>
 <ul>
@@ -3340,6 +3354,10 @@ CELL_ADDR  <span class="directive">EQU</span> 0x5800 + CELL_ROW * 32 + COLUMN
 <p>The debug output routines (see Appendix 1) are your equivalent of console.log() or print(). Use them to verify your program&#x27;s behaviour at every step:</p>
 <pre><code><span class="comment">; Debugging example: verify a loop counter</span>
 <span class="comment">; (print_number and print_char both leave B alone)</span>
+    <span class="directive">ORG</span> <span class="number">0x8000</span>
+
+    <span class="keyword">CALL</span> debug_init
+
     <span class="keyword">LD</span> B, 5
 <span class="label">debug_loop</span>:
     <span class="keyword">LD</span> A, B
@@ -3349,7 +3367,11 @@ CELL_ADDR  <span class="directive">EQU</span> 0x5800 + CELL_ROW * 32 + COLUMN
     <span class="keyword">DJNZ</span> debug_loop
     <span class="keyword">LD</span> A, 13
     <span class="keyword">RST</span> <span class="number">0x10</span>            <span class="comment">; Newline</span>
-    <span class="comment">; Should display: 5 4 3 2 1</span></code></pre>
+    <span class="comment">; Should display: 5 4 3 2 1</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">"debug_output.asm"</span>
+    <span class="directive">END</span> <span class="number">0x8000</span></code></pre>
 <p>You can also use the routines to create simple assertion checks:</p>
 <pre><code><span class="comment">; Assert: A should equal expected value</span>
 <span class="comment">; If not, print an error message and the actual value</span>

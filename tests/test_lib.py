@@ -190,7 +190,7 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'print_a_char', 'print_hello', 'print_at', 'print_block', 'wait_key', 'beep',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
-            'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit']
+            'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures']
 ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',)}
 
 
@@ -235,6 +235,22 @@ def conditionals():
 @test
 def loops():
     assert run_program('loops').text() == ['55', '1 2 4 8 16 32 64']
+
+@test
+def double_it():
+    assert run_program('double_it').text() == ['10']
+
+@test
+def add_numbers():
+    assert run_program('add_numbers').text() == ['30']
+
+@test
+def debug_loop():
+    assert run_program('debug_loop').text() == ['5 4 3 2 1']
+
+@test
+def structures():
+    assert run_program('structures').text() == ['9 100', '100']
 
 @test
 def marks():
