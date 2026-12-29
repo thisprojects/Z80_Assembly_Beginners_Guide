@@ -8,7 +8,10 @@ import test_lib as T
 LOADED = ('debug_bug', 'debug_bug_fixed', 'debug_bug_probe')   # need the BASIC loader
 for n in T.PROGRAMS:
     try:
-        out = T.loaded_output(n) if n in LOADED else T.run_program(n).text()
+        if T.machine_for(n) is T.Spectrum128:      # many of these never return: show the screen after 3 s
+            s = T.Spectrum128(); s.run_frames(150, T.pasmo_bin(n)); out = s.text()
+        else:
+            out = T.loaded_output(n) if n in LOADED else T.run_program(n).text()
     except Exception as e:
         out = [f'(waits for a key: {str(e)[:40]})']
     print(n, '|', ' / '.join(out)[:160])

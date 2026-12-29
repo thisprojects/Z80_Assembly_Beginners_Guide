@@ -1,5 +1,6 @@
 """Tests for lib/*.asm: assemble every file, then run it on an emulated Z80 with the real
-48K Spectrum ROM and check what appears on screen.  See tests/README.md."""
+Spectrum ROM and check what appears on screen.  Programs named gNN_* run on an emulated 128K, everything
+else on a 48K.  See tests/README.md."""
 import html
 import os, re, subprocess, sys, tempfile
 import z80
@@ -60,10 +61,13 @@ def routine_image(name, extra=()):
 
 
 # ---- the machine --------------------------------------------------------------
-KEYROWS = {'1': (0xF7, 0x01), 'caps': (0xFE, 0x01)}      # half-row port high byte, bit to clear
+KEYROWS = {'1': (0xF7, 0x01), 'caps': (0xFE, 0x01),       # half-row port high byte, bit to clear
+           'o': (0xDF, 0x02), 'p': (0xDF, 0x01), 'q': (0xFB, 0x01), 'a': (0xFD, 0x01), 'space': (0x7F, 0x01)}
 
 class Spectrum:
     _boot = None                                   # machine state after the ROM's power-on init (done once)
+    TSTATES = 69888                                # per 50Hz frame
+    STACK = 0xFF00                                 # where run() puts the stack
 
     def __init__(self):
         self.m = z80.Z80Machine()
@@ -85,7 +89,7 @@ class Spectrum:
 
     def frame(self):
         """Run to the end of the 50Hz frame, then raise the ULA interrupt (wakes HALT, scans the keyboard)."""
-        self.m.ticks_to_stop = 69888
+        self.m.ticks_to_stop = self.TSTATES
         ev = self.m.run()
         if ev == 4:                                # ran a whole frame of ticks; this run just closes the frame
             ev = self.m.run()
@@ -108,7 +112,7 @@ class Spectrum:
     def run(self, code, org=0x8000, max_frames=3000, key_after=None, key=None, **regs):
         m = self.m
         self.put(org, code)
-        sp = 0xFF00
+        sp = self.STACK
         self.put(sp, [RET_ADDR & 255, RET_ADDR >> 8]); m.sp = sp
         for k, val in regs.items(): setattr(m, k, val)
         m.set_breakpoint(RET_ADDR)
@@ -123,31 +127,125 @@ class Spectrum:
         assert m.sp == sp + 2, f'stack not balanced (sp={m.sp:#06x})'
         return frames
 
+    def run_frames(self, n, code=None, org=0x8000):
+        """For programs that never return: start `code` (or carry on where we are) and run n frames."""
+        if code is not None:
+            self.put(org, code)
+            self.m.sp = self.STACK; self.m.iff1 = self.m.iff2 = True; self.m.pc = org
+        for _ in range(n):
+            self.frame()
+
     def open_screen(self):
         self.run(bytes([0x3E, 2, 0xCD, 0x01, 0x16, 0xC9]))   # LD A,2 / CALL CHAN-OPEN / RET
 
-    def text(self, rows=range(22)):
+    def text(self, rows=range(22), rd=None):
+        rd = rd or self.rd
         out = []
         for r in rows:
             line = ''
             for c in range(32):
-                g = bytes(self.rd(0x4000 + ((r & 0x18) << 8) + ((r & 7) << 5) + c + (l << 8)) for l in range(8))
+                g = bytes(rd(0x4000 + ((r & 0x18) << 8) + ((r & 7) << 5) + c + (l << 8)) for l in range(8))
                 line += FONT.get(g, '?' if any(g) else ' ')
             out.append(line.rstrip())
         while out and not out[-1]: out.pop()
         return out
 
 
-def load_program(name, frames=600):
+class Spectrum128(Spectrum):
+    """A 128K Spectrum as a tape program started with USR sees it: the 48K BASIC ROM (ROM 1) and RAM bank 0
+    paged in, screen 0 (bank 5) showing.  Adds paging on port $7FFD, the second screen (bank 7), the AY
+    sound chip and a Kempston joystick.
+
+    The z80 package has flat memory, so paging copies 16K in and out of $C000.  Banks 5 and 2 are also
+    visible at $4000 and $8000 and a copy cannot keep two views in step, so paging them in at $C000 is
+    reported as a fault."""
+    TSTATES = 70908
+    STACK = 0x7FF0                                 # below $8000, as the tape loader's CLEAR 32767 leaves it
+    BANKM = 0x5B5C
+
+    def __init__(self):
+        roms = [f'{os.path.dirname(ROM_PATH)}/128-{n}.rom' for n in (0, 1)]
+        roms = [os.environ.get(f'Z80_ROM128_{n}', p) for n, p in enumerate(roms)]
+        missing = [p for p in roms if not os.path.exists(p)]
+        if missing:
+            raise RuntimeError(f'128K ROM not found: {missing[0]} (set Z80_ROM128_0 and Z80_ROM128_1)')
+        self.roms = [open(p, 'rb').read() for p in roms]
+        self.port_7ffd = None                      # set after the 48K boot, which must not page anything
+        super().__init__()
+        self.banks = [bytearray(0x4000) for _ in range(8)]   # only current for banks not mapped in
+        self.port_7ffd = 0x10
+        self.ay, self.ay_selected, self.ay_log = [0] * 16, 0, []   # log entries: (frame, register, value)
+        self.kempston = 0                          # bits 0-4: right left down up fire, 1 = pressed
+        self.frames = 0
+        self.fault = None
+        self.m.set_memory_block(0, self.roms[1])
+        self.put(self.BANKM, [0x10])
+
+    paged = property(lambda self: self.port_7ffd & 7)
+    screen_bank = property(lambda self: 7 if self.port_7ffd & 8 else 5)
+
+    def bank(self, n):
+        """The 16K contents of RAM bank n, wherever it currently lives."""
+        base = 0x4000 if n == 5 else 0x8000 if n == 2 else 0xC000 if n == self.paged else None
+        return bytes(self.banks[n]) if base is None else bytes(self.v[44 + base:44 + base + 0x4000])
+
+    def text(self, rows=range(22), screen=None):
+        """Text on the screen being displayed, or on `screen` (bank 5 or 7)."""
+        data = self.bank(screen or self.screen_bank)
+        return super().text(rows, rd=lambda a: data[a - 0x4000])
+
+    def _page(self, val):
+        if self.port_7ffd & 0x20:
+            self.fault = 'wrote to port $7FFD after paging was locked (bit 5)'
+            return
+        old, new = self.paged, val & 7
+        if new in (5, 2):
+            self.fault = f'paged bank {new} in at $C000, which this emulator cannot do'
+            return
+        if new != old:
+            self.banks[old][:] = self.v[44 + 0xC000:44 + 0x10000]
+            self.put(0xC000, self.banks[new])
+        if (val ^ self.port_7ffd) & 0x10:
+            self.put(0, self.roms[val >> 4 & 1])
+        self.port_7ffd = val
+
+    def _in(self, port):
+        if port & 0xC002 == 0xC000: return self.ay[self.ay_selected]
+        if port & 0xFF == 0x1F: return self.kempston
+        return super()._in(port)
+
+    def _out(self, port, val):
+        super()._out(port, val)
+        if self.port_7ffd is None: return
+        if port & 0x8002 == 0:
+            self._page(val)
+        elif port & 0xC002 == 0xC000:
+            self.ay_selected = val & 15
+        elif port & 0xC002 == 0x8000:
+            self.ay[self.ay_selected] = val
+            self.ay_log.append((self.frames, self.ay_selected, val))
+
+    def frame(self):
+        super().frame()
+        if self.port_7ffd is not None:
+            self.frames += 1
+            assert not self.fault, self.fault
+
+
+def machine_for(name):
+    return Spectrum128 if re.match(r'g\d\d_', name) else Spectrum
+
+
+def load_program(name, frames=600, folder=LIB):
     """Build the .tap as the book says (pasmo --tapbas), type LOAD "" at the BASIC prompt and let the loader
     run it. The ROM's tape-reading routine is replaced by copying each block straight into memory."""
     tap = f'{TMP}/{name}.tap'
-    subprocess.run(['pasmo', '--tapbas', f'{LIB}/{name}.asm', tap], check=True, capture_output=True, cwd=LIB)
+    subprocess.run(['pasmo', '--tapbas', f'{folder}/{name}.asm', tap], check=True, capture_output=True, cwd=LIB)
     data, blocks, i = open(tap, 'rb').read(), [], 0
     while i < len(data):
         n = data[i] | data[i + 1] << 8
         blocks.append(data[i + 2:i + 2 + n]); i += 2 + n
-    s = Spectrum(); m = s.m
+    s = machine_for(name)(); m = s.m
     keys = [0xEF, 34, 34, 13]                          # LOAD "" ENTER
     LD_BYTES, LAST_K, FLAGS = 0x0556, 0x5C08, 0x5C3B
     m.set_breakpoint(LD_BYTES)
@@ -155,7 +253,7 @@ def load_program(name, frames=600):
     while done < frames:
         if done > 5 and keys and not s.rd(FLAGS) & 0x20:
             s.put(LAST_K, [keys.pop(0)]); s.put(FLAGS, [s.rd(FLAGS) | 0x20])
-        m.ticks_to_stop = 69888
+        m.ticks_to_stop = s.TSTATES
         ev = m.run()
         if ev == 4: ev = m.run()
         if ev & 8:
@@ -175,7 +273,7 @@ def loaded_output(name):
     return lines[1:-1]
 
 def run_program(name, **kw):
-    s = Spectrum(); s.run(pasmo_bin(name), **kw); return s
+    s = machine_for(name)(); s.run(pasmo_bin(name), **kw); return s
 
 
 RESULTS = []
@@ -203,7 +301,8 @@ def every_file_assembles_with_pasmo_and_sjasmplus():
         a = pasmo_bin(name)
         b, _ = sjasm(name)
         assert a == b, f'{name}: pasmo and sjasmplus produce different machine code'
-        assert 0 < len(a) < 0x7000, name
+        limit = 0x4000 if machine_for(name) is Spectrum128 else 0x7000   # 128K: stay clear of the paged bank
+        assert 0 < len(a) < limit, name
     for name, extra in ROUTINES.items():
         routine_image(name, extra)
 
@@ -801,6 +900,60 @@ def book_jump_table_fragment_prints_one():
         code, _ = sjasm('jtfrag', '    ORG 0x8000\n    CALL debug_init\n' + frag + '\n    INCLUDE "debug_output.asm"\n')
         s = Spectrum(); s.run(code)
         assert s.text() == ['one'], s.text()
+
+# ---- the emulated 128K itself ---------------------------------------------------
+def run128(src):
+    _n[0] += 1
+    code, _ = sjasm(f'm128_{_n[0]}', f'    ORG 0x8000\n{src}\n    RET\n')
+    s = Spectrum128(); s.run(code); return s
+
+PAGE = "    LD BC, 0x7FFD\n    LD A, {}\n    OUT (C), A\n"
+
+@test
+def machine128_keeps_each_bank_separate():
+    src = ''.join(PAGE.format(0x10 | n) + f"    LD A, {n + 100}\n    LD (0xC000), A\n" for n in (0, 1, 3, 4, 6, 7))
+    s = run128(src + PAGE.format(0x11) + "    LD A, (0xC000)\n    LD (0x9000), A\n" + PAGE.format(0x10))
+    assert s.rd(0x9000) == 101
+    assert [s.bank(n)[0] for n in (0, 1, 3, 4, 6, 7)] == [100, 101, 103, 104, 106, 107]
+
+@test
+def machine128_shows_the_second_screen():
+    # copy the ROM font's "A" into the top left cell of bank 7
+    src = PAGE.format(0x17) + "    LD HL, 0x3D00 + 33*8\n    LD DE, 0xC000\n    LD B, 8\nl:  LD A, (HL)\n    LD (DE), A\n    INC HL\n    INC D\n    DJNZ l\n"
+    s = run128(src + PAGE.format(0x18))
+    assert s.screen_bank == 7 and s.text() == ['A'] and s.text(screen=5) == []
+
+@test
+def machine128_records_ay_writes():
+    s = run128("    LD BC, 0xFFFD\n    LD A, 8\n    OUT (C), A\n    LD B, 0xBF\n    LD A, 15\n    OUT (C), A\n"
+               "    LD B, 0xFF\n    IN A, (C)\n    LD (0x9000), A")
+    assert s.ay[8] == s.rd(0x9000) == 15
+    assert [(r, v) for _, r, v in s.ay_log] == [(8, 15)]
+
+@test
+def machine128_reads_an_idle_joystick_as_zero():
+    s = run128("    IN A, (31)\n    LD (0x9000), A")
+    assert s.rd(0x9000) == 0
+
+@test
+def machine128_rejects_locking_the_paging():
+    try:
+        run128(PAGE.format(0x30) + PAGE.format(0x11) + "    HALT")
+    except AssertionError as e:
+        assert 'locked' in str(e), e
+    else:
+        raise AssertionError('a write after locking was not noticed')
+
+PROBE_OUTPUT = ['ROM OK 1234', 'PAGE 16', 'SP OK', 'BANK OK', 'AY OK']
+
+@test
+def machine128_tape_program_uses_rom_banks_and_ay():
+    """tests/g00_probe128.asm, through the BASIC loader.  Run it in Fuse too: see CLAUDE.md."""
+    s = load_program('g00_probe128', folder=os.path.join(ROOT, 'tests'))
+    assert s.screen_bank == 7 and s.paged == 0
+    assert s.text(range(5)) == PROBE_OUTPUT, s.text()
+    assert any(s.bank(5)[((20 & 0x18) << 8) + ((20 & 7) << 5) + 30 + (l << 8)] for l in range(8)), 'plotted dot'
+    assert s.bank(7)[0x1800 + 21 * 32] == 0x10, 'red bar on the second screen'
 
 
 if __name__ == '__main__':

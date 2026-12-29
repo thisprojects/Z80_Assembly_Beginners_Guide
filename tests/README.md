@@ -8,7 +8,9 @@ BCD, interrupt, keyboard-scan and bit-banging programs from the later chapters, 
 interrupt (IM 2), and several instruction snippets quoted in the book's text.
 
 Needs `pasmo` and `sjasmplus` on the PATH, the Python `z80` package, and a 48K ROM image
-(found automatically inside Fuse.app on macOS, or set `Z80_ROM=/path/to/48.rom`):
+(found automatically inside Fuse.app on macOS, or set `Z80_ROM=/path/to/48.rom`). Programs named `gNN_*`
+run on an emulated 128K, which also needs `128-0.rom` and `128-1.rom` (same folder, or `Z80_ROM128_0`
+and `Z80_ROM128_1`):
 
     python3 -m venv .venv && .venv/bin/pip install -r tests/requirements.txt
     .venv/bin/python tests/test_lib.py              # all tests

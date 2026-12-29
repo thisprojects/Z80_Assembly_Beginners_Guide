@@ -6,7 +6,8 @@
 #
 # OUT_DIR   where taps/ and shots/ go (default: /tmp-style dir printed at the start;
 #           pass a scratch directory, not the repo)
-# programs  file names inside lib/ (default: every lib/*.asm except the routine-only files)
+# programs  file names inside lib/, or paths relative to it (default: every lib/*.asm except the
+#           routine-only files). Names starting gNN_ run on a 128K, the rest on a 48K.
 # env WAIT  seconds to let each program load and run before the screenshot (default 9)
 # env TRIES launch attempts per program (default 4); Fuse 1.5.6 sometimes crashes at start-up
 HERE=${0:A:h}
@@ -19,12 +20,13 @@ cd $ROOT/lib
 # routine-only files: no entry point of their own, nothing to run
 skip=" debug_output divide assert_a_equals fatal debug_hex "
 for f in ${@:-*.asm}; do
-  n=${f%.asm}
+  n=${f:t:r}
   [[ "$skip" == *" $n "* ]] && continue
-  pasmo --tapbas $n.asm $OUT/taps/$n.tap 2>$OUT/taps/$n.err || { echo "$n: PASMO FAIL"; continue; }
+  pasmo --tapbas ${f%.asm}.asm $OUT/taps/$n.tap 2>$OUT/taps/$n.err || { echo "$n: PASMO FAIL"; continue; }
   ok=0
+  machine=48; [[ $n == g[0-9][0-9]_* ]] && machine=128
   for try in $(seq 1 ${TRIES:-4}); do
-    $FUSE --machine 48 --no-sound --tape $OUT/taps/$n.tap >/dev/null 2>&1 &
+    $FUSE --machine $machine --no-sound --tape $OUT/taps/$n.tap >/dev/null 2>&1 &
     pid=$!
     sleep ${WAIT:-9}
     if kill -0 $pid 2>/dev/null; then

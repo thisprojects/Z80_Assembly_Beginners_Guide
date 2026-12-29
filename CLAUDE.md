@@ -12,14 +12,17 @@ A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the 
 
 ## Conventions for code examples
 
-- Everything targets the ZX Spectrum 48K and is assembled with **pasmo** (`sjasmplus` is only a cross-check in the tests).
-- A complete program starts with `ORG 0x8000`, calls `CALL debug_init` before printing anything, ends with `INCLUDE "debug_output.asm"` and then `END 0x8000`. `END <address>` is what makes `pasmo --tapbas` build a loader that runs the code. Without it the code loads but never runs.
+- Chapters 1-16 target the ZX Spectrum 48K. The graphics and games section (`intent/graphics-and-games.md`, programs named `gNN_name.asm`) targets the **128K**. The `gNN_` prefix is what makes both test layers use a 128K, so use it for every program in that section and nowhere else.
+- Everything is assembled with **pasmo** (`sjasmplus` is only a cross-check in the tests).
+- In 128K programs: code and stack stay below `$C000` (the test limit is 16K from `0x8000`); when writing port `$7FFD`, keep `BANKM` (`$5B5C`) in step and never set bit 5; do not page bank 5 or 2 in at `$C000` (the test emulator reports it as a fault).
+- In chapters 1-16, a complete program starts with `ORG 0x8000`, calls `CALL debug_init` before printing anything, ends with `INCLUDE "debug_output.asm"` and then `END 0x8000`. `END <address>` is what makes `pasmo --tapbas` build a loader that runs the code. Without it the code loads but never runs.
+- `gNN_` programs also use `ORG 0x8000` and `END 0x8000`, but not `debug_output.asm`: they draw on the screen themselves. See the rules in `intent/graphics-and-games.md`.
 - A listing in the book that has both `ORG` and `END` must match its `lib/` file line for line (comments and whitespace aside). A program the book shows in several pieces (e.g. `string_tools`: the first piece has `ORG`, the last has `END`) is one `lib/` file made of all the pieces in order.
 - When you add a runnable example: put the complete file in `lib/`, make the book listing match it, add its name to `PROGRAMS` in `tests/test_lib.py` with a test that checks its screen output, then run both test layers below.
 
 ## Two layers of testing
 
-1. **Automated** (fast, no GUI): `.venv/bin/python tests/test_lib.py` (or `... test_lib.py name1 name2` for some). Needs `pasmo`, `sjasmplus`, the Python `z80` package in `.venv`, and a 48K ROM (found inside Fuse.app, or set `Z80_ROM=/path/to/48.rom`). Do not `pip install` anything into the venv or elsewhere to make something work; if a package is missing, say so and let the user decide. Note that most tests assemble with plain `pasmo` (a raw binary loaded straight at 0x8000), not `--tapbas`, so this layer does not exercise the BASIC loader or the `END` entry point.
+1. **Automated** (fast, no GUI): `.venv/bin/python tests/test_lib.py` (or `... test_lib.py name1 name2` for some). Needs `pasmo`, `sjasmplus`, the Python `z80` package in `.venv`, and a 48K ROM (found inside Fuse.app, or set `Z80_ROM=/path/to/48.rom`). `g*` programs also need the two 128K ROMs, looked for beside the 48K one (or set `Z80_ROM128_0` and `Z80_ROM128_1`). Do not `pip install` anything into the venv or elsewhere to make something work; if a package is missing, say so and let the user decide. Note that most tests assemble with plain `pasmo` (a raw binary loaded straight at 0x8000), not `--tapbas`, so this layer does not exercise the BASIC loader or the `END` entry point.
 2. **Fuse** (slow, real emulator, covers the `--tapbas` path): described next. Run it after adding or changing any `lib/` program, and before saying all the programs work.
 
 ## Testing in Fuse
@@ -39,7 +42,7 @@ Run the full set in the background (it takes longer than a foreground command ma
 For each program the script does this, in order:
 
 1. `pasmo --tapbas lib/<name>.asm <out>/taps/<name>.tap`, run from inside `lib/` so `INCLUDE "debug_output.asm"` is found. Assembly errors are printed as `PASMO FAIL` and written to `<out>/taps/<name>.err`.
-2. Starts Fuse: `Fuse --machine 48 --no-sound --tape <name>.tap`. Fuse auto-loads a tape given with `--tape` (the loader types `LOAD ""` and runs it) so nothing else is needed. **Do not add `--auto-load`: this build rejects it** (`unrecognized option`). `--help` prints nothing on this build, so do not use it to look up options.
+2. Starts Fuse: `Fuse --machine 48` (`128` for `g*` programs) `--no-sound --tape <name>.tap`. Fuse auto-loads a tape given with `--tape` (the loader types `LOAD ""` and runs it) so nothing else is needed. **Do not add `--auto-load`: this build rejects it** (`unrecognized option`). `--help` prints nothing on this build, so do not use it to look up options.
 3. Waits `WAIT` seconds (default 9) for the tape to load and the program to run.
 4. Finds Fuse's window with `tests/fuse/winid.swift` (compiled to `<out>/winid` on first use with `swiftc`; it needs no packages). It takes the process id and prints the window number.
 5. `screencapture -x -o -l <window id> <out>/shots/<name>.png` captures just Fuse's window, even if other windows cover it. (A full-screen `screencapture` is cluttered and useless.) The window title bar is included, with a `Fuse - NNN%` title whose percentage varies; ignore it.
@@ -47,6 +50,18 @@ For each program the script does this, in order:
 7. If Fuse died or no window appeared, repeats from step 2, up to `TRIES` (default 4) times. The output line says which try worked, e.g. `ascii_digit: shot (try 2)`, or `FAILED after 4 tries`.
 
 Programs skipped by the script, because they have no entry point of their own: `debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`.
+
+### 128K programs
+
+`tests/g00_probe128.asm` checks the 128K tooling itself: ROM calls, `BANKM`, the stack position, paging, the AY chip and the second screen. Run it after changing the 128K emulator or the runner:
+
+```sh
+tests/fuse/run_fuse.sh /path/to/scratch_dir ../tests/g00_probe128.asm
+```
+
+It should show `ROM OK 1234`, `PAGE 16`, `SP OK`, `BANK OK`, `AY OK`, a dot near the bottom right, a red bar across row 21, and a green border. It waits for a key, so there is no `0 OK` line.
+
+In the emulator, `Spectrum128` in `test_lib.py` keeps a log of AY writes (`ay_log`), reads either screen (`text(screen=7)`, `bank(n)`), has a `kempston` byte, and has `run_frames(n)` for programs that never return. It starts in the state a tape program sees, with the 48K BASIC ROM paged in; it does not run the 128K menu or editor. One difference seen: in Fuse, a program that returned to BASIC while showing the second screen was back on the first screen afterwards. The emulator does not do that, so check anything that returns with the second screen showing in Fuse.
 
 ### Why it retries: Fuse crashes at start-up
 
