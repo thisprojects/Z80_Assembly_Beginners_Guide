@@ -292,8 +292,8 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
-            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01']
-ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': ()}
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank']
+ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': ()}
 
 
 # ---- assembly ---------------------------------------------------------------
@@ -1011,7 +1011,8 @@ def g_listings_in_the_book_match_lib():
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
-    assert code(open(f'{LIB}/input.asm').read()) in listings, 'input.asm is not shown in the book'
+    for name in ('input', 'screen', 'masked'):
+        assert code(open(f'{LIB}/{name}.asm').read()) in listings, f'{name}.asm is not shown in the book'
 
 
 # ---- the book and lib/, chapters 1-16 ------------------------------------------
@@ -1056,7 +1057,7 @@ def fragment_programs_leave_out_only_the_recorded_lines():
     shown = {l for x in listings for l in x}
     wrong = {}
     for name in (*PROGRAMS, *ROUTINES):
-        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input'): continue   # tested with the game chapters
+        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'masked', 'ship_sprite', 'fighter_sprite'): continue   # tested with the game chapters
         lines = lib_lines(name)
         missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
         if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
@@ -1430,6 +1431,374 @@ def _():
     s = start('comet_01', ('SHIP_DELAY EQU 3', 'SHIP_DELAY EQU 1'), frames=8); s.key = 'o'
     s.run_frames(10)
     assert 15 - only_ship(s)[1] >= 9
+
+# ---- chapters 23 to 26: drawing it ourselves ----------------------------------
+def lit(s, below=176):
+    """Every set pixel of the screen, as (x, y). Rows from `below` down hold BASIC's report."""
+    found = set()
+    for y in range(below):
+        address = 0x4000 + ((y & 0xC0) << 5) + ((y & 7) << 8) + ((y & 0x38) << 2)
+        for column in range(32):
+            byte = s.rd(address + column)
+            if byte: found |= {(column * 8 + i, y) for i in range(8) if byte & (0x80 >> i)}
+    return found
+
+def picture(rows, width, x=0, y=0):
+    return {(x + i, y + j) for j, row in enumerate(rows) for i in range(width) if row >> (width - 1 - i) & 1}
+
+def byte_at(x, y, value): return picture([value], 8, x, y)
+
+SHIP8_ROWS = list(SHIP)
+SHIP16 = [(ART[i] << 8 | ART[8 + i]) for i in range(8)] + [(ART[16 + i] << 8 | ART[24 + i]) for i in range(8)]
+FLAME_B = SHIP16[:14] + [0x0A50, 0x0420]
+
+def narrowed(rows):
+    """The banking frame: the left half of the ship drawn five eighths as wide."""
+    out = []
+    for row in rows:
+        new = row & 0x00FF
+        for x in range(8):
+            if row >> (15 - x) & 1: new |= 1 << (15 - (8 - ((8 - x) * 5 + 4) // 8))
+        out.append(new)
+    return out
+
+LEFT = narrowed(SHIP16)
+RIGHT = [int(f'{row:016b}'[::-1], 2) for row in LEFT]
+FRAMES = [SHIP16, FLAME_B, LEFT, RIGHT]
+
+def checker(below=192): return {(x, y) for y in range(below) for x in range(256) if (x + y) % 2 == 0}
+
+def outline(rows, width, x=0, y=0):
+    """The pixels a mask cuts out: the picture and one pixel round it, inside its own box."""
+    set_ = picture(rows, width)
+    return {(x + i, y + j) for j in range(len(rows)) for i in range(width)
+            if any((i + a, j + b) in set_ for a in (-1, 0, 1) for b in (-1, 0, 1))}
+
+def masked(background, frame, x, y):
+    return (background - outline(FRAMES[frame], 16, x, y)) | picture(FRAMES[frame], 16, x, y)
+
+def position_of(found, rows=SHIP16, ys=None, xs=None):
+    """Where the only thing on the screen is, if it is this picture."""
+    assert found, 'nothing on the screen'
+    offsets = picture(rows, 16)
+    x = min(p[0] for p in found) - min(p[0] for p in offsets)
+    y = min(p[1] for p in found) - min(p[1] for p in offsets)
+    assert found == picture(rows, 16, x, y), f'something else is drawn near {x}, {y}'
+    return x, y
+
+def watch(s, frames, look):
+    seen = []
+    for _ in range(frames):
+        s.run_frames(1); seen.append(look(s))
+    return seen
+
+@test
+def g23_the_screen():
+    assert lit(run_program('g23_byte')) == {(0, 0), (2, 0), (4, 0), (6, 0)}
+    assert lit(run_program('g23_char_down')) == picture(SHIP8_ROWS, 8)
+    assert lit(start('g23_next_line', frames=5), 192) == {(x, y) for x in (123, 124) for y in range(192)}
+    assert lit(run_program('g23_scr_addr')) == picture(SHIP8_ROWS, 8, 120, 100)
+
+@test
+def g23_fill_shows_the_screen_order():
+    s = start('g23_fill_slow', frames=100)
+    rows = sorted({y for _, y in lit(s, 192)})
+    assert rows[:3] == [0, 8, 16], rows
+    s.run_frames(6100)
+    assert len(lit(s, 192)) == 256 * 192
+
+@test
+def g23_scr_addr_is_right_everywhere():
+    code, sym = sjasm('g23_scr_addr')
+    s = Spectrum128(); m = s.m
+    s.put(0x8000, code)
+    for y in range(192):
+        for x in (0, 7, 8, 100, 255):
+            s.put(s.STACK, [RET_ADDR & 255, RET_ADDR >> 8]); m.sp = s.STACK; m.pc = sym['scr_addr']
+            m.bc = y << 8 | x
+            m.set_breakpoint(RET_ADDR); m.ticks_to_stop = 10_000
+            while m.pc != RET_ADDR and m.ticks_to_stop: m.run()
+            want = 0x4000 + ((y & 0xC0) << 5) + ((y & 7) << 8) + ((y & 0x38) << 2) + x // 8
+            assert m.hl == want, (x, y, hex(m.hl), hex(want))
+
+@test
+def g24_our_sprites():
+    assert lit(run_program('g24_sprite8')) == picture(SHIP8_ROWS, 8, 120, 100)
+    assert lit(run_program('g24_sprite16')) == picture(SHIP16, 16, 120, 100)
+    s = start('g24_compare')
+    assert lit(s) == picture(SHIP8_ROWS, 8, 124, 83) | picture(SHIP8_ROWS, 8, 160, 84)
+
+def time_between(name, first, last, *changes):
+    """T-states from reaching label `first` to reaching label `last`."""
+    src = open(f'{LIB}/{name}.asm').read()
+    for old, new in changes:
+        assert old in src, (name, old); src = src.replace(old, new, 1)
+    _n[0] += 1
+    code, sym = sjasm(f'time{_n[0]}', src)
+    s = Spectrum128(); m = s.m
+    s.run_frames(3, code)
+    total = 0
+    m.set_breakpoint(sym[first])
+    for _ in range(20):
+        m.ticks_to_stop = 200_000; m.run()
+        if m.pc == sym[first]: break
+    assert m.pc == sym[first], first
+    m.clear_breakpoint(sym[first]); m.set_breakpoint(sym[last])
+    while m.pc != sym[last]:
+        m.ticks_to_stop = 200_000; m.run(); total += 200_000 - m.ticks_to_stop
+        assert total < 400_000, last
+    return total
+
+@test
+def g24_compare_shows_how_much_faster_we_are():
+    rom = time_between('g24_compare', 'plot_sprite', 'draw_sprite')
+    ours = time_between('g24_compare', 'draw_sprite', 'again')
+    assert rom > 20_000 and ours < 1_500, (rom, ours)
+
+def heights(s, frames, extra=frozenset()):
+    return watch(s, frames, lambda s: position_of(lit(s, 192) ^ set(extra))[1])
+
+@test
+def g24_moving():
+    for name, stripe in (('g24_erase', set()), ('g24_xor', {(x, 64) for x in range(256)})):
+        s = start(name)
+        ys = heights(s, 400, stripe)
+        assert min(ys) == 0 and max(ys) == 176, (name, min(ys), max(ys))
+        assert all(abs(b - a) == 1 for a, b in zip(ys, ys[1:])), name
+    # long enough between erasing and drawing for the television to pass the top of the picture
+    assert time_between('g24_erase', 'erase_sprite', 'draw_sprite') > 20_000
+
+@test
+def g24_colour_clash():
+    s = run_program('g24_colour')
+    stripe = {(x, 96) for x in range(256) if not 120 <= x < 136}
+    assert lit(s) == stripe | picture(SHIP16, 16, 120, 96)
+    assert attrs(s, 12, 15, 2) == attrs(s, 13, 15, 2) == [0x45, 0x45]
+    assert attrs(s, 12, 14, 1) == attrs(s, 12, 17, 1) == [0x46]
+
+@test
+def g25_shifting():
+    square = lambda x, y: picture([0xFF] * 8, 8, x, y)
+    assert lit(run_program('g25_shift_one')) == square(120, 64) | square(123, 72)
+    assert lit(run_program('g25_shift_sprite')) == set().union(*[picture(SHIP8_ROWS, 8, 20 + 25 * k, 96) for k in range(8)])
+    assert lit(run_program('g25_shift16')) == set().union(*[picture(SHIP16, 16, 10 + 27 * k, 88) for k in range(8)])
+    assert lit(run_program('g25_preshift_make')) == set().union(*[picture(SHIP16, 16, 120 + k, 8 + 20 * k) for k in range(8)])
+
+def places(s, frames): return watch(s, frames, lambda s: position_of(lit(s)))
+
+@test
+def g25_flies_a_pixel_at_a_time():
+    for name in ('g25_preshift_draw', 'g25_zxe_sprite'):
+        seen = places(start(name), 500)
+        xs = [x for x, _ in seen]
+        assert {y for _, y in seen} == {96} and min(xs) == 0 and max(xs) == 232, name
+        assert all(abs(b - a) == 1 for a, b in zip(xs, xs[1:])), name
+
+def over_background(changes=()):
+    s = variant('g26_overwrite_problem', *changes)
+    return lit(s)
+
+@test
+def g26_drawing_over_a_background():
+    ship = picture(SHIP16, 16, 123, 88)
+    box = {(x, y) for x in range(120, 144) for y in range(88, 104)}
+    assert over_background() == (checker(176) - box) | ship
+    assert lit(run_program('g26_or_problem')) == checker(176) | ship
+    assert lit(run_program('g26_mask_sprite')) == masked(checker(176), 0, 123, 88)
+    hole = outline(SHIP8_ROWS, 8, 120, 96)
+    assert lit(run_program('g26_mask_one')) == (checker(176) - hole) | picture(SHIP8_ROWS, 8, 120, 96)
+
+def which_frame(s, x, y):
+    found = lit(s)
+    for n in range(4):
+        if found == picture(FRAMES[n], 16, x, y): return n
+    raise AssertionError(f'no frame at {x}, {y}')
+
+def run_lengths(values):
+    out = [1]
+    for a, b in zip(values, values[1:]):
+        if a == b: out[-1] += 1
+        else: out.append(1)
+    return out
+
+@test
+def g26_animation():
+    seen = watch(start('g26_anim_two'), 20, lambda s: which_frame(s, 123, 120))
+    assert set(seen) == {0, 1} and set(run_lengths(seen)) == {1}, seen
+    s = start('g26_anim_delay', frames=8)
+    def look(s):
+        found = lit(s)
+        for n in (0, 1):
+            x = min(p[0] for p in found)
+            x0 = x - min(p[0] for p in picture(FRAMES[n], 16))
+            if found == picture(FRAMES[n], 16, x0, 120): return n, x0
+        raise AssertionError('no ship')
+    seen = watch(s, 40, look)
+    assert set(run_lengths([n for n, _ in seen])[1:-1]) == {6}
+    assert all(b[1] - a[1] == 1 for a, b in zip(seen, seen[1:])), 'moves every frame'
+
+def bank_frame(s):
+    found = lit(s)
+    for n in range(4):
+        for x in range(0, 233, 2):
+            if found == picture(FRAMES[n], 16, x, 150): return n, x
+    raise AssertionError('no ship')
+
+@test
+def g26_banks_as_it_turns():
+    for left, right in ((('o', 0), ('p', 0)), ((None, 2), (None, 1))):    # keys, then the joystick
+        s = start('g26_anim_bank', frames=5)
+        assert bank_frame(s)[0] in (0, 1) and bank_frame(s)[1] == 116
+        for (key, stick_value), frame, direction in ((left, 2, -1), (right, 3, 1)):
+            x = bank_frame(s)[1]
+            s.key, s.kempston = key, stick_value
+            s.run_frames(10)
+            n, x2 = bank_frame(s)
+            assert n == frame and (x2 - x) * direction >= 16, (frame, n, x, x2)
+            s.key, s.kempston = None, 0
+            s.run_frames(2)
+            assert bank_frame(s)[0] in (0, 1), 'level again'
+    for key, x in (('o', 0), ('p', 232)):
+        s = start('g26_anim_bank', frames=5); s.key = key; s.run_frames(130)
+        assert bank_frame(s)[1] == x
+
+@test
+def exported_sprite_files_hold_the_art():
+    """The two editor files, read back independently of the programs."""
+    for name, frames, has_mask in (('ship', [SHIP16], False), ('fighter', FRAMES, True)):
+        text = open(f'{LIB}/{name}_sprite.asm').read()
+        for n, rows in enumerate(frames):
+            for shift in range(8):
+                block = text.split(f'{name}_frame{n}_shift{shift}:\n')[1].split('\n\n')[0]
+                values = [[int(v, 16) for v in re.findall(r'\$([0-9a-f]{2})', line)] for line in block.splitlines()]
+                if has_mask:
+                    data = [v[1::2] for v in values]
+                    mask = [[255 ^ b for b in v[0::2]] for v in values]
+                    cut = set().union(*[byte_at(c * 8, y, b) for y, row in enumerate(mask) for c, b in enumerate(row)])
+                    assert cut == outline(rows, 16, shift, 0), (name, n, shift)
+                else:
+                    data = values
+                got = set().union(*[byte_at(c * 8, y, b) for y, row in enumerate(data) for c, b in enumerate(row)])
+                assert got == picture(rows, 16, shift, 0), (name, n, shift)
+
+@tries('g23_byte')
+def _():
+    assert lit(variant('g23_byte', ('LD (0x4000), A', 'LD (0x4001), A'))) == {(8, 0), (10, 0), (12, 0), (14, 0)}
+
+@tries('g23_fill_slow')
+def _():
+    s = start('g23_fill_slow', ('    HALT                 ; one byte a frame, so we can watch\n',
+                                '    LD A, L\n    AND 31\n    JR NZ, no_wait\n    HALT\nno_wait:\n'), frames=200)
+    assert len(lit(s, 192)) == 256 * 192, 'a whole line each frame: done in under four seconds'
+
+@tries('g23_char_down')
+def _():
+    assert lit(variant('g23_char_down', ('LD HL, 0x4000', 'LD HL, 0x400F'))) == picture(SHIP8_ROWS, 8, 120, 0)
+
+@tries('g23_next_line')
+def _():
+    s = start('g23_next_line', ('LD (HL), 0x18', 'LD (HL), 0xFF'))
+    assert lit(s, 192) == {(x, y) for x in range(120, 128) for y in range(192)}
+
+@tries('g23_scr_addr')
+def _():
+    s = variant('g23_scr_addr', ('LD B, 100', 'LD B, 10'), ('LD C, 120', 'LD C, 200'))
+    assert lit(s) == picture(SHIP8_ROWS, 8, 200, 10)
+
+@tries('g24_sprite8')
+def _():
+    assert lit(variant('g24_sprite8', ('LD B, 100', 'LD B, 101'))) == picture(SHIP8_ROWS, 8, 120, 101)
+
+@tries('g24_sprite16')
+def _():
+    assert lit(variant('g24_sprite16', ('LD C, 120', 'LD C, 123'))) == picture(SHIP16, 16, 120, 100)
+
+@tries('g24_compare')
+def _():
+    s = start('g24_compare', ('    CALL plot_sprite\n', ''))
+    assert lit(s) == picture(SHIP8_ROWS, 8, 160, 84)
+
+@tries('g24_erase')
+def _():
+    assert time_between('g24_erase', 'erase_sprite', 'draw_sprite', ('LD BC, 1000', 'LD BC, 1')) < 4_000
+
+@tries('g24_xor')
+def _():
+    s = start('g24_xor', ('LD B, 32', 'LD B, 16'))
+    heights(s, 200, {(x, 64) for x in range(128)})
+
+@tries('g24_colour')
+def _():
+    s = variant('g24_colour', ('SHIP_Y EQU 96', 'SHIP_Y EQU 100'))
+    assert picture(SHIP16, 16, 120, 100) <= lit(s)
+    assert attrs(s, 13, 15, 2) == [0x45, 0x45] and attrs(s, 14, 15, 2) == [0x47, 0x47], 'the third row is missed'
+
+@tries('g25_shift_one')
+def _():
+    s = variant('g25_shift_one', ('LD B, 3', 'LD B, 5'))
+    assert picture([0xFF] * 8, 8, 125, 72) <= lit(s)
+
+@tries('g25_shift_sprite')
+def _():
+    s = variant('g25_shift_sprite', ('LD B, 96', 'LD B, 40'))
+    assert lit(s) == set().union(*[picture(SHIP8_ROWS, 8, 20 + 25 * k, 40) for k in range(8)])
+
+@tries('g25_shift16')
+def _():
+    s = variant('g25_shift16', ('ADD A, 27', 'ADD A, 24'))
+    assert lit(s) == set().union(*[picture(SHIP16, 16, 10 + 24 * k, 88) for k in range(8)])
+
+@tries('g25_preshift_make')
+def _():
+    s = variant('g25_preshift_make', ('LD C, 120', 'LD C, 40'))
+    assert lit(s) == set().union(*[picture(SHIP16, 16, 40 + k, 8 + 20 * k) for k in range(8)])
+
+@tries('g25_preshift_draw')
+def _():
+    xs = [x for x, _ in places(start('g25_preshift_draw', ('dx:     DEFB 1', 'dx:     DEFB 2')), 300)]
+    assert min(xs) == 0 and max(xs) == 232 and {abs(b - a) for a, b in zip(xs, xs[1:])} == {2}
+
+@tries('g25_zxe_sprite')
+def _():
+    assert {y for _, y in places(start('g25_zxe_sprite', ('LD B, 96', 'LD B, 160')), 100)} == {160}
+
+@tries('g26_overwrite_problem')
+def _():
+    box = {(x, y) for x in range(120, 144) for y in range(20, 36)}
+    assert over_background([('LD B, 88', 'LD B, 20')]) == (checker(176) - box) | picture(SHIP16, 16, 123, 20)
+
+@tries('g26_or_problem')
+def _():
+    s = variant('g26_or_problem', ('LD A, 0xAA', 'LD A, 0'), ('LD A, 0x55', 'LD A, 0'))
+    assert lit(s) == picture(SHIP16, 16, 123, 88)
+
+@tries('g26_mask_one')
+def _():
+    s = variant('g26_mask_one', ('    AND C                ; cut a hole\n', ''))
+    assert lit(s) == checker(176) | picture(SHIP8_ROWS, 8, 120, 96)
+
+@tries('g26_mask_sprite')
+def _():
+    assert lit(variant('g26_mask_sprite', ('XOR A ', 'LD A, 2 '))) == masked(checker(176), 2, 123, 88)
+
+@tries('g26_anim_two')
+def _():
+    s = start('g26_anim_two', ('    HALT\n', '    HALT\n    HALT\n'))
+    seen = watch(s, 20, lambda s: which_frame(s, 123, 120))
+    assert set(run_lengths(seen)[1:-1]) == {2}, seen
+
+@tries('g26_anim_delay')
+def _():
+    s = start('g26_anim_delay', ('LD (HL), 6 ', 'LD (HL), 25'), frames=30)
+    def flame(s): return frozenset((x - min(p[0] for p in lit(s)), y) for x, y in lit(s))
+    assert set(run_lengths(watch(s, 100, flame))[1:-1]) == {25}
+
+@tries('g26_anim_bank')
+def _():
+    s = start('g26_anim_bank', ('SUB 2', 'SUB 4'), ('ADD A, 2', 'ADD A, 4'), frames=5)
+    s.key = 'o'; s.run_frames(10)
+    assert 116 - bank_frame(s)[1] >= 36
+    s.run_frames(40); assert bank_frame(s)[1] == 0
 
 @test
 def every_try_exercise_has_a_test():

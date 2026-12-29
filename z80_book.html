@@ -347,6 +347,42 @@ tr.highlight-row {
 <li><a href="#g22-kempston">A Joystick Too</a></li>
 <li><a href="#comet-01">Milestone: Comet Run, Part One</a></li>
 </ul></li>
+<li><a href="#23-screen-memory">23. Screen Memory</a>
+<ul>
+<li><a href="#g23-byte">Eight Pixels in One Load</a></li>
+<li><a href="#g23-fill-slow">Watch the Screen Fill</a></li>
+<li><a href="#g23-char-down">Down One Square</a></li>
+<li><a href="#g23-next-line">Down Anywhere</a></li>
+<li><a href="#g23-scr-addr">From x, y to an Address</a></li>
+</ul></li>
+<li><a href="#24-our-own-sprites">24. Our Own Sprite Routine</a>
+<ul>
+<li><a href="#g24-sprite8">An 8x8 Sprite</a></li>
+<li><a href="#g24-sprite16">Two Bytes Wide</a></li>
+<li><a href="#g24-compare">Against the ROM</a></li>
+<li><a href="#g24-erase">Erase, Move, Draw</a></li>
+<li><a href="#g24-xor">Draw Twice to Erase</a></li>
+<li><a href="#g24-colour">Colour, and Colour Clash</a></li>
+</ul></li>
+<li><a href="#25-smooth-movement">25. Smooth Movement, Any x</a>
+<ul>
+<li><a href="#g25-shift-one">One Byte Across Two</a></li>
+<li><a href="#g25-shift-sprite">An 8x8 Sprite at Any x</a></li>
+<li><a href="#g25-shift16">16 Pixels Wide</a></li>
+<li><a href="#g25-preshift-make">Shift Once, in Advance</a></li>
+<li><a href="#g25-preshift-draw">Pick the Copy from x</a></li>
+<li><a href="#g25-zxe-sprite">Let the Editor Shift It</a></li>
+</ul></li>
+<li><a href="#26-masks-and-animation">26. Masks and Animation</a>
+<ul>
+<li><a href="#g26-overwrite-problem">The Black Box</a></li>
+<li><a href="#g26-or-problem">Merging with OR</a></li>
+<li><a href="#g26-mask-one">Cut a Hole, Then Fill It</a></li>
+<li><a href="#g26-mask-sprite">A Masked Sprite from the Editor</a></li>
+<li><a href="#g26-anim-two">Two Frames</a></li>
+<li><a href="#g26-anim-delay">Animate Slower Than You Move</a></li>
+<li><a href="#g26-anim-bank">Lean into the Turn</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -5751,7 +5787,1739 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
     <span class="directive">INCLUDE</span> <span class="string">&quot;ship_data.asm&quot;</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>A cyan ship waits near the bottom of a black screen. It moves one square every three frames, and stays still and untouched when nothing is held. It moves in jumps of a whole square, and may flicker near the top of the screen. The next chapters fix both by drawing the ship ourselves. <strong>Try:</strong> change <code>SHIP_DELAY</code> to 1 for a much faster ship.</p>
+<p>A cyan ship waits near the bottom of a black screen. It moves one square every three frames, and stays still and untouched when nothing is held. It moves in jumps of a whole square, and may flicker near the top of the screen. The chapters that follow fix both, first by drawing the ship ourselves and then, in Chapter 27, by drawing on a hidden screen. <strong>Try:</strong> change <code>SHIP_DELAY</code> to 1 for a much faster ship.</p>
+</section>
+
+
+<section id="chapter-23">
+<h1 id="23-screen-memory">23. Screen Memory</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-23">In High-Level Languages</h2>
+<p>A screen is a grid of pixels, stored row after row. You rarely need to know even that: you give a library x and y.</p>
+<h2 id="in-z80-assembly-23">In Z80 Assembly on the ZX Spectrum</h2>
+<p>So far the ROM has done our drawing. From here we write to screen memory ourselves, which is far faster. The pixels are 6144 bytes starting at <code>0x4000</code>. Each byte is 8 pixels side by side, with bit 7 on the left, and there are 32 bytes across the screen. The order of the <em>rows</em> in memory is the surprise.</p>
+<h3 id="g23-byte">Eight Pixels in One Load</h3>
+<p>One byte in memory is eight dots on the screen.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, %10101010      <span class="comment">; one bit for each pixel</span>
+    <span class="keyword">LD</span> (0x4000), A       <span class="comment">; the top left of the screen</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Four dots appear at the top left, one for each 1 bit. <strong>Try:</strong> write to <code>0x4001</code>, the next byte along.</p>
+<h3 id="g23-fill-slow">Watch the Screen Fill</h3>
+<p>Fill the screen one byte at a time, a byte every frame, and watch where each one goes.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 0x0DAF
+    <span class="keyword">LD</span> HL, 0x4000
+    <span class="keyword">LD</span> BC, 6144          <span class="comment">; every byte of pixels</span>
+<span class="label">fill:</span>
+    <span class="keyword">LD</span> (HL), 0xFF
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DEC</span> BC
+    <span class="keyword">HALT</span>                 <span class="comment">; one byte a frame, so we can watch</span>
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">OR</span> C
+    <span class="keyword">JR</span> NZ, fill
+<span class="label">forever:</span>
+    <span class="keyword">JR</span> forever
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The top line of each character row in the top third fills first, then the second line of each, and so on; then the same for the middle and bottom thirds. It takes about two minutes. <strong>Try:</strong> wait only once every 32 bytes, by putting <code>LD A, L</code>, <code>AND 31</code> and <code>JR NZ, no_wait</code> before the <code>HALT</code> and the label <code>no_wait:</code> after it. A whole line now appears each frame.</p>
+<h3 id="g23-char-down">Down One Square</h3>
+<p>That order has one convenient result. The 8 lines of a character square are exactly 256 bytes apart, so adding 1 to H moves down a line.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 0x0DAF
+    <span class="keyword">LD</span> HL, 0x4000
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 8              <span class="comment">; 8 lines</span>
+<span class="label">line:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> H                <span class="comment">; one pixel line down</span>
+    <span class="keyword">DJNZ</span> line
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>
+    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A small ship appears at the top left, drawn by us. <strong>Try:</strong> start at <code>0x400F</code> to draw it in the middle of the top row.</p>
+<h3 id="g23-next-line">Down Anywhere</h3>
+<p>Past the bottom of a square, <code>INC H</code> is not enough. An address is built like this, where T is the third, S the line within the square, R the character row within the third and C the column:</p>
+<pre><code>  H = 0 1 0 T T S S S      L = R R R C C C C C</code></pre>
+<p>While S has room, add 1 to H. When it wraps to 0, add 32 to L for the next character row. That <code>INC H</code> also carried into T; if we are still in the same third, take 8 off H again.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 0x0DAF
+    <span class="keyword">LD</span> HL, 0x400F        <span class="comment">; top line, column 15</span>
+    <span class="keyword">LD</span> B, 192            <span class="comment">; every line of the screen</span>
+<span class="label">down:</span>
+    <span class="keyword">LD</span> (HL), 0x18
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> down
+<span class="label">forever:</span>
+    <span class="keyword">JR</span> forever
+
+<span class="comment">; move HL down one pixel line    changes A</span>
+<span class="label">next_line:</span>
+    <span class="keyword">INC</span> H
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">AND</span> 7
+    <span class="keyword">RET</span> NZ               <span class="comment">; still in the same character square</span>
+    <span class="keyword">LD</span> A, L
+    <span class="keyword">ADD</span> A, 32            <span class="comment">; the next character row</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">RET</span> C                <span class="comment">; we are now in the next third</span>
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">SUB</span> 8                <span class="comment">; same third: undo the carry into H</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A thin line runs the whole height of the screen. <strong>Try:</strong> write <code>0xFF</code> instead of <code>0x18</code> for a thick one.</p>
+<h3 id="g23-scr-addr">From x, y to an Address</h3>
+<p>Put x and y in that pattern and we can draw anywhere. Take y apart into its three fields and move each into place; the column is x divided by 8. These are the rotate and mask instructions from Chapters 4 and 5. A rotate brings the carry flag in at one end, and the <code>AND</code> after it throws that bit away.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 0x0DAF
+    <span class="keyword">LD</span> B, 100            <span class="comment">; y</span>
+    <span class="keyword">LD</span> C, 120            <span class="comment">; x</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 8
+<span class="label">draw:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> draw
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y (0-191), C = x (0-255)    out: HL = screen address    changes A</span>
+<span class="label">scr_addr:</span>
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">AND</span> 7                <span class="comment">; which line of the square: bits 0-2 of y</span>
+    <span class="keyword">OR</span> 0x40              <span class="comment">; the screen starts at 0x4000</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 0x18             <span class="comment">; which third: bits 6-7 of y</span>
+    <span class="keyword">OR</span> H
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RLA</span>
+    <span class="keyword">RLA</span>
+    <span class="keyword">AND</span> 0xE0             <span class="comment">; which character row in the third: bits 3-5 of y</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 0x1F             <span class="comment">; which column: x / 8</span>
+    <span class="keyword">OR</span> L
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">RET</span>
+
+<span class="comment">; move HL down one pixel line    changes A</span>
+<span class="label">next_line:</span>
+    <span class="keyword">INC</span> H
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">AND</span> 7
+    <span class="keyword">RET</span> NZ               <span class="comment">; still in the same character square</span>
+    <span class="keyword">LD</span> A, L
+    <span class="keyword">ADD</span> A, 32            <span class="comment">; the next character row</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">RET</span> C                <span class="comment">; we are now in the next third</span>
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">SUB</span> 8                <span class="comment">; same third: undo the carry into H</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>
+    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship appears at x 120, y 100. The last three bits of x are thrown away, so for now it can only start at a multiple of 8. <strong>Try:</strong> <code>B</code> = 10 and <code>C</code> = 200.</p>
+</section>
+
+
+<section id="chapter-24">
+<h1 id="24-our-own-sprites">24. Our Own Sprite Routine</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-24">In High-Level Languages</h2>
+<p>You call <code>draw(sprite, x, y)</code>. Something underneath copies the pixels, and you never see it.</p>
+<h2 id="in-z80-assembly-24">In Z80 Assembly on the ZX Spectrum</h2>
+<p>Now we write that something. <code>next_line</code> and <code>scr_addr</code> are finished, so they move into a file of their own, <code>screen.asm</code>, which each program includes:</p>
+<pre><code><span class="comment">; Screen addresses, from Chapter 23</span>
+
+<span class="comment">; move HL down one pixel line    changes A</span>
+<span class="label">next_line:</span>
+    <span class="keyword">INC</span> H
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">AND</span> 7
+    <span class="keyword">RET</span> NZ               <span class="comment">; still in the same character square</span>
+    <span class="keyword">LD</span> A, L
+    <span class="keyword">ADD</span> A, 32            <span class="comment">; the next character row</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">RET</span> C                <span class="comment">; we are now in the next third</span>
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">SUB</span> 8                <span class="comment">; same third: undo the carry into H</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y (0-191), C = x (0-255)    out: HL = screen address    changes A</span>
+<span class="label">scr_addr:</span>
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">AND</span> 7                <span class="comment">; which line of the square: bits 0-2 of y</span>
+    <span class="keyword">OR</span> 0x40              <span class="comment">; the screen starts at 0x4000</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 0x18             <span class="comment">; which third: bits 6-7 of y</span>
+    <span class="keyword">OR</span> H
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RLA</span>
+    <span class="keyword">RLA</span>
+    <span class="keyword">AND</span> 0xE0             <span class="comment">; which character row in the third: bits 3-5 of y</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 0x1F             <span class="comment">; which column: x / 8</span>
+    <span class="keyword">OR</span> L
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">RET</span></code></pre>
+<p>The programs from here also set bright white ink on a black screen before clearing it, and use the ROM's border routine from Chapter 17.</p>
+<h3 id="g24-sprite8">An 8x8 Sprite</h3>
+<p>Find the address, then copy 8 bytes, moving down a line after each.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+    <span class="keyword">LD</span> B, 100
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x (a multiple of 8)    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 8
+<span class="label">draw:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> draw
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>
+    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A white ship appears. There is no need for UDGs or printing. <strong>Try:</strong> <code>B</code> = 101. It can sit on any line, not only at the top of a square.</p>
+<h3 id="g24-sprite16">Two Bytes Wide</h3>
+<p>A 16x16 sprite is 16 rows of 2 bytes. Write one, step right with <code>INC L</code>, write the other, and step back.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+    <span class="keyword">LD</span> B, 100
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x (a multiple of 8)    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 16
+<span class="label">draw16:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L                <span class="comment">; the right half</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> draw16
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>            <span class="comment">; 16 rows of 2 bytes</span>
+    <span class="directive">DEFB</span> 0x01, 0x80, 0x01, 0x80, 0x03, 0xC0, 0x02, 0x40
+    <span class="directive">DEFB</span> 0x06, 0x60, 0x07, 0xE0, 0x0F, 0xF0, 0x1B, 0xD8
+    <span class="directive">DEFB</span> 0x3B, 0xDC, 0x7B, 0xDE, 0xFF, 0xFF, 0xFD, 0xBF
+    <span class="directive">DEFB</span> 0xCF, 0xF3, 0x86, 0x61, 0x04, 0x20, 0x0A, 0x50
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The bigger ship from <code>comet_01</code> appears. <strong>Try:</strong> <code>C</code> = 123. It still appears at 120, because <code>scr_addr</code> drops the last three bits.</p>
+<h3 id="g24-compare">Against the ROM</h3>
+<p>The border trick from Chapter 20 shows the difference: red while the ROM plots the ship, green while our routine copies it.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 0x0DAF
+<span class="label">again:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">OUT</span> (0xFE), A        <span class="comment">; red: the ROM&#x27;s PLOT</span>
+    <span class="keyword">CALL</span> plot_sprite
+    <span class="keyword">LD</span> A, 4
+    <span class="keyword">OUT</span> (0xFE), A        <span class="comment">; green: our routine</span>
+    <span class="keyword">LD</span> B, 84
+    <span class="keyword">LD</span> C, 160
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">XOR</span> A
+    <span class="keyword">OUT</span> (0xFE), A        <span class="comment">; black: finished</span>
+    <span class="keyword">JR</span> again
+
+<span class="comment">; draw the 8x8 ship with its top left corner at x, y</span>
+<span class="label">plot_sprite:</span>
+    <span class="keyword">LD</span> A, 92             <span class="comment">; top line</span>
+    <span class="keyword">LD</span> (y), A
+    <span class="keyword">LD</span> HL, ship
+    <span class="keyword">LD</span> B, 8              <span class="comment">; 8 lines</span>
+<span class="label">lines:</span>
+    <span class="keyword">LD</span> A, 124            <span class="comment">; back to the left edge</span>
+    <span class="keyword">LD</span> (x), A
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">CALL</span> plot_row
+    <span class="keyword">LD</span> A, (y)
+    <span class="keyword">DEC</span> A                <span class="comment">; y counts upwards, so this moves down</span>
+    <span class="keyword">LD</span> (y), A
+    <span class="keyword">DJNZ</span> lines
+    <span class="keyword">RET</span>
+
+<span class="comment">; plot the 8 bits of A, starting at x, y. Keeps BC and HL.</span>
+<span class="label">plot_row:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">LD</span> B, 8
+<span class="label">bit_loop:</span>
+    <span class="keyword">RLCA</span>
+    <span class="keyword">PUSH</span> AF
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> C, plot_here
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> HL, x
+    <span class="keyword">INC</span> (HL)
+    <span class="keyword">POP</span> AF
+    <span class="keyword">DJNZ</span> bit_loop
+    <span class="keyword">POP</span> HL
+    <span class="keyword">POP</span> BC
+    <span class="keyword">RET</span>
+
+<span class="label">plot_here:</span>
+    <span class="keyword">LD</span> BC, (x)           <span class="comment">; C = x, B = y</span>
+    <span class="keyword">CALL</span> 0x22E5
+    <span class="keyword">RET</span>
+
+<span class="label">x:</span>  <span class="directive">DEFB</span> 0
+<span class="label">y:</span>  <span class="directive">DEFB</span> 0
+
+<span class="comment">; in: B = y, C = x (a multiple of 8)    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 8
+<span class="label">draw:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> draw
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>
+    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A deep red band and a very thin green one. The ROM takes about 25,800 T-states; ours takes about 830, thirty times faster. <strong>Try:</strong> remove <code>CALL plot_sprite</code> and the red band goes, along with the left ship.</p>
+<h3 id="g24-erase">Erase, Move, Draw</h3>
+<p>To move a sprite, rub it out, change y and draw it again. A real game has other work to do in between, so <code>think</code> stands in for it.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> erase_sprite    <span class="comment">; rub it out</span>
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> think           <span class="comment">; the rest of a game would happen here</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> draw_sprite     <span class="comment">; draw it again</span>
+    <span class="keyword">JR</span> loop
+
+<span class="label">think:</span>                   <span class="comment">; wastes about a third of a frame</span>
+    <span class="keyword">LD</span> BC, 1000
+<span class="label">waste:</span>
+    <span class="keyword">DEC</span> BC
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">OR</span> C
+    <span class="keyword">JR</span> NZ, waste
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x (a multiple of 8)    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 16
+<span class="label">draw16:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L                <span class="comment">; the right half</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> draw16
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x (a multiple of 8)    changes A, B, HL</span>
+<span class="label">erase_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">erase16:</span>
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> erase16
+    <span class="keyword">RET</span>
+
+<span class="comment">; bounce ship_y between 0 and 176</span>
+<span class="label">move_ship:</span>
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">LD</span> HL, dy
+    <span class="keyword">ADD</span> A, (HL)
+    <span class="keyword">LD</span> (ship_y), A
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, turn
+    <span class="keyword">CP</span> 176
+    <span class="keyword">RET</span> NZ
+<span class="label">turn:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">NEG</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; out: B = y, C = x    changes A</span>
+<span class="label">position:</span>
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">RET</span>
+
+<span class="label">ship_y:</span> <span class="directive">DEFB</span> 88
+<span class="label">dy:</span>     <span class="directive">DEFB</span> 1
+
+<span class="label">ship:</span>            <span class="comment">; 16 rows of 2 bytes</span>
+    <span class="directive">DEFB</span> 0x01, 0x80, 0x01, 0x80, 0x03, 0xC0, 0x02, 0x40
+    <span class="directive">DEFB</span> 0x06, 0x60, 0x07, 0xE0, 0x0F, 0xF0, 0x1B, 0xD8
+    <span class="directive">DEFB</span> 0x3B, 0xDC, 0x7B, 0xDE, 0xFF, 0xFF, 0xFD, 0xBF
+    <span class="directive">DEFB</span> 0xCF, 0xF3, 0x86, 0x61, 0x04, 0x20, 0x0A, 0x50
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship moves up and down, but vanishes near the top of the screen. The television was drawing that part while the ship was rubbed out. This is <strong>flicker</strong>. <strong>Try:</strong> <code>LD BC, 1</code>, and the ship stays in view. Drawing straight after erasing helps, until there are too many sprites to fit. Chapter 27 cures it properly.</p>
+<h3 id="g24-xor">Draw Twice to Erase</h3>
+<p><code>XOR</code> the sprite onto the screen and it appears. <code>XOR</code> it again in the same place and the screen is exactly as it was before, background and all.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+    <span class="keyword">LD</span> HL, 0x4800        <span class="comment">; a stripe across the screen to fly over</span>
+    <span class="keyword">LD</span> B, 32
+<span class="label">stripe:</span>
+    <span class="keyword">LD</span> (HL), 0xFF
+    <span class="keyword">INC</span> L
+    <span class="keyword">DJNZ</span> stripe
+
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> xor_sprite      <span class="comment">; put it on the screen</span>
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> xor_sprite      <span class="comment">; the same again takes it off</span>
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> xor_sprite
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; in: B = y, C = x (a multiple of 8)    changes A, B, DE, HL</span>
+<span class="label">xor_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 16
+<span class="label">draw16:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">XOR</span> (HL)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L                <span class="comment">; the right half</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">XOR</span> (HL)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> draw16
+    <span class="keyword">RET</span>
+
+<span class="comment">; bounce ship_y between 0 and 176</span>
+<span class="label">move_ship:</span>
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">LD</span> HL, dy
+    <span class="keyword">ADD</span> A, (HL)
+    <span class="keyword">LD</span> (ship_y), A
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, turn
+    <span class="keyword">CP</span> 176
+    <span class="keyword">RET</span> NZ
+<span class="label">turn:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">NEG</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; out: B = y, C = x    changes A</span>
+<span class="label">position:</span>
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">RET</span>
+
+<span class="label">ship_y:</span> <span class="directive">DEFB</span> 88
+<span class="label">dy:</span>     <span class="directive">DEFB</span> 1
+
+<span class="label">ship:</span>            <span class="comment">; 16 rows of 2 bytes</span>
+    <span class="directive">DEFB</span> 0x01, 0x80, 0x01, 0x80, 0x03, 0xC0, 0x02, 0x40
+    <span class="directive">DEFB</span> 0x06, 0x60, 0x07, 0xE0, 0x0F, 0xF0, 0x1B, 0xD8
+    <span class="directive">DEFB</span> 0x3B, 0xDC, 0x7B, 0xDE, 0xFF, 0xFF, 0xFD, 0xBF
+    <span class="directive">DEFB</span> 0xCF, 0xF3, 0x86, 0x61, 0x04, 0x20, 0x0A, 0x50
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship flies over a stripe and leaves it intact. While they overlap, the colours of the pixels are reversed. <strong>Try:</strong> a count of 16 for a half stripe.</p>
+<h3 id="g24-colour">Colour, and Colour Clash</h3>
+<p>Pixels have no colour of their own; the square they are in does. So a sprite is coloured by colouring the squares under it.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+SHIP_Y <span class="directive">EQU</span> 96
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+    <span class="keyword">LD</span> HL, 0x4880        <span class="comment">; a stripe half way down the middle third</span>
+    <span class="keyword">LD</span> B, 32
+<span class="label">stripe:</span>
+    <span class="keyword">LD</span> (HL), 0xFF
+    <span class="keyword">INC</span> L
+    <span class="keyword">DJNZ</span> stripe
+    <span class="keyword">LD</span> HL, 0x5980        <span class="comment">; colour its row of squares yellow</span>
+    <span class="keyword">LD</span> B, 32
+<span class="label">yellow:</span>
+    <span class="keyword">LD</span> (HL), 0x46
+    <span class="keyword">INC</span> L
+    <span class="keyword">DJNZ</span> yellow
+
+    <span class="keyword">LD</span> B, SHIP_Y
+    <span class="keyword">LD</span> C, 120            <span class="comment">; x</span>
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">LD</span> B, SHIP_Y         <span class="comment">; draw_sprite counted B down to 0</span>
+    <span class="keyword">CALL</span> colour_sprite
+    <span class="keyword">RET</span>
+
+<span class="comment">; colour the 2 x 2 squares under the sprite    changes A, DE, HL</span>
+<span class="label">colour_sprite:</span>
+    <span class="keyword">CALL</span> attr_addr
+    <span class="keyword">LD</span> (HL), 0x45        <span class="comment">; bright cyan</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), 0x45
+    <span class="keyword">LD</span> DE, 31
+    <span class="keyword">ADD</span> HL, DE           <span class="comment">; the row below</span>
+    <span class="keyword">LD</span> (HL), 0x45
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), 0x45
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x    out: HL = colour address of that square    changes A, DE</span>
+<span class="label">attr_addr:</span>
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 0x1F             <span class="comment">; row = y / 8</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">LD</span> H, 0
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL           <span class="comment">; row * 32</span>
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 0x1F             <span class="comment">; column = x / 8</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0x58
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x (a multiple of 8)    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 16
+<span class="label">draw16:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L                <span class="comment">; the right half</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> draw16
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>            <span class="comment">; 16 rows of 2 bytes</span>
+    <span class="directive">DEFB</span> 0x01, 0x80, 0x01, 0x80, 0x03, 0xC0, 0x02, 0x40
+    <span class="directive">DEFB</span> 0x06, 0x60, 0x07, 0xE0, 0x0F, 0xF0, 0x1B, 0xD8
+    <span class="directive">DEFB</span> 0x3B, 0xDC, 0x7B, 0xDE, 0xFF, 0xFF, 0xFD, 0xBF
+    <span class="directive">DEFB</span> 0xCF, 0xF3, 0x86, 0x61, 0x04, 0x20, 0x0A, 0x50
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship is cyan, and so is the piece of the yellow stripe that shares its squares. This is <strong>colour clash</strong>. The game keeps its play area to one colour to avoid it. <strong>Try:</strong> <code>SHIP_Y EQU 100</code>. The ship now touches a third row of squares, which is not coloured.</p>
+</section>
+
+
+<section id="chapter-25">
+<h1 id="25-smooth-movement">25. Smooth Movement, Any x</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-25">In High-Level Languages</h2>
+<p>x is just a number. Draw at x = 101 and the sprite is one pixel further right than at x = 100.</p>
+<h2 id="in-z80-assembly-25">In Z80 Assembly on the ZX Spectrum</h2>
+<p>Our routines can only start at a byte boundary, every 8 pixels. To start anywhere else we must <strong>shift</strong> the picture inside the bytes, and whatever falls off the right of one byte must go into the next.</p>
+<h3 id="g25-shift-one">One Byte Across Two</h3>
+<p><code>SRL</code> moves the bits right and drops bit 0 into the carry flag. <code>RR</code> then brings the carry in at the top of the next byte.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+    <span class="keyword">LD</span> D, 0xFF           <span class="comment">; the picture</span>
+    <span class="keyword">LD</span> E, 0              <span class="comment">; the spill, empty to begin with</span>
+    <span class="keyword">LD</span> B, 3              <span class="comment">; shift 3 pixels</span>
+<span class="label">shift:</span>
+    <span class="keyword">SRL</span> D                <span class="comment">; bit 0 of D falls into carry</span>
+    <span class="keyword">RR</span> E                 <span class="comment">; and carry goes into the top of E</span>
+    <span class="keyword">DJNZ</span> shift
+
+    <span class="keyword">LD</span> HL, 0x480F        <span class="comment">; middle of the screen: before</span>
+    <span class="keyword">LD</span> B, 8
+<span class="label">before:</span>
+    <span class="keyword">LD</span> (HL), 0xFF
+    <span class="keyword">INC</span> H
+    <span class="keyword">DJNZ</span> before
+    <span class="keyword">LD</span> HL, 0x482F        <span class="comment">; one row lower: after</span>
+    <span class="keyword">LD</span> B, 8
+<span class="label">after:</span>
+    <span class="keyword">LD</span> (HL), D
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), E
+    <span class="keyword">DEC</span> L
+    <span class="keyword">INC</span> H
+    <span class="keyword">DJNZ</span> after
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Two squares appear, the lower one 3 pixels to the right of the upper. It now lives in two bytes. <strong>Try:</strong> shift by 5.</p>
+<h3 id="g25-shift-sprite">An 8x8 Sprite at Any x</h3>
+<p>The amount to shift is <code>x AND 7</code>. Each row of the sprite is shifted as it is drawn, so it is now two bytes on the screen.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+    <span class="keyword">LD</span> C, 20             <span class="comment">; x of the first ship</span>
+    <span class="keyword">LD</span> B, 8              <span class="comment">; 8 ships</span>
+<span class="label">ships:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> B, 96
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">ADD</span> A, 25            <span class="comment">; 3 bytes and 1 pixel further on</span>
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">DJNZ</span> ships
+    <span class="keyword">RET</span>
+
+<span class="comment">; an 8x8 sprite at any x.   in: B = y, C = x (0-248)    changes A, BC, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7                <span class="comment">; how far into the byte?</span>
+    <span class="keyword">LD</span> (shift), A
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 8
+<span class="label">row:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> A, (shift)
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> C, 0              <span class="comment">; the spill</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">INC</span> B
+    <span class="keyword">JR</span> next_shift
+<span class="label">one_shift:</span>
+    <span class="keyword">SRL</span> A
+    <span class="keyword">RR</span> C
+<span class="label">next_shift:</span>
+    <span class="keyword">DJNZ</span> one_shift       <span class="comment">; B times, which may be none</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), C
+    <span class="keyword">DEC</span> L
+    <span class="keyword">INC</span> DE
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> row
+    <span class="keyword">RET</span>
+
+<span class="label">shift:</span> <span class="directive">DEFB</span> 0
+
+<span class="label">ship:</span>
+    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Eight ships in a row, each a different number of pixels into its byte. <strong>Try:</strong> a different y.</p>
+<h3 id="g25-shift16">16 Pixels Wide</h3>
+<p>A wide sprite spills into a third byte. The three are shifted as one long number: <code>SRL</code>, then <code>RR</code> twice.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+    <span class="keyword">LD</span> C, 10             <span class="comment">; x of the first ship</span>
+    <span class="keyword">LD</span> B, 8
+<span class="label">ships:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> B, 88
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">ADD</span> A, 27
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">DJNZ</span> ships
+    <span class="keyword">RET</span>
+
+<span class="comment">; a 16x16 sprite at any x.   in: B = y, C = x (0-240)    changes A, BC, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7
+    <span class="keyword">LD</span> (shift), A
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> (address), HL
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> A, 16
+<span class="label">rows:</span>
+    <span class="keyword">LD</span> (count), A
+    <span class="keyword">LD</span> A, (shift)
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; left half</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; right half</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> C, 0              <span class="comment">; the spill</span>
+    <span class="keyword">INC</span> B
+    <span class="keyword">JR</span> next_shift
+<span class="label">one_shift:</span>
+    <span class="keyword">SRL</span> H
+    <span class="keyword">RR</span> L
+    <span class="keyword">RR</span> C                 <span class="comment">; third byte</span>
+<span class="label">next_shift:</span>
+    <span class="keyword">DJNZ</span> one_shift
+    <span class="keyword">LD</span> A, H              <span class="comment">; the three bytes are now H, L and C</span>
+    <span class="keyword">LD</span> B, L
+    <span class="keyword">LD</span> HL, (address)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), B
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), C
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">LD</span> (address), HL
+    <span class="keyword">LD</span> A, (count)
+    <span class="keyword">DEC</span> A
+    <span class="keyword">JR</span> NZ, rows
+    <span class="keyword">RET</span>
+
+<span class="label">shift:</span>   <span class="directive">DEFB</span> 0
+<span class="label">count:</span>   <span class="directive">DEFB</span> 0
+<span class="label">address:</span> DEFW 0
+
+<span class="label">ship:</span>            <span class="comment">; 16 rows of 2 bytes</span>
+    <span class="directive">DEFB</span> 0x01, 0x80, 0x01, 0x80, 0x03, 0xC0, 0x02, 0x40
+    <span class="directive">DEFB</span> 0x06, 0x60, 0x07, 0xE0, 0x0F, 0xF0, 0x1B, 0xD8
+    <span class="directive">DEFB</span> 0x3B, 0xDC, 0x7B, 0xDE, 0xFF, 0xFF, 0xFD, 0xBF
+    <span class="directive">DEFB</span> 0xCF, 0xF3, 0x86, 0x61, 0x04, 0x20, 0x0A, 0x50
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Eight ships. It works, but shifting three bytes up to seven times on every row is slow. <strong>Try:</strong> space them 24 apart, so that they all share one shift.</p>
+<h3 id="g25-preshift-make">Shift Once, in Advance</h3>
+<p>Do the shifting before the game starts, and keep all 8 results. Each copy is 16 rows of 3 bytes.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+    <span class="keyword">CALL</span> make_copies
+    <span class="keyword">LD</span> HL, copies
+    <span class="keyword">LD</span> B, 8              <span class="comment">; y of the first copy</span>
+<span class="label">show:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">LD</span> D, H
+    <span class="keyword">LD</span> E, L
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">CALL</span> draw_copy
+    <span class="keyword">POP</span> HL
+    <span class="keyword">LD</span> DE, 48
+    <span class="keyword">ADD</span> HL, DE           <span class="comment">; the next copy</span>
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">ADD</span> A, 20
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">CP</span> 168
+    <span class="keyword">JR</span> C, show
+    <span class="keyword">RET</span>
+
+<span class="comment">; make the 8 shifted copies of the ship, 48 bytes each</span>
+<span class="label">make_copies:</span>
+    <span class="keyword">LD</span> IX, copies
+    <span class="keyword">LD</span> B, 0              <span class="comment">; shift 0 first</span>
+<span class="label">make:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> copy_shifted
+    <span class="keyword">POP</span> BC
+    <span class="keyword">INC</span> B
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">CP</span> 8
+    <span class="keyword">JR</span> NZ, make
+    <span class="keyword">RET</span>
+
+<span class="comment">; write one copy, shifted B pixels, at IX</span>
+<span class="label">copy_shifted:</span>
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> A, 16
+<span class="label">copy_row:</span>
+    <span class="keyword">PUSH</span> AF
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; left half</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; right half</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> C, 0              <span class="comment">; the spill</span>
+    <span class="keyword">INC</span> B
+    <span class="keyword">JR</span> next_shift
+<span class="label">one_shift:</span>
+    <span class="keyword">SRL</span> H
+    <span class="keyword">RR</span> L
+    <span class="keyword">RR</span> C                 <span class="comment">; third byte</span>
+<span class="label">next_shift:</span>
+    <span class="keyword">DJNZ</span> one_shift
+    <span class="keyword">LD</span> (IX+0), H
+    <span class="keyword">LD</span> (IX+1), L
+    <span class="keyword">LD</span> (IX+2), C
+    <span class="keyword">INC</span> IX
+    <span class="keyword">INC</span> IX
+    <span class="keyword">INC</span> IX
+    <span class="keyword">POP</span> BC
+    <span class="keyword">POP</span> AF
+    <span class="keyword">DEC</span> A
+    <span class="keyword">JR</span> NZ, copy_row
+    <span class="keyword">RET</span>
+
+<span class="comment">; copy 16 rows of 3 bytes to the screen.  in: DE = data, B = y, C = x    changes A, B, DE, HL</span>
+<span class="label">draw_copy:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">copy3:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> copy3
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>            <span class="comment">; 16 rows of 2 bytes</span>
+    <span class="directive">DEFB</span> 0x01, 0x80, 0x01, 0x80, 0x03, 0xC0, 0x02, 0x40
+    <span class="directive">DEFB</span> 0x06, 0x60, 0x07, 0xE0, 0x0F, 0xF0, 0x1B, 0xD8
+    <span class="directive">DEFB</span> 0x3B, 0xDC, 0x7B, 0xDE, 0xFF, 0xFF, 0xFD, 0xBF
+    <span class="directive">DEFB</span> 0xCF, 0xF3, 0x86, 0x61, 0x04, 0x20, 0x0A, 0x50
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+<span class="label">copies:</span>                  <span class="comment">; 384 bytes, filled in by make_copies</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The 8 copies, one below another, each a pixel further right. The new idea is <strong>pre-shifting</strong>: spend memory to save time. <strong>Try:</strong> show them further left.</p>
+<h3 id="g25-preshift-draw">Pick the Copy from x</h3>
+<p>To draw at x, look up copy number <code>x AND 7</code> in a table and copy its bytes. Nothing is shifted.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">CALL</span> make_copies
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> erase_sprite
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; draw the ship at any x, using the copy that is already shifted</span>
+<span class="comment">; in: B = y, C = x (0-232)    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7
+    <span class="keyword">ADD</span> A, A             <span class="comment">; a table of words</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">LD</span> HL, shift_table
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> E, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)           <span class="comment">; DE = the right copy</span>
+    <span class="keyword">JP</span> draw_copy
+
+<span class="comment">; copy 16 rows of 3 bytes to the screen.  in: DE = data, B = y, C = x    changes A, B, DE, HL</span>
+<span class="label">draw_copy:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">copy3:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> copy3
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x    changes A, B, HL</span>
+<span class="label">erase_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">erase3:</span>
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> erase3
+    <span class="keyword">RET</span>
+
+<span class="comment">; bounce ship_x between 0 and 232</span>
+<span class="label">move_ship:</span>
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">LD</span> HL, dx
+    <span class="keyword">ADD</span> A, (HL)
+    <span class="keyword">LD</span> (ship_x), A
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, turn
+    <span class="keyword">CP</span> 232
+    <span class="keyword">RET</span> NZ
+<span class="label">turn:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">NEG</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; out: B = y, C = x    changes A</span>
+<span class="label">position:</span>
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> B, 96
+    <span class="keyword">RET</span>
+
+<span class="label">ship_x:</span> <span class="directive">DEFB</span> 20
+<span class="label">dx:</span>     <span class="directive">DEFB</span> 1
+
+<span class="comment">; make the 8 shifted copies of the ship, 48 bytes each</span>
+<span class="label">make_copies:</span>
+    <span class="keyword">LD</span> IX, copies
+    <span class="keyword">LD</span> B, 0              <span class="comment">; shift 0 first</span>
+<span class="label">make:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> copy_shifted
+    <span class="keyword">POP</span> BC
+    <span class="keyword">INC</span> B
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">CP</span> 8
+    <span class="keyword">JR</span> NZ, make
+    <span class="keyword">RET</span>
+
+<span class="comment">; write one copy, shifted B pixels, at IX</span>
+<span class="label">copy_shifted:</span>
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> A, 16
+<span class="label">copy_row:</span>
+    <span class="keyword">PUSH</span> AF
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; left half</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; right half</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> C, 0              <span class="comment">; the spill</span>
+    <span class="keyword">INC</span> B
+    <span class="keyword">JR</span> next_shift
+<span class="label">one_shift:</span>
+    <span class="keyword">SRL</span> H
+    <span class="keyword">RR</span> L
+    <span class="keyword">RR</span> C                 <span class="comment">; third byte</span>
+<span class="label">next_shift:</span>
+    <span class="keyword">DJNZ</span> one_shift
+    <span class="keyword">LD</span> (IX+0), H
+    <span class="keyword">LD</span> (IX+1), L
+    <span class="keyword">LD</span> (IX+2), C
+    <span class="keyword">INC</span> IX
+    <span class="keyword">INC</span> IX
+    <span class="keyword">INC</span> IX
+    <span class="keyword">POP</span> BC
+    <span class="keyword">POP</span> AF
+    <span class="keyword">DEC</span> A
+    <span class="keyword">JR</span> NZ, copy_row
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>            <span class="comment">; 16 rows of 2 bytes</span>
+    <span class="directive">DEFB</span> 0x01, 0x80, 0x01, 0x80, 0x03, 0xC0, 0x02, 0x40
+    <span class="directive">DEFB</span> 0x06, 0x60, 0x07, 0xE0, 0x0F, 0xF0, 0x1B, 0xD8
+    <span class="directive">DEFB</span> 0x3B, 0xDC, 0x7B, 0xDE, 0xFF, 0xFF, 0xFD, 0xBF
+    <span class="directive">DEFB</span> 0xCF, 0xF3, 0x86, 0x61, 0x04, 0x20, 0x0A, 0x50
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+<span class="label">shift_table:</span>
+    DEFW copies + 0
+    DEFW copies + 48
+    DEFW copies + 96
+    DEFW copies + 144
+    DEFW copies + 192
+    DEFW copies + 240
+    DEFW copies + 288
+    DEFW copies + 336
+
+<span class="label">copies:</span>                  <span class="comment">; 384 bytes</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship glides from side to side, a pixel at a time. It costs 8 copies of 48 bytes, 384 bytes where the plain picture took 32: eight positions, and about twelve times the memory. <strong>Try:</strong> <code>dx: DEFB 2</code> for double speed.</p>
+<h3 id="g25-zxe-sprite">Let the Editor Shift It</h3>
+<p>The <strong>Player Sprite Editor</strong> in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a> does this shifting for you. Choose 16x16 and name the file <code>ship</code>. In the export options turn <strong>Pre-shifts</strong> on, <strong>Include Mask</strong> off and <strong>Lookup Table</strong> on, then use <strong>Export ASM</strong>. You get <code>ship_sprite.asm</code>, holding <code>ship_frame0_shift0</code> to <code>ship_frame0_shift7</code> and a table of them called <code>ship_frame0_shifts</code>. It is written a row at a time, 3 bytes a row, just like our copies.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> erase_sprite
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; draw the ship at any x, using the copy that is already shifted</span>
+<span class="comment">; in: B = y, C = x (0-232)    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7
+    <span class="keyword">ADD</span> A, A             <span class="comment">; a table of words</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">LD</span> HL, ship_frame0_shifts
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> E, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)           <span class="comment">; DE = the right copy</span>
+    <span class="keyword">JP</span> draw_copy
+
+<span class="comment">; copy 16 rows of 3 bytes to the screen.  in: DE = data, B = y, C = x    changes A, B, DE, HL</span>
+<span class="label">draw_copy:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">copy3:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> copy3
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x    changes A, B, HL</span>
+<span class="label">erase_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">erase3:</span>
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> erase3
+    <span class="keyword">RET</span>
+
+<span class="comment">; bounce ship_x between 0 and 232</span>
+<span class="label">move_ship:</span>
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">LD</span> HL, dx
+    <span class="keyword">ADD</span> A, (HL)
+    <span class="keyword">LD</span> (ship_x), A
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, turn
+    <span class="keyword">CP</span> 232
+    <span class="keyword">RET</span> NZ
+<span class="label">turn:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">NEG</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; out: B = y, C = x    changes A</span>
+<span class="label">position:</span>
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> B, 96
+    <span class="keyword">RET</span>
+
+<span class="label">ship_x:</span> <span class="directive">DEFB</span> 20
+<span class="label">dx:</span>     <span class="directive">DEFB</span> 1
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;ship_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The same flight, with no shifting code at all. Draw your own ship and export it over the file. <strong>Try:</strong> fly it lower, with <code>B</code> = 160 in <code>position</code>.</p>
+</section>
+
+
+<section id="chapter-26">
+<h1 id="26-masks-and-animation">26. Masks and Animation</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-26">In High-Level Languages</h2>
+<p>Images have transparent pixels, and the engine blends them over the background. Animation is a list of images and a timer.</p>
+<h2 id="in-z80-assembly-26">In Z80 Assembly on the ZX Spectrum</h2>
+<p>Our bytes have only 1s and 0s. A 0 might mean "black" or "leave what is there", and copying cannot tell which. These programs fill the screen with a chequered pattern to show the problem.</p>
+<h3 id="g26-overwrite-problem">The Black Box</h3>
+<p>Draw the shifted ship over the pattern the way we have been.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> HL, 0x4000        <span class="comment">; fill the screen with a chequered pattern</span>
+<span class="label">background:</span>
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">RRA</span>                  <span class="comment">; carry = odd line?</span>
+    <span class="keyword">LD</span> A, 0xAA
+    <span class="keyword">JR</span> NC, even
+    <span class="keyword">LD</span> A, 0x55
+<span class="label">even:</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">CP</span> 0x58
+    <span class="keyword">JR</span> NZ, background
+
+    <span class="keyword">LD</span> B, 88             <span class="comment">; y</span>
+    <span class="keyword">LD</span> C, 123            <span class="comment">; x</span>
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">RET</span>
+
+<span class="comment">; copy the shifted ship onto the screen.  in: B = y, C = x    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship_frame0_shift3    <span class="comment">; x AND 7 = 3</span>
+    <span class="keyword">LD</span> B, 16
+<span class="label">rows:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A           <span class="comment">; destroys what was there</span>
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A           <span class="comment">; destroys what was there</span>
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A           <span class="comment">; destroys what was there</span>
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> rows
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;ship_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship sits in a black rectangle: every 0 bit wiped out the background. <strong>Try:</strong> draw it higher.</p>
+<h3 id="g26-or-problem">Merging with OR</h3>
+<p><code>OR</code> the picture with what is on the screen.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> HL, 0x4000        <span class="comment">; fill the screen with a chequered pattern</span>
+<span class="label">background:</span>
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">RRA</span>                  <span class="comment">; carry = odd line?</span>
+    <span class="keyword">LD</span> A, 0xAA
+    <span class="keyword">JR</span> NC, even
+    <span class="keyword">LD</span> A, 0x55
+<span class="label">even:</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">CP</span> 0x58
+    <span class="keyword">JR</span> NZ, background
+
+    <span class="keyword">LD</span> B, 88             <span class="comment">; y</span>
+    <span class="keyword">LD</span> C, 123            <span class="comment">; x</span>
+    <span class="keyword">CALL</span> draw_sprite
+    <span class="keyword">RET</span>
+
+<span class="comment">; copy the shifted ship onto the screen.  in: B = y, C = x    changes A, B, DE, HL</span>
+<span class="label">draw_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> DE, ship_frame0_shift3    <span class="comment">; x AND 7 = 3</span>
+    <span class="keyword">LD</span> B, 16
+<span class="label">rows:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">OR</span> (HL)              <span class="comment">; keep what was there too</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">OR</span> (HL)              <span class="comment">; keep what was there too</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">OR</span> (HL)              <span class="comment">; keep what was there too</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> rows
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;ship_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>No box, but now the background shows through the ship, and its outline is lost in the pattern. <strong>Try:</strong> make both pattern bytes 0, and it looks right again.</p>
+<h3 id="g26-mask-one">Cut a Hole, Then Fill It</h3>
+<p>A <strong>mask</strong> is a second picture that says what to keep: 1 keeps the background and 0 clears it. <code>AND</code> the screen with the mask, then <code>OR</code> in the picture. Our mask also clears one pixel all round the ship, an outline that keeps it readable.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> HL, 0x4000        <span class="comment">; fill the screen with a chequered pattern</span>
+<span class="label">background:</span>
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">RRA</span>                  <span class="comment">; carry = odd line?</span>
+    <span class="keyword">LD</span> A, 0xAA
+    <span class="keyword">JR</span> NC, even
+    <span class="keyword">LD</span> A, 0x55
+<span class="label">even:</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">CP</span> 0x58
+    <span class="keyword">JR</span> NZ, background
+
+    <span class="keyword">LD</span> HL, 0x488F        <span class="comment">; middle of the screen</span>
+    <span class="keyword">LD</span> DE, ship
+    <span class="keyword">LD</span> B, 8
+<span class="label">line:</span>
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; mask</span>
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> A, (HL)           <span class="comment">; the background</span>
+    <span class="keyword">AND</span> C                <span class="comment">; cut a hole</span>
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; picture</span>
+    <span class="keyword">OR</span> C                 <span class="comment">; fill it</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> H
+    <span class="keyword">DJNZ</span> line
+    <span class="keyword">RET</span>
+
+<span class="label">ship:</span>                    <span class="comment">; 8 pairs of mask, picture</span>
+    <span class="directive">DEFB</span> 0xC3, 0x18, 0x81, 0x18, 0x00, 0x3C, 0x00, 0x7E
+    <span class="directive">DEFB</span> 0x00, 0xDB, 0x00, 0xFF, 0x00, 0x66, 0x00, 0x42
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The small ship stands out clearly. <strong>Try:</strong> remove <code>AND C</code>, and you are back to <code>OR</code>.</p>
+<h3 id="g26-mask-sprite">A Masked Sprite from the Editor</h3>
+<p>In the Player Sprite Editor, draw four 16x16 frames: the ship, the ship with a different exhaust flame, the ship leaning left and the ship leaning right. Leave a margin of a pixel where you can, so that the outline has room. Name the file <code>fighter</code>, turn on <strong>Include Mask</strong> (interleaved), <strong>Pre-shifts</strong> and <strong>Lookup Table</strong>, and export <code>fighter_sprite.asm</code>. Each byte of picture now comes after its mask byte. <code>draw_masked</code> draws any frame at any x.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> HL, 0x4000        <span class="comment">; fill the screen with a chequered pattern</span>
+<span class="label">background:</span>
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">RRA</span>                  <span class="comment">; carry = odd line?</span>
+    <span class="keyword">LD</span> A, 0xAA
+    <span class="keyword">JR</span> NC, even
+    <span class="keyword">LD</span> A, 0x55
+<span class="label">even:</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">CP</span> 0x58
+    <span class="keyword">JR</span> NZ, background
+
+    <span class="keyword">XOR</span> A                <span class="comment">; frame 0</span>
+    <span class="keyword">LD</span> B, 88
+    <span class="keyword">LD</span> C, 123
+    <span class="keyword">CALL</span> draw_masked
+    <span class="keyword">RET</span>
+
+<span class="comment">; draw a masked frame at any x.   in: A = frame, B = y, C = x (0-232)    changes A, B, DE, HL</span>
+<span class="label">draw_masked:</span>
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A             <span class="comment">; each frame has a table of 16 bytes</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, E
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">LD</span> HL, fighter_frame0_shifts
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> E, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)           <span class="comment">; DE = this frame, shifted to suit x</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">masked_row:</span>
+    <span class="keyword">CALL</span> masked_byte
+    <span class="keyword">INC</span> L
+    <span class="keyword">CALL</span> masked_byte
+    <span class="keyword">INC</span> L
+    <span class="keyword">CALL</span> masked_byte
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> masked_row
+    <span class="keyword">RET</span>
+
+<span class="comment">; the editor&#x27;s data is pairs: mask, then picture</span>
+<span class="label">masked_byte:</span>
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; mask</span>
+    <span class="keyword">AND</span> (HL)
+    <span class="keyword">INC</span> DE
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; picture</span>
+    <span class="keyword">OR</span> C
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">POP</span> BC
+    <span class="keyword">INC</span> DE
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship flies over the pattern with a clean black edge. A frame is now 768 bytes, so four take 3K. <strong>Try:</strong> load A with 2 for the leaning frame.</p>
+<h3 id="g26-anim-two">Two Frames</h3>
+<p>The routine is finished, so it moves into <code>masked.asm</code>, with an erase to match:</p>
+<pre><code><span class="comment">; Masked sprites at any x, from Chapter 26. Needs screen.asm and fighter_sprite.asm</span>
+
+<span class="comment">; draw a masked frame at any x.   in: A = frame, B = y, C = x (0-232)    changes A, B, DE, HL</span>
+<span class="label">draw_masked:</span>
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A             <span class="comment">; each frame has a table of 16 bytes</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, E
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">LD</span> HL, fighter_frame0_shifts
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> E, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)           <span class="comment">; DE = this frame, shifted to suit x</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">masked_row:</span>
+    <span class="keyword">CALL</span> masked_byte
+    <span class="keyword">INC</span> L
+    <span class="keyword">CALL</span> masked_byte
+    <span class="keyword">INC</span> L
+    <span class="keyword">CALL</span> masked_byte
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> masked_row
+    <span class="keyword">RET</span>
+
+<span class="comment">; the editor&#x27;s data is pairs: mask, then picture</span>
+<span class="label">masked_byte:</span>
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; mask</span>
+    <span class="keyword">AND</span> (HL)
+    <span class="keyword">INC</span> DE
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; picture</span>
+    <span class="keyword">OR</span> C
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">POP</span> BC
+    <span class="keyword">INC</span> DE
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x    changes A, B, HL</span>
+<span class="label">erase_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">erase3:</span>
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> erase3
+    <span class="keyword">RET</span></code></pre>
+<p>Animation is drawing a different frame. <code>XOR 1</code> flips the frame number between 0 and 1.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> erase_sprite
+    <span class="keyword">LD</span> A, (frame)
+    <span class="keyword">XOR</span> 1                <span class="comment">; 0 becomes 1, 1 becomes 0</span>
+    <span class="keyword">LD</span> (frame), A
+    <span class="keyword">CALL</span> position
+    <span class="keyword">LD</span> A, (frame)
+    <span class="keyword">CALL</span> draw_masked
+    <span class="keyword">JR</span> loop
+
+<span class="label">position:</span>                <span class="comment">; B = y, C = x</span>
+    <span class="keyword">LD</span> B, 120
+    <span class="keyword">LD</span> C, 123
+    <span class="keyword">RET</span>
+
+<span class="label">frame:</span> <span class="directive">DEFB</span> 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The exhaust flickers, changing 50 times a second. <strong>Try:</strong> add a second <code>HALT</code>.</p>
+<h3 id="g26-anim-delay">Animate Slower Than You Move</h3>
+<p>The ship should move every frame but change its flame less often. A timer counts down and only then swaps the frame.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> erase_sprite
+    <span class="keyword">CALL</span> move_ship       <span class="comment">; moves every frame</span>
+    <span class="keyword">CALL</span> animate         <span class="comment">; changes picture every sixth</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">LD</span> A, (frame)
+    <span class="keyword">CALL</span> draw_masked
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; bounce ship_x between 0 and 232</span>
+<span class="label">move_ship:</span>
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">LD</span> HL, dx
+    <span class="keyword">ADD</span> A, (HL)
+    <span class="keyword">LD</span> (ship_x), A
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, turn
+    <span class="keyword">CP</span> 232
+    <span class="keyword">RET</span> NZ
+<span class="label">turn:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">NEG</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; out: B = y, C = x    changes A</span>
+<span class="label">position:</span>
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> B, 120
+    <span class="keyword">RET</span>
+
+<span class="label">ship_x:</span> <span class="directive">DEFB</span> 20
+<span class="label">dx:</span>     <span class="directive">DEFB</span> 1
+
+<span class="comment">; count down, and swap frames when the count reaches zero</span>
+<span class="label">animate:</span>
+    <span class="keyword">LD</span> HL, anim_timer
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> (HL), 6           <span class="comment">; frames to wait</span>
+    <span class="keyword">LD</span> A, (frame)
+    <span class="keyword">XOR</span> 1
+    <span class="keyword">LD</span> (frame), A
+    <span class="keyword">RET</span>
+
+<span class="label">frame:</span>      <span class="directive">DEFB</span> 0
+<span class="label">anim_timer:</span> <span class="directive">DEFB</span> 6
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship glides, and its flame changes about 8 times a second. <strong>Try:</strong> wait 25 frames.</p>
+<h3 id="g26-anim-bank">Lean into the Turn</h3>
+<p>The direction chooses the frame. Keys or joystick come from <code>input.asm</code> in Chapter 22.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> position
+    <span class="keyword">CALL</span> erase_sprite
+    <span class="keyword">CALL</span> read_input      <span class="comment">; A = what is held</span>
+    <span class="keyword">CALL</span> steer
+    <span class="keyword">CALL</span> animate
+    <span class="keyword">CALL</span> position
+    <span class="keyword">LD</span> A, (shown)
+    <span class="keyword">CALL</span> draw_masked
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; move, and choose the frame: tilted, or level with its flame</span>
+<span class="label">steer:</span>
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">LD</span> A, (frame)        <span class="comment">; 0 or 1, the level ship</span>
+    <span class="keyword">LD</span> (shown), A
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 0, A             <span class="comment">; left</span>
+    <span class="keyword">JR</span> Z, try_right
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">RET</span> C
+    <span class="keyword">SUB</span> 2
+    <span class="keyword">LD</span> (ship_x), A
+    <span class="keyword">LD</span> A, 2              <span class="comment">; the left tilt</span>
+    <span class="keyword">LD</span> (shown), A
+    <span class="keyword">RET</span>
+<span class="label">try_right:</span>
+    <span class="keyword">BIT</span> 1, A             <span class="comment">; right</span>
+    <span class="keyword">RET</span> Z
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">CP</span> 232
+    <span class="keyword">RET</span> NC
+    <span class="keyword">ADD</span> A, 2
+    <span class="keyword">LD</span> (ship_x), A
+    <span class="keyword">LD</span> A, 3              <span class="comment">; the right tilt</span>
+    <span class="keyword">LD</span> (shown), A
+    <span class="keyword">RET</span>
+
+<span class="label">position:</span>
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> B, 150
+    <span class="keyword">RET</span>
+
+<span class="label">ship_x:</span>     <span class="directive">DEFB</span> 116
+<span class="label">held:</span>       <span class="directive">DEFB</span> 0
+<span class="label">shown:</span>      <span class="directive">DEFB</span> 0
+<span class="label">frame:</span>      <span class="directive">DEFB</span> 0
+<span class="label">anim_timer:</span> <span class="directive">DEFB</span> 6
+
+<span class="comment">; count down, and swap frames when the count reaches zero</span>
+<span class="label">animate:</span>
+    <span class="keyword">LD</span> HL, anim_timer
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> (HL), 6           <span class="comment">; frames to wait</span>
+    <span class="keyword">LD</span> A, (frame)
+    <span class="keyword">XOR</span> 1
+    <span class="keyword">LD</span> (frame), A
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Steer with O and P: the ship leans as it moves and levels out when you let go. Flying smoothly over a patterned background would also mean putting the background back behind it; the game avoids that by redrawing everything each frame, starting in the next chapters. <strong>Try:</strong> move 4 pixels a step instead of 2.</p>
 </section>
 
 

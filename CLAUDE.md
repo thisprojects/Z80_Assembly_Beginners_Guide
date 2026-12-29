@@ -4,7 +4,7 @@ A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the 
 
 - The zx-editor (the sibling `zx-editor` repo, which makes the book's graphics and music) is online at https://zx-editor.vercel.app/. Point readers there, not at a local server.
 - `z80_book.html`: the book. Code listings are `<pre><code>` blocks with syntax-highlight `<span>`s.
-- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`. `ship_data.asm` is a zx-editor UDG export ("data only"), included by `g19_zxe_udg`; do not edit it by hand. `zx-editor`'s `__tests__/asm/guide.test.ts` checks it against the exporter. `input.asm` (keys and Kempston, shown whole in chapter 22) is the same kind of file, for the game to `INCLUDE`.
+- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`. `ship_data.asm` is a zx-editor UDG export ("data only"), included by `g19_zxe_udg`; do not edit it by hand. `zx-editor`'s `__tests__/asm/guide.test.ts` checks it against the exporter. `input.asm` (keys and Kempston, chapter 22), `screen.asm` (screen addresses, chapter 24) and `masked.asm` (masked sprites, chapter 26) are the same kind of file, shown whole in the book for programs to `INCLUDE`. `ship_sprite.asm` and `fighter_sprite.asm` are zx-editor Player Sprite exports; do not edit them by hand (the same `guide.test.ts` checks them).
 - `examples/`: early example files.
 - `tests/test_lib.py`: automated tests (emulated Z80 + real Spectrum ROM). See `tests/README.md`.
 - `tests/fuse/`: the Fuse check described below.
@@ -49,11 +49,11 @@ It passes or fails by itself (exit code 0 or 1); nothing needs comparing by eye.
 
 `tests/fuse/check.py` builds each program once with `pasmo --tapbas`, runs that tape in the test emulator to get the expected screen, then runs it in Fuse and reads screenshots until two running agree with it: all 256x192 pixels, their colours and the border. Three run at once. Do not add `--auto-load` to the Fuse command (this build rejects it), and `--help` prints nothing on this build.
 
-- Fuse smooths the picture at its window size, so a pixel only has to be nearer to its own colour than to the other colour of its square; each square must also show its exact colours, brightness included, on at least one pixel.
+- Fuse smooths the picture at its window size, so a pixel only has to be nearer to its own colour than to the other colour of its square; a colour filling at least 2x2 pixels of a square must also appear exactly, brightness included (thinner strokes never reach full colour, so their brightness is not checked).
 - The `Bytes:` line and `0 OK` report are part of the comparison. The loader line depends on the tape's path, which is why the emulator loads the very tape that Fuse does.
 - Flashing squares are accepted in either phase.
-- A picture that never stops moving (`g21_move_bounce`) is listed in `MOVING_PICTURES`: every shot must be a position the emulator passed through, and two must differ.
-- Borders that keep changing have their own rules in `MOVING_BORDERS`: `g17_border_cycle` (all eight colours), `g17_border_slow` (one colour, seen to change), `g20_plot_slow` (red over black). A new program like that needs a rule there.
+- A picture that never stops changing is listed in `MOVING_PICTURES`, with the number of frames it takes to pass through every state: each shot must be a state the emulator passed through, and two must differ. `MAY_VANISH` allows the flickering one to be caught rubbed out, and `SLOW` gives a program more frames before its picture settles.
+- Borders that keep changing have their own rules in `MOVING_BORDERS`: `g17_border_cycle` (all eight colours), `g17_border_slow` (one colour, seen to change), `g20_plot_slow` (red over black), `g24_compare` (red, a thin green band, black). A new program like that needs a rule there.
 - Only the pictures at the end are checked. What `wait_key` and `key_scan` do after a key, and anything about sound, is not.
 - A failing program's last screenshot is in `OUT/shots/`, and the line says what differed.
 
@@ -79,7 +79,7 @@ Fuse 1.5.6's Mac front end intermittently crashes while creating its window. The
 
 ### Last full result
 
-On 2026-12-29 all 96 screens (95 programs in `lib/` and the 128K probe) and both key press checks passed. 19 programs needed more than one launch. That is a snapshot, not a rule; re-run after any change.
+On 2026-12-29 all 120 screens (119 programs in `lib/` and the 128K probe) and both key press checks passed. 29 programs needed more than one launch. That is a snapshot, not a rule; re-run after any change.
 
 ### What this does not cover
 

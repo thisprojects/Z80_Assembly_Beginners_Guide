@@ -98,15 +98,17 @@ class Shot:
 def screen_difference(want, got):
     """Fuse smooths the picture when its window is not a whole multiple of 320x240, so a pixel one dot wide
     does not reach its full colour.  A square holds only two colours, so each pixel has to be nearer to the
-    expected one of the two than to the other.  Then, so that a wrong shade cannot pass, every colour a
-    square should show has to appear exactly on at least one of its pixels."""
+    expected one of the two than to the other.  Then, so that a wrong shade cannot pass, a colour that
+    fills at least a 2x2 block of a square has to appear exactly on one of that square's pixels.  Thinner
+    strokes never reach their full colour, so a square holding nothing else has no brightness check."""
     def distance(raw, colour): return sum(abs(v - NOMINAL[c]) for v, c in zip(raw, colour))
     wrong, shown, needed = [], set(), {}
     for y in range(192):
         for x in range(256):
             colour, other = want[y][x]
             square = (x // 8, y // 8, colour)
-            needed.setdefault(square, (x, y))
+            if x % 8 < 7 and y % 8 < 7 and all(want[y + j][x + i][0] == colour for i, j in ((1, 0), (0, 1), (1, 1))):
+                needed.setdefault(square, (x, y))
             if level(got[y][x]) == colour: shown.add(square)
             elif colour == other or distance(got[y][x], colour) >= distance(got[y][x], other): wrong.append((x, y))
     if wrong:
@@ -123,6 +125,17 @@ def solid(colour):
         seen = set().union(*lines)
         return '' if seen == {colour} else f'border should be all {colour}, saw {sorted(seen)}'
     return check
+
+
+def red_green_black(lines):
+    """g24_compare: a deep red band while the ROM plots, a thin green one for our routine, then black."""
+    red, green = rgb(2, False), rgb(4, False)
+    first = next((i for i, c in enumerate(lines) if c != {red}), len(lines))
+    if not 50 <= first <= 110: return f'red band ends at border line {first}, expected 50 to 110'
+    greens = [i for i, c in enumerate(lines) if c == {green}]
+    if not 1 <= len(greens) <= 8: return f'expected a thin green band, saw {len(greens)} lines'
+    if any(c != {BLACK} for c in lines[max(greens) + 2:]): return 'border below the green band is not all black'
+    return ''
 
 
 def stripes(lines):
@@ -146,9 +159,15 @@ def red_over_black(lines):
     return ''
 
 
-MOVING_PICTURES = {'g21_move_bounce'}              # any position it passes through; must be seen to move
+# Pictures that never stop changing: any one the emulator passes through will do, and two different ones must be
+# seen. The number is how many frames it takes to pass through all of them.
+MOVING_PICTURES = {'g21_move_bounce': 150, 'g24_erase': 400, 'g24_xor': 400, 'g25_preshift_draw': 500,
+                   'g25_zxe_sprite': 500, 'g26_anim_two': 10, 'g26_anim_delay': 500, 'g26_anim_bank': 20}
+MAY_VANISH = {'g24_erase'}                          # it flickers: a shot may show it rubbed out
+SLOW = {'g23_fill_slow': 6400}                      # frames before the picture stops changing
 
-MOVING_BORDERS = {'g17_border_cycle': stripes, 'g17_border_slow': any_one_colour, 'g20_plot_slow': red_over_black}
+MOVING_BORDERS = {'g17_border_cycle': stripes, 'g17_border_slow': any_one_colour, 'g20_plot_slow': red_over_black,
+                  'g24_compare': red_green_black}
 
 
 class Case:
@@ -157,7 +176,8 @@ class Case:
         self.tap = f'{out}/taps/{name}.tap'
         subprocess.run(['pasmo', '--tapbas', f'{folder}/{name}.asm', self.tap], check=True, capture_output=True, cwd=T.LIB)
         self.machine = '128' if T.machine_for(name) is T.Spectrum128 else '48'
-        emulated = T.load_program(name, tap=self.tap)
+        self.frames = SLOW.get(name)
+        emulated = T.load_program(name, frames=self.frames or 600, tap=self.tap)
         self.screens = [expected_screen(emulated, False), expected_screen(emulated, True)]   # FLASH: either phase
         if not emulated.border:                     # the program left it alone: ask BASIC's BORDCR
             emulated.border = [emulated.rd(0x5C48) >> 3 & 7]
@@ -165,20 +185,30 @@ class Case:
         self.moving = name in MOVING_BORDERS or name in MOVING_PICTURES
         if name in MOVING_PICTURES:
             seen = {}
-            for _ in range(150):                    # two crossings' worth of frames
+            for _ in range(MOVING_PICTURES[name]):
                 emulated.run_frames(1)
-                screen = expected_screen(emulated, False)
-                seen[str(screen)] = screen
+                memory = bytes(emulated.bank(emulated.screen_bank)[:6912])
+                if memory not in seen: seen[memory] = expected_screen(emulated, False)
             self.screens = list(seen.values())
+            if name in MAY_VANISH:                  # nothing but black paper
+                self.screens.append([[(BLACK, rgb(7, True))] * 256 for _ in range(192)])
 
     def difference(self, shot):
         got = shot.screen()
-        screens = [screen_difference(want, got) for want in self.screens]
-        return min(screens, key=len) or self.border(shot.border())
+        screens = self.screens
+        if len(screens) > 2:                        # many candidates: compare in full only with the nearest
+            seen = [[level(raw) for raw in row] for row in got]
+            def distance(want):
+                return sum(a != b[0] for line, row in zip(seen, want) for a, b in zip(line, row))
+            screens = sorted(screens, key=distance)[:3]
+        differences = [screen_difference(want, got) for want in screens]
+        best = '' if '' in differences else differences[0]
+        return best or self.border(shot.border())
 
 
 # ---- running Fuse -------------------------------------------------------------
 def run_case(case, out, winid, timeout=45):
+    if case.frames: timeout = 90                    # g23_fill_slow runs for two minutes, at five times speed
     """Returns (reason it failed or '', launches needed)."""
     png = f'{out}/shots/{case.name}.png'
     crashes = 0
