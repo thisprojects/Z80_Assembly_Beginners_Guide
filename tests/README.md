@@ -7,6 +7,10 @@ printed text, attributes, border colours, key input, beeper edges, and the regis
 BCD, interrupt, keyboard-scan and bit-banging programs from the later chapters, the vector-table
 interrupt (IM 2), and several instruction snippets quoted in the book's text.
 
+For the game chapters (17 onwards) it checks what each `gNN_*` program draws, that the book's listings
+match `lib/`, the drawing time the book quotes, and the emulated 128K itself (paging, both screens, AY,
+joystick, keys).
+
 Needs `pasmo` and `sjasmplus` on the PATH, the Python `z80` package, and a 48K ROM image
 (found automatically inside Fuse.app on macOS, or set `Z80_ROM=/path/to/48.rom`). Programs named `gNN_*`
 run on an emulated 128K, which also needs `128-0.rom` and `128-1.rom` (same folder, or `Z80_ROM128_0`
@@ -19,4 +23,5 @@ and `Z80_ROM128_1`):
 The bug-hunt programs are loaded through the BASIC loader produced by `--tapbas`, because what they print
 depends on it. The ROM's tape-reading routine is replaced, so real tape loading is not covered.
 
-Not covered: exact timing/frequencies, tape loading.
+Not covered: frequencies, memory contention (so timings are approximate), tape loading, and the "Try"
+exercises in the book. Listings of chapters 1-16 are not compared with `lib/` here.

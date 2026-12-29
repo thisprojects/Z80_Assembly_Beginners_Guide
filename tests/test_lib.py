@@ -982,7 +982,32 @@ def g20_plotting():
 def g20_drawing_shows_as_a_red_border():
     s = forever('g20_plot_slow', 8)
     assert s.border[:4] == [2, 0, 2, 0], s.border
-    assert dots(s) >= ship_dots(124, 92) or dots(s) <= ship_dots(124, 92)
+    assert dots(s) == ship_dots(124, 92)
+
+@test
+def g20_one_ship_takes_over_a_third_of_a_frame():
+    """The figure quoted in the book: about 26,000 T-states, so three would not fit in one frame."""
+    s = Spectrum128(); m = s.m
+    s.put(0x8000, pasmo_bin('g20_plot_sprite'))
+    _, sym = sjasm('g20_plot_sprite')
+    s.put(s.STACK, [RET_ADDR & 255, RET_ADDR >> 8]); m.sp = s.STACK; m.pc = sym['plot_sprite']
+    m.set_breakpoint(RET_ADDR); m.ticks_to_stop = 1_000_000; m.run()
+    assert m.pc == RET_ADDR
+    taken = 1_000_000 - m.ticks_to_stop
+    assert 25_000 < taken < 27_000 and 3 * taken > s.TSTATES, taken
+
+
+@test
+def g_listings_in_the_book_match_lib():
+    book = open(os.path.join(ROOT, 'z80_book.html')).read()
+    pres = [html.unescape(re.sub(r'<[^>]+>', '', x)) for x in re.findall(r'<pre><code>(.*?)</code></pre>', book, re.S)]
+    def code(text): return [' '.join(l.split(';')[0].split()) for l in text.split('\n') if l.split(';')[0].strip()]
+    listings = [code(x) for x in pres]
+    wrong = [n for n in PROGRAMS if re.match(r'g\d\d_', n) and code(open(f'{LIB}/{n}.asm').read()) not in listings]
+    assert not wrong, f'no matching listing: {wrong}'
+    # chapter 19 also shows the data lines of the editor's export
+    data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
+    assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
 
 
 # ---- the emulated 128K itself ---------------------------------------------------
@@ -1018,6 +1043,15 @@ def machine128_records_ay_writes():
 def machine128_reads_an_idle_joystick_as_zero():
     s = run128("    IN A, (31)\n    LD (0x9000), A")
     assert s.rd(0x9000) == 0
+
+@test
+def machine128_game_keys_read_as_pressed():
+    for key, (row, bit) in KEYROWS.items():
+        if key in ('1', 'caps'): continue
+        code, _ = sjasm(f'key_{key}', f'    ORG 0x8000\n    LD BC, {row * 256 + 0xFE}\n    IN A, (C)\n    LD (0x9000), A\n    RET\n')
+        for held, want in ((key, 0xFF & ~bit), (None, 0xFF)):
+            s = Spectrum128(); s.key = held; s.run(code)
+            assert s.rd(0x9000) == want, (key, held)
 
 @test
 def machine128_rejects_locking_the_paging():

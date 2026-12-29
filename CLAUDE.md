@@ -89,9 +89,11 @@ Fuse 1.5.6's Mac front end intermittently crashes while creating its window. The
 - `bitbang_tx` has no text; its border turns black. `beep` has no text and no visible change; sound is off, so beep pitch and the bit-bang timing are **not** checked here. Both are only checked for loading and returning without crashing (`beep` returns to BASIC with `0 OK`).
 - `debug_bug`, `debug_table_bug` print wrong values on purpose (`1 0 34 0 34`, `28 31 31 0`); the `_fixed` versions must print the corrected values (`1 2 3 4 5`, `31 28 30 31`). `debug_bug_probe` prints addresses (`5CA2`...) that depend on the BASIC loader layout, so a change to the loader or to program size can legitimately move them; compare with `expected.py`, not with the old screenshot.
 
+`g*` programs need a different reading. `expected.py` gives only their text, but many draw colours, borders or pixels instead, so compare those with the description under each listing in the book and with the `g*` tests in `test_lib.py`. Some loop for ever and show no `0 OK` line (`g17_border_red`, `g17_border_cycle`, `g17_border_slow`, `g20_plot_slow`), and those that clear the screen have no `Bytes:` line.
+
 ### Last full result
 
-On 2026-12-13 all 60 runnable programs in `lib/` were built with `pasmo --tapbas`, run in Fuse and checked against `expected.py`; every one matched. Six needed a second or third launch because of the start-up crash (`ascii_digit`, `asm_tips`, `debug_bug`, `hex_digit_daa`, `key_scan`, `signed_overflow`). That count is a snapshot, not a rule; re-run after any change.
+On 2026-12-29 all 83 runnable programs in `lib/` (60 on the 48K, 23 `g*` on the 128K) were built with `pasmo --tapbas`, run in Fuse and checked; every one matched. Nine needed a second launch because of the start-up crash. That count is a snapshot, not a rule; re-run after any change.
 
 ### What this does not cover
 
