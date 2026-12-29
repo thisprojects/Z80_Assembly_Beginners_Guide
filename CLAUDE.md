@@ -2,13 +2,18 @@
 
 A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the code it uses.
 
+- The zx-editor (the sibling `zx-editor` repo, which makes the book's graphics and music) is online at https://zx-editor.vercel.app/. Point readers there, not at a local server.
 - `z80_book.html`: the book. Code listings are `<pre><code>` blocks with syntax-highlight `<span>`s.
-- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`.
+- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`. `ship_data.asm` is a zx-editor UDG export ("data only"), included by `g19_zxe_udg`; do not edit it by hand.
 - `examples/`: early example files.
 - `tests/test_lib.py`: automated tests (emulated Z80 + real Spectrum ROM). See `tests/README.md`.
 - `tests/fuse/`: the Fuse check described below.
 - `tools/` is gitignored (it holds the `rgbds` binaries). Do not put project scripts there.
 - Throwaway files (taps, screenshots, scratch scripts) go in the scratchpad or another scratch directory, never in the repo.
+
+## Git
+
+**Never commit or push anything.** The user makes all commits. Leave changes in the working tree, in this repo and in `zx-editor`.
 
 ## Conventions for code examples
 
@@ -49,7 +54,7 @@ For each program the script does this, in order:
 6. Kills the Fuse process it started, by pid. **Only stop Fuse processes you started yourself**; do not `pkill Fuse` unless you started every one running.
 7. If Fuse died or no window appeared, repeats from step 2, up to `TRIES` (default 4) times. The output line says which try worked, e.g. `ascii_digit: shot (try 2)`, or `FAILED after 4 tries`.
 
-Programs skipped by the script, because they have no entry point of their own: `debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`.
+Programs skipped by the script, because they have no entry point of their own: `debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`, `ship_data`.
 
 ### 128K programs
 
@@ -84,9 +89,11 @@ Fuse 1.5.6's Mac front end intermittently crashes while creating its window. The
 - `bitbang_tx` has no text; its border turns black. `beep` has no text and no visible change; sound is off, so beep pitch and the bit-bang timing are **not** checked here. Both are only checked for loading and returning without crashing (`beep` returns to BASIC with `0 OK`).
 - `debug_bug`, `debug_table_bug` print wrong values on purpose (`1 0 34 0 34`, `28 31 31 0`); the `_fixed` versions must print the corrected values (`1 2 3 4 5`, `31 28 30 31`). `debug_bug_probe` prints addresses (`5CA2`...) that depend on the BASIC loader layout, so a change to the loader or to program size can legitimately move them; compare with `expected.py`, not with the old screenshot.
 
+`g*` programs need a different reading. `expected.py` gives only their text, but many draw colours, borders or pixels instead, so compare those with the description under each listing in the book and with the `g*` tests in `test_lib.py`. Some loop for ever and show no `0 OK` line (`g17_border_red`, `g17_border_cycle`, `g17_border_slow`, `g20_plot_slow`), and those that clear the screen have no `Bytes:` line.
+
 ### Last full result
 
-On 2026-12-13 all 60 runnable programs in `lib/` were built with `pasmo --tapbas`, run in Fuse and checked against `expected.py`; every one matched. Six needed a second or third launch because of the start-up crash (`ascii_digit`, `asm_tips`, `debug_bug`, `hex_digit_daa`, `key_scan`, `signed_overflow`). That count is a snapshot, not a rule; re-run after any change.
+On 2026-12-29 all 83 runnable programs in `lib/` (60 on the 48K, 23 `g*` on the 128K) were built with `pasmo --tapbas`, run in Fuse and checked; every one matched. Nine needed a second launch because of the start-up crash. That count is a snapshot, not a rule; re-run after any change.
 
 ### What this does not cover
 

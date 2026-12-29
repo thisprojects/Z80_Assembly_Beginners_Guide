@@ -1,7 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
-Status: **draft for review**. Nothing in `z80_book.html` or `lib/` has been changed. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) are done; 0.3 (experiments) is not.
+Status: **draft for review**. Phase 0.1 (`zx-editor`) and
+0.2 (128K tooling) are done; 0.3 (experiments) is not. Part A (chapters 17-20) is written, in `lib/g17_*` to
+`lib/g20_*` and the book.
 
 ## Goal
 
@@ -53,8 +54,7 @@ not finished code.
 
 ### 0.1 Fix `zx-editor` (`zxe/utils/musicExport.ts`, `export.ts`)
 
-**Done and committed** (`zx-editor` `f060475`), apart from a later change to the library's label names, which is
-not yet committed. Planned in its own file, `zx-editor/intent/export/fixes.md`, which also covers further exporter
+**Done and committed** (`zx-editor` `f060475`, library label names in `c972498`). Planned in its own file, `zx-editor/intent/export/fixes.md`, which also covers further exporter
 problems. The table below is the part this guide depends on.
 
 The first two were confirmed by running `examples/music/music_player_demo.asm`, which has the
@@ -75,7 +75,7 @@ exports assemble together in one program.
 
 ### 0.2 Make the guide's tooling 128K-aware
 
-**Done, not yet committed.** `tests/g00_probe128.asm` is the check.
+**Done.** `tests/g00_probe128.asm` is the check.
 
 - `tests/test_lib.py` emulates a 48K machine. Add port `$7FFD` paging, the second screen and AY register logging.
 - `tests/fuse/run_fuse.sh` starts `--machine 48`. Run `g*` programs with `--machine 128`.
