@@ -18,7 +18,7 @@ mkdir -p $OUT/taps $OUT/shots
 [[ -x $OUT/winid ]] || swiftc -O $HERE/winid.swift -o $OUT/winid || exit 1
 cd $ROOT/lib
 # routine-only files: no entry point of their own, nothing to run
-skip=" debug_output divide assert_a_equals fatal debug_hex "
+skip=" debug_output divide assert_a_equals fatal debug_hex ship_data "
 for f in ${@:-*.asm}; do
   n=${f:t:r}
   [[ "$skip" == *" $n "* ]] && continue

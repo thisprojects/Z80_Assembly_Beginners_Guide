@@ -2,13 +2,18 @@
 
 A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the code it uses.
 
+- The zx-editor (the sibling `zx-editor` repo, which makes the book's graphics and music) is online at https://zx-editor.vercel.app/. Point readers there, not at a local server.
 - `z80_book.html`: the book. Code listings are `<pre><code>` blocks with syntax-highlight `<span>`s.
-- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`.
+- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`. `ship_data.asm` is a zx-editor UDG export ("data only"), included by `g19_zxe_udg`; do not edit it by hand.
 - `examples/`: early example files.
 - `tests/test_lib.py`: automated tests (emulated Z80 + real Spectrum ROM). See `tests/README.md`.
 - `tests/fuse/`: the Fuse check described below.
 - `tools/` is gitignored (it holds the `rgbds` binaries). Do not put project scripts there.
 - Throwaway files (taps, screenshots, scratch scripts) go in the scratchpad or another scratch directory, never in the repo.
+
+## Git
+
+**Never commit or push anything.** The user makes all commits. Leave changes in the working tree, in this repo and in `zx-editor`.
 
 ## Conventions for code examples
 
@@ -49,7 +54,7 @@ For each program the script does this, in order:
 6. Kills the Fuse process it started, by pid. **Only stop Fuse processes you started yourself**; do not `pkill Fuse` unless you started every one running.
 7. If Fuse died or no window appeared, repeats from step 2, up to `TRIES` (default 4) times. The output line says which try worked, e.g. `ascii_digit: shot (try 2)`, or `FAILED after 4 tries`.
 
-Programs skipped by the script, because they have no entry point of their own: `debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`.
+Programs skipped by the script, because they have no entry point of their own: `debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`, `ship_data`.
 
 ### 128K programs
 

@@ -288,8 +288,9 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'print_a_char', 'print_hello', 'print_at', 'print_block', 'wait_key', 'beep',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
-            'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures']
-ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',)}
+            'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow']
+ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': ()}
 
 
 # ---- assembly ---------------------------------------------------------------
@@ -900,6 +901,89 @@ def book_jump_table_fragment_prints_one():
         code, _ = sjasm('jtfrag', '    ORG 0x8000\n    CALL debug_init\n' + frag + '\n    INCLUDE "debug_output.asm"\n')
         s = Spectrum(); s.run(code)
         assert s.text() == ['one'], s.text()
+
+# ---- graphics and games, chapters 17-20 ------------------------------------------
+def forever(name, frames=5):
+    s = Spectrum128(); s.run_frames(frames, pasmo_bin(name)); return s
+
+def cell(s, row, col):
+    """The 8 pixel bytes of one character cell."""
+    return bytes(s.rd(0x4000 + ((row & 0x18) << 8) + ((row & 7) << 5) + col + (l << 8)) for l in range(8))
+
+def dots(s):
+    """Every set pixel as (x, y), with y counted as PLOT does: up from the bottom of the upper screen."""
+    return {(c * 8 + b, 175 - (r * 8 + l)) for r in range(22) for c in range(32)
+            for l, v in enumerate(cell(s, r, c)) for b in range(8) if v & (0x80 >> b)}
+
+def attrs(s, row, col, n=1):
+    return [s.rd(0x5800 + row * 32 + col + i) for i in range(n)]
+
+SHIP = bytes([0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42])
+
+def ship_dots(x, y):
+    return {(x + b, y - l) for l, v in enumerate(SHIP) for b in range(8) if v & (0x80 >> b)}
+
+@test
+def g17_borders():
+    assert forever('g17_border_red').border == [2]
+    assert run_program('g17_border_return').border == [2]
+    s = run_program('g17_border_rom')
+    assert s.border[-1] == 4 and s.rd(0x5C48) == 0x20, 'BORDCR keeps green'
+    assert forever('g17_border_cycle', 1).border[:10] == [0, 1, 2, 3, 4, 5, 6, 7, 0, 1]
+    s = forever('g17_border_slow', 1)
+    assert s.border == [1]
+    s.run_frames(49); assert s.border == [1], 'still waiting after 49 frames'
+    s.run_frames(2); assert s.border == [1, 2]
+
+@test
+def g18_cls_and_single_squares():
+    s = run_program('g18_cls_blue')
+    assert set(s.rd(a) for a in range(0x5800, 0x5800 + 22 * 32)) == {0x0F}
+    s = run_program('g18_attr_byte')
+    assert attrs(s, 0, 0, 2) == [0x10, 0x38]
+    s = run_program('g18_attr_row')
+    assert attrs(s, 0, 0, 33) == [0x20] * 32 + [0x38]
+    s = run_program('g18_attr_fill')
+    assert [s.rd(a) for a in range(0x5800, 0x5B00)] == [0x08] * 768
+    assert s.rd(0x5B00) == s._boot[44 + 0x5B00], 'nothing written past the attributes'
+    s = run_program('g18_attr_xy')
+    assert attrs(s, 10, 11, 3) == [0x38, 0x30, 0x38]
+    s = run_program('g18_colour_bits')
+    assert attrs(s, 0, 0, 3) == [0x46, 0x70, 0x87]
+
+@test
+def g19_printing():
+    assert run_program('g19_print_char').text() == ['A']
+    t = run_program('g19_print_at').text()
+    assert len(t) == 11 and t[10] == ' ' * 15 + '*' and not any(t[:10]), t
+    s = run_program('g19_print_ink')
+    assert s.text() == ['*'] and attrs(s, 0, 0, 2) == [0x06, 0x07]
+
+@test
+def g19_udgs():
+    assert cell(run_program('g19_udg_one'), 0, 0) == SHIP
+    s = run_program('g19_udg_xy')
+    assert all(cell(s, r, c) == SHIP for r, c in ((5, 3), (10, 15), (18, 28)))
+    art = bytes.fromhex('0101030206070f1b' '8080c04060e0f0d8' '3b7bfffdcf86040a' 'dcdeffbff3612050')
+    for name, attr in (('g19_udg_big', 0x38), ('g19_zxe_udg', 0x45)):
+        s = run_program(name)
+        got = b''.join(cell(s, r, c) for r, c in ((10, 15), (10, 16), (11, 15), (11, 16)))
+        assert got == art, name
+        assert attrs(s, 10, 15, 2) == [attr, attr], name
+
+@test
+def g20_plotting():
+    assert dots(run_program('g20_plot_one')) == {(128, 88)}
+    assert dots(run_program('g20_plot_line')) == {(x, 88) for x in range(256)}
+    assert dots(run_program('g20_plot_sprite_row')) == {(124 + i, 88) for i, bit in enumerate('10110101') if bit == '1'}
+    assert dots(run_program('g20_plot_sprite')) == ship_dots(124, 92)
+
+@test
+def g20_drawing_shows_as_a_red_border():
+    s = forever('g20_plot_slow', 8)
+    assert s.border[:4] == [2, 0, 2, 0], s.border
+    assert dots(s) >= ship_dots(124, 92) or dots(s) <= ship_dots(124, 92)
+
 
 # ---- the emulated 128K itself ---------------------------------------------------
 def run128(src):

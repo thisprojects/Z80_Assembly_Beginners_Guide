@@ -1,7 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
-Status: **draft for review**. Nothing in `z80_book.html` or `lib/` has been changed. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) are done; 0.3 (experiments) is not.
+Status: **draft for review**. Phase 0.1 (`zx-editor`) and
+0.2 (128K tooling) are done; 0.3 (experiments) is not. Part A (chapters 17-20) is written, in `lib/g17_*` to
+`lib/g20_*` and the book, and not yet committed.
 
 ## Goal
 

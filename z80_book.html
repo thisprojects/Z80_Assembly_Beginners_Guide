@@ -294,6 +294,41 @@ tr.highlight-row {
 <li><a href="#string-tools-data">Part 4: The Data</a></li>
 <li><a href="#string-tools-try">Things to Try</a></li>
 </ul></li>
+<li><a href="#17-the-border">17. The Border</a>
+<ul>
+<li><a href="#g17-border-red">One Instruction, One Colour</a></li>
+<li><a href="#g17-border-return">Returning to BASIC</a></li>
+<li><a href="#g17-border-rom">A Border That Stays</a></li>
+<li><a href="#g17-border-cycle">All Eight Colours</a></li>
+<li><a href="#g17-border-slow">Slowing Down with HALT</a></li>
+</ul></li>
+<li><a href="#18-the-background">18. The Background</a>
+<ul>
+<li><a href="#g18-cls-blue">Colouring the Whole Screen</a></li>
+<li><a href="#g18-attr-byte">One Byte, One Square</a></li>
+<li><a href="#g18-attr-row">One Row</a></li>
+<li><a href="#g18-attr-fill">Every Square without the ROM</a></li>
+<li><a href="#g18-attr-xy">Finding a Square</a></li>
+<li><a href="#g18-colour-bits">Bright and Flash</a></li>
+</ul></li>
+<li><a href="#19-text-and-udgs">19. Text and User-Defined Graphics</a>
+<ul>
+<li><a href="#g19-print-char">Printing One Character</a></li>
+<li><a href="#g19-print-at">Printing at a Position</a></li>
+<li><a href="#g19-print-ink">Printing in Colour</a></li>
+<li><a href="#g19-udg-one">Our First Picture</a></li>
+<li><a href="#g19-udg-xy">A Routine to Draw It Anywhere</a></li>
+<li><a href="#g19-udg-big">A Bigger Ship from Four UDGs</a></li>
+<li><a href="#g19-zxe-udg">A Ship Drawn in the UDG Editor</a></li>
+</ul></li>
+<li><a href="#20-pixels">20. Pixels with the ROM</a>
+<ul>
+<li><a href="#g20-plot-one">One Dot</a></li>
+<li><a href="#g20-plot-line">A Row of Dots</a></li>
+<li><a href="#g20-plot-sprite-row">Eight Bits, Eight Pixels</a></li>
+<li><a href="#g20-plot-sprite">A Sprite at Any Position</a></li>
+<li><a href="#g20-plot-slow">How Long Does Drawing Take?</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -332,7 +367,7 @@ tr.highlight-row {
 <p>If you&#x27;ve spent your programming career in languages like Python, JavaScript, C#, or even C, stepping into Z80 assembly language can feel like travelling back to the bare metal origins of computing. Everything you take for granted—variables, expressions, function calls, loops—must be constructed manually from the most primitive operations imaginable.</p>
 <p>The Z80 is an 8-bit microprocessor designed by Zilog in 1976. It powered countless home computers of the 1980s including the ZX Spectrum, Amstrad CPC, MSX machines, and the TRS-80. It also found its way into arcade machines, embedded systems, and the Nintendo Game Boy (as a modified version). Understanding Z80 assembly gives you direct insight into how computers actually work at the lowest level.</p>
 <p>This guide assumes you can already program. We won&#x27;t explain what a loop is conceptually—we&#x27;ll show you how to build one from nothing but jumps and flags. Each section maps a familiar high-level concept to its Z80 equivalent, highlighting what changes and what stays the same.</p>
-<p>Throughout this guide, all examples target the ZX Spectrum and are assembled with Pasmo. Chapter 1 shows how to install the tools and run your first program. Complete versions of the programs in this guide are in the <code>lib</code> folder that comes with it.</p>
+<p>Throughout this guide, all examples target the ZX Spectrum and are assembled with Pasmo. Chapter 1 shows how to install the tools and run your first program. Complete versions of the programs in this guide are in the <code>lib</code> folder that comes with it. The programs run on a 48K Spectrum up to Chapter 16; from Chapter 17 the guide builds towards a game and uses the 128K.</p>
 <p><strong>How to read assembly: the seven ideas you need before you start.</strong></p>
 <ol>
 <li><strong>Instructions.</strong> An assembly program is a list of instructions, one per line. Each line is a short name, called a <em>mnemonic</em>, followed by the values it works on. <code>LD A, 5</code> means &quot;load&quot;: put the number 5 into A. The assembler turns each line into the bytes the CPU actually runs.</li>
@@ -4054,6 +4089,604 @@ text_len     EQU original_len - 1
 <li>Rebuild the program top-down. Replace every handler with a stub, check that the dispatcher reaches all three, then restore the real handlers one at a time.</li>
 <li>Add a command <code>P</code> that gives every character even parity, using the routine from Chapter 6.</li>
 </ul>
+</section>
+
+
+<section id="chapter-17">
+<h1 id="17-the-border">17. The Border</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-17">In High-Level Languages</h2>
+<p>To put something on screen you call a drawing library, and it hides which hardware it is talking to. A game loop is something the framework runs for you.</p>
+<h2 id="in-z80-assembly-17">In Z80 Assembly on the ZX Spectrum</h2>
+<p>Chapters 17 onwards build towards a game, a vertically scrolling space shooter called <em>Comet Run</em>. These chapters target the <strong>ZX Spectrum 128K</strong>, which has the sound chip and the second screen the game will need. The programs are assembled as before, and each file is named after its chapter:</p>
+<pre><code>pasmo --tapbas g17_border_red.asm g17_border_red.tap
+fuse --machine 128 g17_border_red.tap</code></pre>
+<p>They have no debug routines: what they draw is the output. The line starting <code>Bytes:</code> that you may see is printed by the loader, not by the program. To stop a program that loops for ever, reset the machine from Fuse's Machine menu.</p>
+<p>We start with the easiest thing to change on a Spectrum: the <strong>border</strong>, the frame around the screen. One <code>OUT</code> to port <code>0xFE</code> sets it, using the colour numbers from Chapter 12: 0 black, 1 blue, 2 red, 3 magenta, 4 green, 5 cyan, 6 yellow, 7 white.</p>
+<h3 id="g17-border-red">One Instruction, One Colour</h3>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 2              <span class="comment">; 2 = red</span>
+    <span class="keyword">OUT</span> (0xFE), A        <span class="comment">; port 0xFE sets the border</span>
+<span class="label">forever:</span>
+    <span class="keyword">JR</span> forever           <span class="comment">; stay here, so BASIC cannot change it back</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The border turns red and stays red. The new idea is <code>OUT (0xFE), A</code>, which sends A to the hardware. <strong>Try:</strong> change the 2 to another colour number.</p>
+<h3 id="g17-border-return">Returning to BASIC</h3>
+<p>Now let the program finish instead of looping. A bare <code>0xFE</code> says little to a reader, so we also give the port a name with <code>EQU</code> and use the name from now on.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+BORDER_PORT <span class="directive">EQU</span> 0xFE     <span class="comment">; a name for the port that sets the border</span>
+
+    <span class="keyword">LD</span> A, 2              <span class="comment">; red</span>
+    <span class="keyword">OUT</span> (BORDER_PORT), A
+    <span class="keyword">RET</span>                  <span class="comment">; back to BASIC</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The border turns red and BASIC reports <code>0 OK</code>. BASIC keeps its own note of the border colour and knows nothing of your <code>OUT</code>, so the next time it uses the speaker, for a key click for instance, it puts its own colour back. <strong>Try:</strong> press a key and watch the border.</p>
+<h3 id="g17-border-rom">A Border That Stays</h3>
+<p>The ROM has a routine at <code>0x229B</code> that sets the border to the colour in A <em>and</em> updates the note BASIC keeps.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 4              <span class="comment">; 4 = green</span>
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: set the border and remember it</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The border turns green, and BASIC now agrees that it is green. The new idea is calling a ROM routine to do a job properly. <strong>Try:</strong> a different colour, then press keys.</p>
+<h3 id="g17-border-cycle">All Eight Colours</h3>
+<p>Count through the colours as fast as the machine can.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+BORDER_PORT <span class="directive">EQU</span> 0xFE
+
+    <span class="keyword">XOR</span> A                <span class="comment">; start at 0, black</span>
+<span class="label">next:</span>
+    <span class="keyword">OUT</span> (BORDER_PORT), A
+    <span class="keyword">INC</span> A
+    <span class="keyword">AND</span> 7                <span class="comment">; after 7 comes 0 again</span>
+    <span class="keyword">JR</span> next
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The border breaks into flickering stripes. The colour changes many times while the screen is being drawn, so each stripe is a moment in time. <code>AND 7</code> keeps A between 0 and 7. <strong>Try:</strong> put two <code>INC A</code> instructions in the loop.</p>
+<h3 id="g17-border-slow">Slowing Down with HALT</h3>
+<p>Chapter 13 showed that <code>HALT</code> waits for the next frame, 1/50 of a second.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+BORDER_PORT <span class="directive">EQU</span> 0xFE
+
+<span class="label">next:</span>
+    <span class="keyword">LD</span> A, (colour)
+    <span class="keyword">INC</span> A
+    <span class="keyword">AND</span> 7
+    <span class="keyword">LD</span> (colour), A
+    <span class="keyword">OUT</span> (BORDER_PORT), A
+    <span class="keyword">LD</span> B, 50             <span class="comment">; 50 frames is about 1 second</span>
+<span class="label">wait:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">DJNZ</span> wait
+    <span class="keyword">JR</span> next
+
+<span class="label">colour:</span>  <span class="directive">DEFB</span> 0
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The border changes once a second, starting with blue, because the program adds 1 before its first <code>OUT</code>. Counting frames is how the game will keep time. <strong>Try:</strong> change the 50 to 5.</p>
+</section>
+
+
+<section id="chapter-18">
+<h1 id="18-the-background">18. The Background</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-18">In High-Level Languages</h2>
+<p>You set a background colour for a window or a canvas with one property, and every pixel can have any colour.</p>
+<h2 id="in-z80-assembly-18">In Z80 Assembly on the ZX Spectrum</h2>
+<p>The Spectrum colours the screen in 8&times;8 squares, 32 across and 24 down. Chapter 12 described the byte that colours each square: ink in bits 0&ndash;2, paper in bits 3&ndash;5, then bright and flash. The 768 bytes start at <code>0x5800</code>.</p>
+<p>You do not have to work out a whole screen of colours by hand. The <strong>Scene Editor</strong> in <strong>zx-editor</strong>, the set of browser-based editors that goes with this book, lets you paint a full screen, pixels and colours together. Its <strong>Export SCR</strong> button saves the 6912 bytes exactly as screen memory holds them, ready for your program to copy to <code>0x4000</code>. The game uses this for its title picture in a later chapter. The editors are online at <a href="https://zx-editor.vercel.app/" target="_blank">https://zx-editor.vercel.app/</a>, so there is nothing to install. Save your project as you work, because the editors do not keep it between visits.</p>
+<h3 id="g18-cls-blue">Colouring the Whole Screen</h3>
+<p>The ROM keeps the current colours at address 23693, and its clear-screen routine is at 3503.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x0F           <span class="comment">; blue paper, white ink</span>
+    <span class="keyword">LD</span> (23693), A        <span class="comment">; the ROM&#x27;s permanent colours</span>
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The screen turns blue. The new idea is setting the ROM's colours and then asking it to clear. <strong>Try:</strong> <code>0x17</code> for red paper with white ink.</p>
+<h3 id="g18-attr-byte">One Byte, One Square</h3>
+<p>Now write to colour memory yourself.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x10           <span class="comment">; red paper, black ink</span>
+    <span class="keyword">LD</span> (0x5800), A       <span class="comment">; the top left square</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>One red square appears at the top left. <strong>Try:</strong> change the address to <code>0x581F</code>, the end of the top row.</p>
+<h3 id="g18-attr-row">One Row</h3>
+<p>A loop colours 32 squares in a line.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> HL, 0x5800        <span class="comment">; first square of the top row</span>
+    <span class="keyword">LD</span> B, 32             <span class="comment">; squares in a row</span>
+<span class="label">row:</span>
+    <span class="keyword">LD</span> (HL), 0x20        <span class="comment">; green paper</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DJNZ</span> row
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A green bar fills the top row. <strong>Try:</strong> a count of 64 for two rows.</p>
+<h3 id="g18-attr-fill">Every Square without the ROM</h3>
+<p><code>LDIR</code> (Chapter 10) copies from HL to DE. If DE is one byte ahead of HL, each byte copied becomes the source of the next, so one value spreads through memory.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> HL, 0x5800        <span class="comment">; first square</span>
+    <span class="keyword">LD</span> DE, 0x5801        <span class="comment">; the one after it</span>
+    <span class="keyword">LD</span> BC, 767           <span class="comment">; squares still to copy to</span>
+    <span class="keyword">LD</span> (HL), 0x08        <span class="comment">; blue paper</span>
+    <span class="keyword">LDIR</span>                 <span class="comment">; each copy feeds the next</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The whole screen turns blue. The last two rows are where BASIC writes its report, so they may change when the program returns. <strong>Try:</strong> fill from row 1 by starting one row later and filling fewer squares.</p>
+<h3 id="g18-attr-xy">Finding a Square</h3>
+<p>A game thinks in rows and columns. The address is <code>0x5800 + row &times; 32 + column</code>, and five <code>ADD HL, HL</code> instructions multiply by 32.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> B, 10             <span class="comment">; row</span>
+    <span class="keyword">LD</span> C, 12             <span class="comment">; column</span>
+    <span class="keyword">CALL</span> attr_addr
+    <span class="keyword">LD</span> (HL), 0x30        <span class="comment">; yellow paper</span>
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = row 0-23, C = column 0-31    out: HL = attribute address</span>
+<span class="comment">; changes DE</span>
+<span class="label">attr_addr:</span>
+    <span class="keyword">LD</span> L, B
+    <span class="keyword">LD</span> H, 0
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL           <span class="comment">; row * 32</span>
+    <span class="keyword">LD</span> DE, 0x5800
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> E, C
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">ADD</span> HL, DE           <span class="comment">; + column</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A yellow square appears at row 10, column 12. You now have a routine that turns a position into an address. <strong>Try:</strong> colour a second square.</p>
+<h3 id="g18-colour-bits">Bright and Flash</h3>
+<p>Written in binary, the parts of the byte are easy to see: flash, bright, three paper bits, three ink bits.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, %01000110      <span class="comment">; bright, black paper, yellow ink</span>
+    <span class="keyword">LD</span> (0x5800), A
+    <span class="keyword">LD</span> A, %01110000      <span class="comment">; bright, yellow paper, black ink</span>
+    <span class="keyword">LD</span> (0x5801), A
+    <span class="keyword">LD</span> A, %10000111      <span class="comment">; flashing, black paper, white ink</span>
+    <span class="keyword">LD</span> (0x5802), A
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Three squares appear: black, bright yellow, and one that flashes between white and black. <strong>Try:</strong> clear the bright bit of the second one.</p>
+</section>
+
+
+<section id="chapter-19">
+<h1 id="19-text-and-udgs">19. Text and User-Defined Graphics</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-19">In High-Level Languages</h2>
+<p>You draw text with a library call, and a picture is an image file that you load and draw at a position.</p>
+<h2 id="in-z80-assembly-19">In Z80 Assembly on the ZX Spectrum</h2>
+<p>The ROM can print for us. It also lets us redefine some characters as our own 8&times;8 pictures, called <strong>user-defined graphics</strong> (UDGs), and print them like letters. That is the quickest way to get a ship on screen.</p>
+<p>You can draw UDGs in the <strong>UDG Editor</strong> of zx-editor instead of working out the numbers on squared paper. (If you want your own lettering too, its <strong>Charset Editor</strong> makes a whole font, which a later chapter uses.)</p>
+<h3 id="g19-print-char">Printing One Character</h3>
+<p>Routine 5633 chooses where printing goes: 2 means the upper screen. Then <code>RST 0x10</code> prints A.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 5633            <span class="comment">; ROM: print to the upper screen</span>
+
+    <span class="keyword">LD</span> A, <span class="string">&#x27;A&#x27;</span>
+    <span class="keyword">RST</span> 0x10             <span class="comment">; ROM: print the character in A</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>An <code>A</code> appears at the top left. <strong>Try:</strong> print your initials.</p>
+<h3 id="g19-print-at">Printing at a Position</h3>
+<p>Some codes are instructions to the printer. Code 22 means AT and takes a row and a column.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 5633            <span class="comment">; ROM: print to the upper screen</span>
+
+    <span class="keyword">LD</span> A, 22             <span class="comment">; 22 means AT: a row and a column follow</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, 10             <span class="comment">; row</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, 15             <span class="comment">; column</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, <span class="string">&#x27;*&#x27;</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A star appears in the middle of the screen. <strong>Try:</strong> rows go from 0 to 21 and columns from 0 to 31; find the corners.</p>
+<h3 id="g19-print-ink">Printing in Colour</h3>
+<p>Code 16 means INK and takes a colour number.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x07           <span class="comment">; black paper, white ink</span>
+    <span class="keyword">LD</span> (23693), A
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 5633            <span class="comment">; ROM: print to the upper screen</span>
+
+    <span class="keyword">LD</span> A, 16             <span class="comment">; 16 means INK: a colour follows</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, 6              <span class="comment">; yellow</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, <span class="string">&#x27;*&#x27;</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A yellow star appears on a black screen. <strong>Try:</strong> code 17 is PAPER and works the same way.</p>
+<h3 id="g19-udg-one">Our First Picture</h3>
+<p>A UDG is eight bytes, one for each row, with a 1 bit for each ink pixel. Written in binary you can see the picture. The ROM looks up the address of the UDG data at 23675, and character 144 is the first one.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 5633            <span class="comment">; ROM: print to the upper screen</span>
+
+    <span class="keyword">LD</span> HL, ship_udg
+    <span class="keyword">LD</span> (23675), HL       <span class="comment">; tell the ROM where the UDGs are</span>
+    <span class="keyword">LD</span> A, 144            <span class="comment">; the first UDG</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">RET</span>
+
+<span class="label">ship_udg:</span>
+    <span class="directive">DEFB</span> %00011000
+    <span class="directive">DEFB</span> %00011000
+    <span class="directive">DEFB</span> %00111100
+    <span class="directive">DEFB</span> %01111110
+    <span class="directive">DEFB</span> %11011011
+    <span class="directive">DEFB</span> %11111111
+    <span class="directive">DEFB</span> %01100110
+    <span class="directive">DEFB</span> %01000010
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A small ship appears at the top left. In the UDG Editor you can draw the same shape with the mouse on a single 8&times;8 square, and <strong>Export ASM</strong> gives you these eight bytes. <strong>Try:</strong> change some bits and give the ship wider wings.</p>
+<h3 id="g19-udg-xy">A Routine to Draw It Anywhere</h3>
+<p>Put AT and the UDG together in a subroutine. From here on the bytes are written in hexadecimal on one line.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 5633            <span class="comment">; ROM: print to the upper screen</span>
+
+    <span class="keyword">LD</span> HL, ship_udg
+    <span class="keyword">LD</span> (23675), HL
+    <span class="keyword">LD</span> B, 5              <span class="comment">; row</span>
+    <span class="keyword">LD</span> C, 3              <span class="comment">; column</span>
+    <span class="keyword">CALL</span> draw_udg
+    <span class="keyword">LD</span> B, 10
+    <span class="keyword">LD</span> C, 15
+    <span class="keyword">CALL</span> draw_udg
+    <span class="keyword">LD</span> B, 18
+    <span class="keyword">LD</span> C, 28
+    <span class="keyword">CALL</span> draw_udg
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = row 0-21, C = column 0-31    changes A</span>
+<span class="label">draw_udg:</span>
+    <span class="keyword">LD</span> A, 22             <span class="comment">; AT</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, 144
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">RET</span>
+
+<span class="label">ship_udg:</span>
+    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Three ships appear. <strong>Try:</strong> draw a row of five with a loop.</p>
+<h3 id="g19-udg-big">A Bigger Ship from Four UDGs</h3>
+<p>Characters 144 to 147 sit in a 2&times;2 block to make a 16&times;16 picture.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 5633            <span class="comment">; ROM: print to the upper screen</span>
+
+    <span class="keyword">LD</span> HL, ship_udgs
+    <span class="keyword">LD</span> (23675), HL
+    <span class="keyword">LD</span> B, 10             <span class="comment">; row</span>
+    <span class="keyword">LD</span> C, 15             <span class="comment">; column</span>
+    <span class="keyword">LD</span> E, 144            <span class="comment">; top left</span>
+    <span class="keyword">CALL</span> udg_at
+    <span class="keyword">INC</span> C
+    <span class="keyword">LD</span> E, 145            <span class="comment">; top right</span>
+    <span class="keyword">CALL</span> udg_at
+    <span class="keyword">INC</span> B
+    <span class="keyword">DEC</span> C
+    <span class="keyword">LD</span> E, 146            <span class="comment">; bottom left</span>
+    <span class="keyword">CALL</span> udg_at
+    <span class="keyword">INC</span> C
+    <span class="keyword">LD</span> E, 147            <span class="comment">; bottom right</span>
+    <span class="keyword">CALL</span> udg_at
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = row, C = column, E = character    changes A</span>
+<span class="label">udg_at:</span>
+    <span class="keyword">LD</span> A, 22             <span class="comment">; AT</span>
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">LD</span> A, E
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">RET</span>
+
+<span class="label">ship_udgs:</span>
+    <span class="directive">DEFB</span> 0x01, 0x01, 0x03, 0x02, 0x06, 0x07, 0x0F, 0x1B    <span class="comment">; top left</span>
+    <span class="directive">DEFB</span> 0x80, 0x80, 0xC0, 0x40, 0x60, 0xE0, 0xF0, 0xD8    <span class="comment">; top right</span>
+    <span class="directive">DEFB</span> 0x3B, 0x7B, 0xFF, 0xFD, 0xCF, 0x86, 0x04, 0x0A    <span class="comment">; bottom left</span>
+    <span class="directive">DEFB</span> 0xDC, 0xDE, 0xFF, 0xBF, 0xF3, 0x61, 0x20, 0x50    <span class="comment">; bottom right</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A larger ship appears in the middle. In the editor this is simply a canvas 2 squares wide and 2 high. <strong>Try:</strong> swap two of the character codes and see what happens.</p>
+<h3 id="g19-zxe-udg">A Ship Drawn in the UDG Editor</h3>
+<p>Now let the editor do the typing:</p>
+<ol>
+<li>Open the <strong>UDG Editor</strong> and set <strong>Size</strong> to 2 &times; 2.</li>
+<li>Draw your ship with the pencil and line tools, with bright cyan selected. The paper is black unless you fill it with the bucket.</li>
+<li>Press <strong>Export ASM</strong>, name the file <code>ship</code>, and tick <strong>Data only</strong>. You get <code>ship_data.asm</code>, in which every name starts with <code>ship_</code>.</li>
+<li>Put that file next to your program and <code>INCLUDE</code> it after your code.</li>
+</ol>
+<p>This is the data part of the file for the ship in this book (a copy is in <code>lib</code>). Yours will hold your own numbers:</p>
+<pre><code><span class="label">ship_sprite_udg_data:</span>
+        <span class="directive">defb</span> $01,$01,$03,$02,$06,$07,$0F,$1B  <span class="comment">; char 0 (row 0, col 0)</span>
+        <span class="directive">defb</span> $80,$80,$C0,$40,$60,$E0,$F0,$D8  <span class="comment">; char 1 (row 0, col 1)</span>
+        <span class="directive">defb</span> $3B,$7B,$FF,$FD,$CF,$86,$04,$0A  <span class="comment">; char 2 (row 1, col 0)</span>
+        <span class="directive">defb</span> $DC,$DE,$FF,$BF,$F3,$61,$20,$50  <span class="comment">; char 3 (row 1, col 1)</span>
+<span class="label">ship_sprite_attr_data:</span>
+        <span class="directive">defb</span> $45,$45  <span class="comment">; row 0</span>
+        <span class="directive">defb</span> $45,$45  <span class="comment">; row 1</span></code></pre>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, (ship_sprite_attr_data)   <span class="comment">; the colour chosen in the editor</span>
+    <span class="keyword">LD</span> (23693), A
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 5633            <span class="comment">; ROM: print to the upper screen</span>
+
+    <span class="keyword">LD</span> HL, ship_sprite_udg_data     <span class="comment">; the picture drawn in the editor</span>
+    <span class="keyword">LD</span> (23675), HL
+    <span class="keyword">LD</span> HL, message
+<span class="label">next:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">INC</span> HL
+    <span class="keyword">JR</span> next
+
+<span class="label">message:</span>
+    <span class="directive">DEFB</span> 22, 10, 15, 144, 145       <span class="comment">; AT 10,15 and the top half</span>
+    <span class="directive">DEFB</span> 22, 11, 15, 146, 147       <span class="comment">; AT 11,15 and the bottom half</span>
+    <span class="directive">DEFB</span> 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;ship_data.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Your ship appears in the colour you chose. The message holds both AT codes and all four characters, so one loop draws everything. A 128K has only 19 UDGs (characters 144 to 162), two fewer than a 48K; the editor warns you if you choose 128 in its toolbar. <strong>Try:</strong> change your drawing, export it again, and reassemble. The program does not change.</p>
+</section>
+
+
+<section id="chapter-20">
+<h1 id="20-pixels">20. Pixels with the ROM</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-20">In High-Level Languages</h2>
+<p>You call something like drawPixel(x, y) and do not think about where that pixel lives in memory or how long it takes.</p>
+<h2 id="in-z80-assembly-20">In Z80 Assembly on the ZX Spectrum</h2>
+<p>UDGs can only move a whole square at a time. To put a picture anywhere we need to set single pixels. The ROM routine at 8933 is BASIC's <code>PLOT</code>: give it x in C (0&ndash;255) and y in B (0&ndash;175). It counts y <em>upwards from the bottom</em> of the upper screen, and it changes BC.</p>
+<h3 id="g20-plot-one">One Dot</h3>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503            <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> C, 128            <span class="comment">; x</span>
+    <span class="keyword">LD</span> B, 88             <span class="comment">; y, counted up from the bottom</span>
+    <span class="keyword">CALL</span> 8933            <span class="comment">; ROM: PLOT</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A single dot appears near the middle. <strong>Try:</strong> x = 0 and y = 0 to find the origin.</p>
+<h3 id="g20-plot-line">A Row of Dots</h3>
+<p>Call it 256 times, saving BC around the call.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503
+    <span class="keyword">LD</span> C, 0              <span class="comment">; x</span>
+<span class="label">line:</span>
+    <span class="keyword">PUSH</span> BC              <span class="comment">; PLOT changes BC</span>
+    <span class="keyword">LD</span> B, 88
+    <span class="keyword">CALL</span> 8933
+    <span class="keyword">POP</span> BC
+    <span class="keyword">INC</span> C
+    <span class="keyword">JR</span> NZ, line          <span class="comment">; until x wraps from 255 to 0</span>
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A line crosses the screen. <strong>Try:</strong> for a diagonal, replace <code>LD B, 88</code> with <code>LD B, C</code> and end the loop when C reaches 176, using <code>CP 176</code>.</p>
+<h3 id="g20-plot-sprite-row">Eight Bits, Eight Pixels</h3>
+<p>A picture is bytes, as with UDGs. <code>RLCA</code> moves each bit in turn into the carry flag, and a 1 means plot.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503
+    <span class="keyword">LD</span> A, %10110101      <span class="comment">; the eight pixels</span>
+    <span class="keyword">LD</span> B, 8
+<span class="label">bit_loop:</span>
+    <span class="keyword">RLCA</span>                 <span class="comment">; next bit into the carry flag</span>
+    <span class="keyword">PUSH</span> AF
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> C, plot_here    <span class="comment">; a 1 bit means a dot</span>
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> HL, x
+    <span class="keyword">INC</span> (HL)             <span class="comment">; one pixel to the right</span>
+    <span class="keyword">POP</span> AF
+    <span class="keyword">DJNZ</span> bit_loop
+    <span class="keyword">RET</span>
+
+<span class="label">plot_here:</span>
+    <span class="keyword">LD</span> BC, (x)           <span class="comment">; C = x, B = y</span>
+    <span class="keyword">CALL</span> 8933
+    <span class="keyword">RET</span>
+
+<span class="label">x:</span>  <span class="directive">DEFB</span> 124
+<span class="label">y:</span>  <span class="directive">DEFB</span> 88
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A short broken line appears: the pattern of <code>%10110101</code>. <strong>Try:</strong> change the pattern.</p>
+<h3 id="g20-plot-sprite">A Sprite at Any Position</h3>
+<p>Do that for eight bytes, one line below another. A small picture that the program draws itself like this is called a <strong>sprite</strong>. The bytes are the 8&times;8 ship again, so you can draw your own in the UDG Editor and copy its eight numbers here. When the game needs bigger, animated sprites, zx-editor has a <strong>Player Sprite Editor</strong> for them, used in a later chapter.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503
+    <span class="keyword">CALL</span> plot_sprite
+    <span class="keyword">RET</span>
+
+<span class="comment">; draw the 8x8 ship with its top left corner at x, y</span>
+<span class="label">plot_sprite:</span>
+    <span class="keyword">LD</span> A, 92             <span class="comment">; top line</span>
+    <span class="keyword">LD</span> (y), A
+    <span class="keyword">LD</span> HL, ship
+    <span class="keyword">LD</span> B, 8              <span class="comment">; 8 lines</span>
+<span class="label">lines:</span>
+    <span class="keyword">LD</span> A, 124            <span class="comment">; back to the left edge</span>
+    <span class="keyword">LD</span> (x), A
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">CALL</span> plot_row
+    <span class="keyword">LD</span> A, (y)
+    <span class="keyword">DEC</span> A                <span class="comment">; y counts upwards, so this moves down</span>
+    <span class="keyword">LD</span> (y), A
+    <span class="keyword">DJNZ</span> lines
+    <span class="keyword">RET</span>
+
+<span class="comment">; plot the 8 bits of A, starting at x, y. Keeps BC and HL.</span>
+<span class="label">plot_row:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">LD</span> B, 8
+<span class="label">bit_loop:</span>
+    <span class="keyword">RLCA</span>
+    <span class="keyword">PUSH</span> AF
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> C, plot_here
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> HL, x
+    <span class="keyword">INC</span> (HL)
+    <span class="keyword">POP</span> AF
+    <span class="keyword">DJNZ</span> bit_loop
+    <span class="keyword">POP</span> HL
+    <span class="keyword">POP</span> BC
+    <span class="keyword">RET</span>
+
+<span class="label">plot_here:</span>
+    <span class="keyword">LD</span> BC, (x)           <span class="comment">; C = x, B = y</span>
+    <span class="keyword">CALL</span> 8933
+    <span class="keyword">RET</span>
+
+<span class="label">x:</span>  <span class="directive">DEFB</span> 0
+<span class="label">y:</span>  <span class="directive">DEFB</span> 0
+
+<span class="label">ship:</span>
+    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship appears, and unlike a UDG it can be at any x and y: here it does not line up with the colour squares. <strong>Try:</strong> change the 124 to 125 and the ship moves one pixel.</p>
+<h3 id="g20-plot-slow">How Long Does Drawing Take?</h3>
+<p>Turn the border red before drawing and black afterwards. The screen is drawn from top to bottom at a steady rate, so the height of the red band shows how long the drawing took.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 3503
+<span class="label">again:</span>
+    <span class="keyword">HALT</span>                 <span class="comment">; start at the top of a frame</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">OUT</span> (0xFE), A        <span class="comment">; red while drawing</span>
+    <span class="keyword">CALL</span> plot_sprite
+    <span class="keyword">XOR</span> A
+    <span class="keyword">OUT</span> (0xFE), A        <span class="comment">; black while waiting</span>
+    <span class="keyword">JR</span> again
+
+<span class="comment">; draw the 8x8 ship with its top left corner at x, y</span>
+<span class="label">plot_sprite:</span>
+    <span class="keyword">LD</span> A, 92             <span class="comment">; top line</span>
+    <span class="keyword">LD</span> (y), A
+    <span class="keyword">LD</span> HL, ship
+    <span class="keyword">LD</span> B, 8              <span class="comment">; 8 lines</span>
+<span class="label">lines:</span>
+    <span class="keyword">LD</span> A, 124            <span class="comment">; back to the left edge</span>
+    <span class="keyword">LD</span> (x), A
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">CALL</span> plot_row
+    <span class="keyword">LD</span> A, (y)
+    <span class="keyword">DEC</span> A                <span class="comment">; y counts upwards, so this moves down</span>
+    <span class="keyword">LD</span> (y), A
+    <span class="keyword">DJNZ</span> lines
+    <span class="keyword">RET</span>
+
+<span class="comment">; plot the 8 bits of A, starting at x, y. Keeps BC and HL.</span>
+<span class="label">plot_row:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">LD</span> B, 8
+<span class="label">bit_loop:</span>
+    <span class="keyword">RLCA</span>
+    <span class="keyword">PUSH</span> AF
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> C, plot_here
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> HL, x
+    <span class="keyword">INC</span> (HL)
+    <span class="keyword">POP</span> AF
+    <span class="keyword">DJNZ</span> bit_loop
+    <span class="keyword">POP</span> HL
+    <span class="keyword">POP</span> BC
+    <span class="keyword">RET</span>
+
+<span class="label">plot_here:</span>
+    <span class="keyword">LD</span> BC, (x)           <span class="comment">; C = x, B = y</span>
+    <span class="keyword">CALL</span> 8933
+    <span class="keyword">RET</span>
+
+<span class="label">x:</span>  <span class="directive">DEFB</span> 0
+<span class="label">y:</span>  <span class="directive">DEFB</span> 0
+
+<span class="label">ship:</span>
+    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A red band covers the top part of the border. Drawing this one small ship takes about 26,000 T-states, more than a third of the roughly 70,000 in a frame. Three ships would not fit, and a game has many things to draw. The later chapters replace <code>PLOT</code> with our own routines. <strong>Try:</strong> call <code>plot_sprite</code> twice and watch the band grow. We will use this border trick to time everything we write.</p>
 </section>
 
 
