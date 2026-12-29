@@ -15,6 +15,8 @@ A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the 
 
 **Never commit or push anything.** The user makes all commits. Leave changes in the working tree, in this repo and in `zx-editor`.
 
+**Do not create branches.** Do all of the work on `main`, in this repo and in `zx-editor`.
+
 ## Conventions for code examples
 
 - Chapters 1-16 target the ZX Spectrum 48K. The graphics and games section (`intent/graphics-and-games.md`, programs named `gNN_name.asm`) targets the **128K**. The `gNN_` prefix is what makes both test layers use a 128K, so use it for every program in that section and nowhere else.
