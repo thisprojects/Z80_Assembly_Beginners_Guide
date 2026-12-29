@@ -38,7 +38,7 @@ The game is called **Comet Run**.
 ## Rules for every example
 
 1. **One new idea per example.** If it needs two, split it.
-2. Each example is a complete program in `lib/`, named `gNN_name.asm`, with `ORG 0x8000` and `END 0x8000`.
+2. Each example is a complete program in `lib/`, named `gNN_name.asm` (game milestones `comet_NN.asm`), with `ORG 0x8000` and `END 0x8000`.
 3. The book listing matches the file line for line (the existing rule in `CLAUDE.md`).
 4. Each one says what you should see, what is new, and one thing to try changing.
 5. Where an example is slow or flickers, say so. The next example fixes it.
@@ -78,7 +78,8 @@ exports assemble together in one program.
 **Done.** `tests/g00_probe128.asm` is the check.
 
 - `tests/test_lib.py` emulates a 48K machine. Add port `$7FFD` paging, the second screen and AY register logging.
-- `tests/fuse/run_fuse.sh` starts `--machine 48`. Run `g*` programs with `--machine 128`.
+- `tests/fuse/run_fuse.sh` starts `--machine 48`. Run `g*` programs with `--machine 128`. (It now picks the machine
+  from the program's name, and checks the screen itself.)
 - Check that a `pasmo --tapbas` program loaded on a 128K can call the ROM routines used below.
 - Update `CLAUDE.md` to say the new section targets the 128K.
 

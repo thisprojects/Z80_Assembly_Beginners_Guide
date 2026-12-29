@@ -15,7 +15,7 @@ For chapters 1-16 it checks that every complete listing in the book is a file in
 in fragments have the lines the book leaves out recorded in `NOT_SHOWN` in `test_lib.py`.
 
 Needs `pasmo` and `sjasmplus` on the PATH, the Python `z80` package, and a 48K ROM image
-(found automatically inside Fuse.app on macOS, or set `Z80_ROM=/path/to/48.rom`). Programs named `gNN_*`
+(found automatically inside Fuse.app on macOS, or set `Z80_ROM=/path/to/48.rom`). Programs named `gNN_*` and `comet_*`
 run on an emulated 128K, which also needs `128-0.rom` and `128-1.rom` (same folder, or `Z80_ROM128_0`
 and `Z80_ROM128_1`):
 
@@ -27,6 +27,16 @@ The bug-hunt programs are loaded through the BASIC loader produced by `--tapbas`
 depends on it. The ROM's tape-reading routine is replaced, so real tape loading is not covered.
 
 Not covered: frequencies, memory contention (so timings are approximate), tape loading, and the order of
-lines within fragment listings. What the border does after a key press on a 128K needs Fuse:
-`tests/fuse/key_after_return.py`. `lib/ship_data.asm` is compared with the editor's exporter by
+lines within fragment listings. `lib/ship_data.asm` is compared with the editor's exporter by
 `zxe/__tests__/asm/guide.test.ts` in `zx-editor`.
+
+## The Fuse check
+
+    tests/fuse/run_fuse.sh /path/to/scratch_dir              # everything
+    tests/fuse/run_fuse.sh /path/to/scratch_dir first loops  # some programs
+    tests/fuse/run_fuse.sh /path/to/scratch_dir --self-test  # wrong expectations must be caught
+
+Runs each program in the real Fuse emulator and passes or fails by itself, comparing every pixel, colour and
+the border with what the emulator above produces. A full run also checks what the border does after a key
+press on a 128K (`tests/fuse/key_after_return.py`). It needs macOS and Fuse.app. It cannot press keys or move a
+joystick in the running programs, so controls are only tested on the emulator. Details are in `CLAUDE.md`.
