@@ -1,11 +1,11 @@
     ORG 0x8000
 
-    CALL 3503            ; ROM: clear the screen
+    CALL 0x0DAF            ; ROM: clear the screen
     LD A, 2
-    CALL 5633            ; ROM: print to the upper screen
+    CALL 0x1601            ; ROM: print to the upper screen
 
     LD HL, ship_udg
-    LD (23675), HL
+    LD (0x5C7B), HL
     LD B, 5              ; row
     LD C, 3              ; column
     CALL draw_udg

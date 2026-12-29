@@ -7,7 +7,7 @@ printed text, attributes, border colours, key input, beeper edges, and the regis
 BCD, interrupt, keyboard-scan and bit-banging programs from the later chapters, the vector-table
 interrupt (IM 2), and several instruction snippets quoted in the book's text.
 
-For the game chapters (17 onwards) it checks what each `gNN_*` program draws, that the book's listings
+For the game chapters (17 onwards) it checks what each `gNN_*` and `comet_*` program draws, that the book's listings
 match `lib/`, every "Try" exercise (the reader's edit is made to a copy of the source and run), the
 drawing time the book quotes, and the emulated 128K itself (paging, both screens, AY, joystick, keys).
 

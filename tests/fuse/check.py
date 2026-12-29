@@ -146,6 +146,8 @@ def red_over_black(lines):
     return ''
 
 
+MOVING_PICTURES = {'g21_move_bounce'}              # any position it passes through; must be seen to move
+
 MOVING_BORDERS = {'g17_border_cycle': stripes, 'g17_border_slow': any_one_colour, 'g20_plot_slow': red_over_black}
 
 
@@ -160,7 +162,14 @@ class Case:
         if not emulated.border:                     # the program left it alone: ask BASIC's BORDCR
             emulated.border = [emulated.rd(0x5C48) >> 3 & 7]
         self.border = MOVING_BORDERS.get(name) or solid(rgb(emulated.border[-1], False))
-        self.moving = name in MOVING_BORDERS
+        self.moving = name in MOVING_BORDERS or name in MOVING_PICTURES
+        if name in MOVING_PICTURES:
+            seen = {}
+            for _ in range(150):                    # two crossings' worth of frames
+                emulated.run_frames(1)
+                screen = expected_screen(emulated, False)
+                seen[str(screen)] = screen
+            self.screens = list(seen.values())
 
     def difference(self, shot):
         got = shot.screen()
@@ -179,6 +188,7 @@ def run_case(case, out, winid, timeout=45):
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             started, matches, reason, borders = time.time(), 0, 'no screenshot', set()
+            pictures = set()
             time.sleep(3)
             while time.time() - started < timeout and fuse.poll() is None:
                 time.sleep(1.3)
@@ -189,13 +199,16 @@ def run_case(case, out, winid, timeout=45):
                 shot = Shot(png)
                 reason = case.difference(shot)
                 matches = 0 if reason else matches + 1
-                if not reason: borders.add(frozenset().union(*shot.border()))
-                # the slow border has to be seen to change, too
-                if matches >= 2 and (case.name != 'g17_border_slow' or len(borders) > 1):
+                if not reason:
+                    borders.add(frozenset().union(*shot.border()))
+                    pictures.add(str(shot.screen()) if case.name in MOVING_PICTURES else '')
+                # the slow border and the bouncing ship have to be seen to change, too
+                if (matches >= 2 and (case.name != 'g17_border_slow' or len(borders) > 1)
+                        and (case.name not in MOVING_PICTURES or len(pictures) > 1)):
                     case.shot = shot
                     return '', launch
             if fuse.poll() is None and reason != 'no screenshot':
-                return reason or 'matched, but the border never changed', launch
+                return reason or 'matched, but never seen to change', launch
             crashes += fuse.poll() is not None
         finally:
             fuse.kill(); fuse.wait()                # only the Fuse started here

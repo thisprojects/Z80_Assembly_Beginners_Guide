@@ -1,8 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
 Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) are done; 0.3 (experiments) is not. Part A (chapters 17-20) is written, in `lib/g17_*` to
-`lib/g20_*` and the book.
+0.2 (128K tooling) are done; 0.3 (experiments) is not. Parts A and B (chapters 17-22) are written, in `lib/g17_*` to
+`lib/g22_*`, `lib/comet_01.asm` and the book.
 
 ## Goal
 

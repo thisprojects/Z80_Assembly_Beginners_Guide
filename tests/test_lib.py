@@ -97,10 +97,12 @@ class Spectrum:
             self.m.on_handle_active_int()
 
     def _in(self, port):
-        if (port & 0xFF) == 0xFE and self.key in KEYROWS:
-            hi, bit = KEYROWS[self.key]
-            if (port >> 8) & 0xFF == hi: return 0xFF & ~bit
-        return 0xFF
+        value = 0xFF
+        if (port & 0xFF) == 0xFE and self.key:       # self.key: one key name, or several held together
+            for key in ([self.key] if isinstance(self.key, str) else self.key):
+                hi, bit = KEYROWS[key]
+                if (port >> 8) & 0xFF == hi: value &= ~bit
+        return value
 
     def _out(self, port, val):
         if (port & 0xFF) == 0xFE:
@@ -233,7 +235,7 @@ class Spectrum128(Spectrum):
 
 
 def machine_for(name):
-    return Spectrum128 if re.match(r'g\d\d_', name) else Spectrum
+    return Spectrum128 if re.match(r'(g\d\d|comet)_', name) else Spectrum
 
 
 def load_program(name, frames=600, folder=LIB, tap=None):
@@ -290,8 +292,8 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
-            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow']
-ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': ()}
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01']
+ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': ()}
 
 
 # ---- assembly ---------------------------------------------------------------
@@ -1004,11 +1006,12 @@ def g_listings_in_the_book_match_lib():
     pres = [html.unescape(re.sub(r'<[^>]+>', '', x)) for x in re.findall(r'<pre><code>(.*?)</code></pre>', book, re.S)]
     def code(text): return [' '.join(l.split(';')[0].split()) for l in text.split('\n') if l.split(';')[0].strip()]
     listings = [code(x) for x in pres]
-    wrong = [n for n in PROGRAMS if re.match(r'g\d\d_', n) and code(open(f'{LIB}/{n}.asm').read()) not in listings]
+    wrong = [n for n in PROGRAMS if machine_for(n) is Spectrum128 and code(open(f'{LIB}/{n}.asm').read()) not in listings]
     assert not wrong, f'no matching listing: {wrong}'
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
+    assert code(open(f'{LIB}/input.asm').read()) in listings, 'input.asm is not shown in the book'
 
 
 # ---- the book and lib/, chapters 1-16 ------------------------------------------
@@ -1053,7 +1056,7 @@ def fragment_programs_leave_out_only_the_recorded_lines():
     shown = {l for x in listings for l in x}
     wrong = {}
     for name in (*PROGRAMS, *ROUTINES):
-        if re.match(r'g\d\d_', name) or name == 'ship_data': continue       # tested with chapters 17-20
+        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input'): continue   # tested with the game chapters
         lines = lib_lines(name)
         missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
         if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
@@ -1224,6 +1227,209 @@ def red_band_tstates(calls):
 def _():
     once, twice = red_band_tstates(1), red_band_tstates(2)
     assert 1.9 * once < twice < 2.1 * once and twice < Spectrum128.TSTATES, (once, twice)
+
+# ---- chapters 21 and 22: movement and controls ----------------------------------
+def start(name, *changes, frames=4):
+    """lib/<name>.asm, with any edits, started and left running."""
+    return variant(name, *changes, frames=frames)
+
+def ships(s):
+    """(row, column) of every square showing the 8x8 ship."""
+    return [(r, c) for r in range(22) for c in range(32) if cell(s, r, c) == SHIP]
+
+def hold(s, keys, frames):
+    s.key = keys; s.run_frames(frames); s.key = None
+    s.run_frames(1)
+
+def track(s, frames):
+    seen = []
+    for _ in range(frames):
+        s.run_frames(1); seen.append(ships(s))
+    return seen
+
+@test
+def g21_moving():
+    assert ships(run_program('g21_move_smear')) == [(10, c) for c in range(32)]
+    assert ships(run_program('g21_move_erase')) == [(10, 31)]
+    s = start('g21_move_halt', frames=1)
+    seen = track(s, 40)
+    assert all(len(x) == 1 and x[0][0] == 10 for x in seen), 'exactly one ship at the end of every frame'
+    columns = [x[0][1] for x in seen]
+    assert columns[-1] == 31 and all(b - a in (0, 1) for a, b in zip(columns, columns[1:]))
+    assert ships(run_program('g21_move_halt')) == [(10, 31)]
+    assert ships(run_program('g21_move_vars')) == [(20, 31)]
+
+@test
+def g21_bounce():
+    columns = [x[0][1] for x in track(start('g21_move_bounce'), 150) if len(x) == 1 and x[0][0] == 20]
+    assert len(columns) == 150 and max(columns) == 31 and min(columns) == 0
+    assert all(abs(b - a) == 1 for a, b in zip(columns, columns[1:])), 'one column every frame'
+
+@test
+def g22_one_key():
+    s = start('g22_key_one')
+    assert s.border[-1] == 0
+    for keys, colour in (('p', 2), (None, 0), ('o', 0)):
+        s.key = keys; s.run_frames(2)
+        assert s.border[-1] == colour, keys
+
+@test
+def g22_o_and_p_move_the_ship():
+    for name in ('g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston'):
+        s = start(name)
+        assert ships(s) == [(10, 15)], name
+        hold(s, 'p', 3)
+        assert ships(s)[0][1] in (18, 19) and ships(s)[0][0] == 10, (name, ships(s))
+        hold(s, 'o', 6)
+        assert ships(s)[0][1] in (11, 12, 13) and len(ships(s)) == 1, (name, ships(s))
+
+@test
+def g22_the_edges_stop_the_ship():
+    for name in ('g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston'):
+        s = start(name)
+        hold(s, 'o', 40); assert ships(s) == [(10, 0)], name
+        hold(s, 'p', 40); assert ships(s) == [(10, 31)], name
+    for name in ('g22_key_four', 'g22_read_input', 'g22_kempston'):
+        s = start(name)
+        hold(s, 'q', 30); assert ships(s) == [(0, 15)], name
+        hold(s, 'a', 30); assert ships(s) == [(21, 15)], name
+
+@test
+def g22_fire_shows_red():
+    for name in ('g22_read_input', 'g22_kempston'):
+        s = start(name)
+        s.key = 'space'; s.run_frames(3); assert s.border[-1] == 2, name
+        s.key = None; s.run_frames(3); assert s.border[-1] == 0, name
+
+def stick(s, value, frames=3):
+    s.kempston = value; s.run_frames(frames); s.kempston = 0; s.run_frames(1)
+
+@test
+def g22_kempston_joystick():
+    s = start('g22_kempston')
+    for value, rows, columns in ((1, 0, 1), (2, 0, -1), (4, 1, 0), (8, -1, 0)):   # right left down up
+        (r, c), = ships(s)
+        stick(s, value)
+        (r2, c2), = ships(s)
+        assert ((r2 > r) - (r2 < r), (c2 > c) - (c2 < c)) == (rows, columns), value
+    s.kempston = 16; s.run_frames(2); assert s.border[-1] == 2, 'fire'
+    s = start('g22_kempston')
+    s.kempston = 0xFF; s.run_frames(20)                       # no interface plugged in
+    assert ships(s) == [(10, 15)] and s.border[-1] == 0
+
+# the 16x16 ship of comet_01
+ART = bytes.fromhex('0101030206070f1b' '8080c04060e0f0d8' '3b7bfffdcf86040a' 'dcdeffbff3612050')
+
+def big_ships(s):
+    return [(r, c) for r in range(21) for c in range(31)
+            if b''.join(cell(s, r + y, c + x) for y in (0, 1) for x in (0, 1)) == ART]
+
+def only_ship(s):
+    """Its position, having checked nothing else is drawn."""
+    (r, c), = big_ships(s)
+    drawn = {(y, x) for y in range(22) for x in range(32) if any(cell(s, y, x))}
+    assert drawn == {(r, c), (r, c + 1), (r + 1, c), (r + 1, c + 1)}, drawn
+    return r, c
+
+@test
+def comet_01_flies_with_keys_and_joystick():
+    s = start('comet_01', frames=8)
+    assert only_ship(s) == (18, 15) and s.border[-1] == 0 and set(attrs(s, 0, 0, 704)) == {0x45}
+    for keys, joystick, want in (('o', 2, (18, 14)), ('p', 1, (18, 16)), ('q', 8, (17, 15)), ('a', 4, (19, 15)),
+                                 (('o', 'q'), 10, (17, 14))):
+        for held, value in ((keys, 0), (None, joystick)):
+            s = start('comet_01', frames=8)
+            s.key, s.kempston = held, value
+            while only_ship(s) == (18, 15): s.run_frames(1)
+            assert only_ship(s) == want, (keys, joystick, only_ship(s))
+    for keys, want in (('o', (18, 0)), ('p', (18, 30)), ('q', (0, 15)), ('a', (20, 15))):
+        s = start('comet_01'); hold(s, keys, 120)
+        assert only_ship(s) == want, keys
+    s = start('comet_01'); s.key = 'space'; s.run_frames(30)
+    assert only_ship(s) == (18, 15), 'fire does nothing yet'
+
+@test
+def comet_01_steps_every_three_frames():
+    s = start('comet_01', frames=8); s.key = 'o'
+    columns = []
+    for _ in range(31):
+        s.run_frames(1); columns.append(only_ship(s)[1])
+    assert columns[0] - columns[-1] == 10, columns
+
+@tries('g21_move_smear')
+def _():
+    assert ships(variant('g21_move_smear', ('LD B, 10', 'LD B, 3'))) == [(3, c) for c in range(32)]
+
+@tries('g21_move_erase')
+def _():
+    s = variant('g21_move_erase', ('    CALL erase_udg       ; rub out the old one\n', ''))
+    assert ships(s) == [(10, c) for c in range(32)]
+
+def frames_to_reach(s, column, limit=200):
+    for n in range(limit):
+        if ships(s) and ships(s)[0][1] == column: return n
+        s.run_frames(1)
+    raise AssertionError('never got there')
+
+@tries('g21_move_halt')
+def _():
+    once = frames_to_reach(start('g21_move_halt', frames=1), 31)
+    twice = frames_to_reach(start('g21_move_halt', ('    HALT  ', '    HALT\n    HALT  '), frames=1), 31)
+    assert 1.8 * once <= twice <= 2.2 * once, (once, twice)
+
+@tries('g21_move_vars')
+def _():
+    s = variant('g21_move_vars', ('INC (HL) ', 'DEC (HL) '), ('CP 31', 'CP 0'), ('ship_col: DEFB 0', 'ship_col: DEFB 31'))
+    assert ships(s) == [(20, 0)]
+
+@tries('g21_move_bounce')
+def _():
+    s = start('g21_move_bounce', ('    HALT\n', '    HALT\n    HALT\n'))
+    columns = [x[0][1] for x in track(s, 40) if x]
+    assert 18 <= columns[-1] - columns[0] <= 21, columns
+
+@tries('g22_key_one')
+def _():
+    s = start('g22_key_one', ('BIT 0, A', 'BIT 1, A'))
+    s.key = 'o'; s.run_frames(2); assert s.border[-1] == 2
+
+@tries('g22_key_move')
+def _():
+    # hold a key until the ship leaves the screen: the ROM stops the program with an error
+    for key, column in (('p', 31), ('o', 0)):
+        s = load_program('g22_key_move')
+        s.key = key; s.run_frames(20); s.key = None; s.run_frames(20)
+        report = ' '.join(s.text(range(22, 24)))
+        assert 'out of range' in report, (key, report)
+
+@tries('g22_key_edges')
+def _():
+    s = start('g22_key_edges', ('CP 31', 'CP 20'))
+    hold(s, 'p', 30); assert ships(s) == [(10, 20)]
+
+@tries('g22_key_four')
+def _():
+    s = start('g22_key_four')
+    hold(s, ('o', 'q'), 4)
+    (r, c), = ships(s)
+    assert r < 10 and c < 15 and 10 - r == 15 - c
+
+@tries('g22_read_input')
+def _():
+    s = start('g22_read_input', ('LD A, 2              ; red', 'LD A, 4              ; green'))
+    s.key = 'space'; s.run_frames(3); assert s.border[-1] == 4
+
+@tries('g22_kempston')
+def _():
+    s = start('g22_kempston', ('    BIT 1, A\n    JR Z, joy_right', '    BIT 0, A\n    JR Z, joy_right'),
+              ('joy_right:\n    BIT 0, A', 'joy_right:\n    BIT 1, A'))
+    stick(s, 1); assert ships(s)[0][1] < 15, 'right now goes left'
+
+@tries('comet_01')
+def _():
+    s = start('comet_01', ('SHIP_DELAY EQU 3', 'SHIP_DELAY EQU 1'), frames=8); s.key = 'o'
+    s.run_frames(10)
+    assert 15 - only_ship(s)[1] >= 9
 
 @test
 def every_try_exercise_has_a_test():

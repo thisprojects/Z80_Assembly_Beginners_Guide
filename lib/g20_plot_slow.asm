@@ -1,6 +1,6 @@
     ORG 0x8000
 
-    CALL 3503
+    CALL 0x0DAF
 again:
     HALT                 ; start at the top of a frame
     LD A, 2
@@ -49,7 +49,7 @@ bit_loop:
 
 plot_here:
     LD BC, (x)           ; C = x, B = y
-    CALL 8933
+    CALL 0x22E5
     RET
 
 x:  DEFB 0

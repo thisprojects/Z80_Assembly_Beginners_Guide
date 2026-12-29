@@ -4,7 +4,7 @@ A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the 
 
 - The zx-editor (the sibling `zx-editor` repo, which makes the book's graphics and music) is online at https://zx-editor.vercel.app/. Point readers there, not at a local server.
 - `z80_book.html`: the book. Code listings are `<pre><code>` blocks with syntax-highlight `<span>`s.
-- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`. `ship_data.asm` is a zx-editor UDG export ("data only"), included by `g19_zxe_udg`; do not edit it by hand. `zx-editor`'s `__tests__/asm/guide.test.ts` checks it against the exporter.
+- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`. `ship_data.asm` is a zx-editor UDG export ("data only"), included by `g19_zxe_udg`; do not edit it by hand. `zx-editor`'s `__tests__/asm/guide.test.ts` checks it against the exporter. `input.asm` (keys and Kempston, shown whole in chapter 22) is the same kind of file, for the game to `INCLUDE`.
 - `examples/`: early example files.
 - `tests/test_lib.py`: automated tests (emulated Z80 + real Spectrum ROM). See `tests/README.md`.
 - `tests/fuse/`: the Fuse check described below.
@@ -19,7 +19,7 @@ A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the 
 
 ## Conventions for code examples
 
-- Chapters 1-16 target the ZX Spectrum 48K. The graphics and games section (`intent/graphics-and-games.md`, programs named `gNN_name.asm`) targets the **128K**. The `gNN_` prefix is what makes both test layers use a 128K, so use it for every program in that section and nowhere else.
+- Chapters 1-16 target the ZX Spectrum 48K. The graphics and games section (`intent/graphics-and-games.md`, programs named `gNN_name.asm` and the game milestones `comet_NN.asm`) targets the **128K**. The `gNN_` and `comet_` prefixes are what make both test layers use a 128K, so use it for every program in that section and nowhere else.
 - Everything is assembled with **pasmo** (`sjasmplus` is only a cross-check in the tests).
 - In 128K programs: code and stack stay below `$C000` (the test limit is 16K from `0x8000`); when writing port `$7FFD`, keep `BANKM` (`$5B5C`) in step and never set bit 5; do not page bank 5 or 2 in at `$C000` (the test emulator reports it as a fault).
 - In chapters 1-16, a complete program starts with `ORG 0x8000`, calls `CALL debug_init` before printing anything, ends with `INCLUDE "debug_output.asm"` and then `END 0x8000`. `END <address>` is what makes `pasmo --tapbas` build a loader that runs the code. Without it the code loads but never runs.
@@ -52,6 +52,7 @@ It passes or fails by itself (exit code 0 or 1); nothing needs comparing by eye.
 - Fuse smooths the picture at its window size, so a pixel only has to be nearer to its own colour than to the other colour of its square; each square must also show its exact colours, brightness included, on at least one pixel.
 - The `Bytes:` line and `0 OK` report are part of the comparison. The loader line depends on the tape's path, which is why the emulator loads the very tape that Fuse does.
 - Flashing squares are accepted in either phase.
+- A picture that never stops moving (`g21_move_bounce`) is listed in `MOVING_PICTURES`: every shot must be a position the emulator passed through, and two must differ.
 - Borders that keep changing have their own rules in `MOVING_BORDERS`: `g17_border_cycle` (all eight colours), `g17_border_slow` (one colour, seen to change), `g20_plot_slow` (red over black). A new program like that needs a rule there.
 - Only the pictures at the end are checked. What `wait_key` and `key_scan` do after a key, and anything about sound, is not.
 - A failing program's last screenshot is in `OUT/shots/`, and the line says what differed.
@@ -78,8 +79,8 @@ Fuse 1.5.6's Mac front end intermittently crashes while creating its window. The
 
 ### Last full result
 
-On 2026-12-29 all 84 screens (83 programs in `lib/` and the 128K probe) and both key press checks passed. 18 programs needed more than one launch. That is a snapshot, not a rule; re-run after any change.
+On 2026-12-29 all 96 screens (95 programs in `lib/` and the 128K probe) and both key press checks passed. 19 programs needed more than one launch. That is a snapshot, not a rule; re-run after any change.
 
 ### What this does not cover
 
-Exact timing and frequencies, loading from a real tape (the tape is loaded by Fuse's own tape handling), what `wait_key` and `key_scan` do once a key is pressed, sound, and the five routine-only files except through the programs that include them.
+Exact timing and frequencies, loading from a real tape (the tape is loaded by Fuse's own tape handling), what `wait_key` and `key_scan` do once a key is pressed, sound, and the routine-only files except through the programs that include them.

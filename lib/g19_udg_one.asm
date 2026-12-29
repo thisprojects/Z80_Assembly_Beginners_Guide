@@ -1,11 +1,11 @@
     ORG 0x8000
 
-    CALL 3503            ; ROM: clear the screen
+    CALL 0x0DAF            ; ROM: clear the screen
     LD A, 2
-    CALL 5633            ; ROM: print to the upper screen
+    CALL 0x1601            ; ROM: print to the upper screen
 
     LD HL, ship_udg
-    LD (23675), HL       ; tell the ROM where the UDGs are
+    LD (0x5C7B), HL       ; tell the ROM where the UDGs are
     LD A, 144            ; the first UDG
     RST 0x10
     RET
