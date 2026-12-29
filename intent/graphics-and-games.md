@@ -1,7 +1,7 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
 Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) are done; 0.3 (experiments) is not. Parts A and B (chapters 17-22) are written, in `lib/g17_*` to
+0.2 (128K tooling) and 0.3 (experiments) are done. Parts A and B (chapters 17-22) are written, in `lib/g17_*` to
 `lib/g22_*`, `lib/comet_01.asm` and the book.
 
 ## Goal
@@ -85,8 +85,61 @@ exports assemble together in one program.
 
 ### 0.3 Two experiments before committing to the later chapters
 
-1. **Terrain scroll speed.** Measure copying a 24-column window to the hidden screen. Expected result: 25 frames per second, not 50.
-2. **Memory map.** Pre-shifted, masked 16x16 sprites cost 768 bytes per frame. Add up the real art before fixing the layout.
+**Done, 2026-12-29**, in Fuse 1.5.6 as a 128K. Programs: `tests/e01_scroll.asm` and `tests/e02_banks.asm` (their
+headers say how to run them). Times are in T-states and include the ROM's interrupt routine.
+
+#### Terrain scroll speed
+
+Copying a 24-column, 192-line window from a buffer to the hidden screen:
+
+| Method | T-states | Code | |
+|---|---|---|---|
+| `LDIR` a line at a time | 144,000 | small | over two frames on its own |
+| 24 `LDI`s in a loop | 105,000 | small | too slow once anything else is added |
+| Every line written out | 87,000 | 9.8K | code does not fit beside the buffer |
+| **One character row (8 lines) written out, looped** | **90,000** | **450 bytes** | **use this** |
+| Stack (`POP`/`PUSH`) | 65,000 | 4K or more | an interrupt writes into the picture; not for this guide |
+
+**25 frames per second, not 50**, as expected. Two frames are 141,800 T-states:
+
+| One terrain frame | T-states |
+|---|---|
+| Copy the window | 90,000 |
+| Draw the 2 new lines from the map | 8,500 |
+| 6 masked 16x16 sprites, three bytes wide | 20,900 |
+| Music: two ticks (3,300 average, 6,100 worst) | 9,000 |
+| **Left for movement, bullets, collisions, sound effects** | **13,400** |
+
+When this was measured the editor exported sprites a column at a time (two columns of two bytes), and six cost
+30,500, leaving 3,700. The export was changed afterwards (see below).
+The music figure is from the emulator, with a generated tune that starts a note on all three channels on every row.
+
+#### Memory map
+
+- One `pasmo --tapbas` tape fills `0x8000` to `0xFFFF`: the part from `0xC000` lands in bank 0, code there runs, and
+  it survives drawing on bank 7. **No custom loader is needed.**
+- Sprite data in slowed memory (`0x6000`) costs nothing measurable. The terrain buffer there costs 5,600 more.
+- A pre-shifted, masked 16x16 frame is 768 bytes three bytes wide (it was 960 in the old column layout). With four
+  shifts (2-pixel steps) it is 384.
+
+| Address | Size | Holds |
+|---|---|---|
+| `0x6000`-`0x7FFF` | 8K, slowed | Sprite frames, copied or built there at the start. The stack moves out |
+| `0x8000`-`0xBFFF` | 16K | Code (about 6K, an estimate), music player and tune (1.3K for the test tune), copy routine, terrain buffer (4.6K), stack |
+| `0xC000`-`0xFFFF` | bank 0 | Loaded from tape, used only when not drawing: title screen (6.75K), sprite originals, level map |
+
+The music stays below `0xC000` so it can be called while bank 7 is paged in.
+
+A sprite budget that fits the 8K: the ship in 6 frames with 8 shifts (4,608), 8 enemy and explosion frames with 4
+shifts (3,072) and 2 bullets with 4 shifts (256), 7,936 in all. Six enemy types each with 8 shifts would not fit.
+
+#### What this changes
+
+1. **The editor's sprite export was fixed** (`zx-editor`, `utils/spriteExport.ts`). It now writes a pixel row at a
+   time, three bytes wide for a pre-shifted 16x16, which is the layout measured above. 25.6 uses it directly.
+2. **So was its mask.** It was the inverse of the picture, so masking did the same as `OR`. It now also cuts a one
+   pixel outline, inside the sprite's own box: draw sprites with a one pixel margin. Chapter 26 uses it.
+3. The test emulator allows a program 16K from `0x8000`. It will need to allow bank 0 before the tape holds more.
 
 ---
 
@@ -680,7 +733,7 @@ make:
 ```asm
         INCLUDE "ship_sprite.asm"   ; ship_frame0_shift0 to ship_frame0_shift7
 ```
-The data is stored a column at a time, and shifted copies have two bytes per row in each column.
+The data is stored a pixel row at a time. Every shifted copy is one byte wider than the sprite.
 Includes a memory count: 8x speed costs 8x the space.
 
 ## Chapter 26: Masks and animation
@@ -1390,6 +1443,6 @@ bosses and power-ups, keys the player can redefine, and AY features not covered.
 | Risk | Plan |
 |---|---|
 | Terrain is too slow even at 25 fps | Fall back to narrow scrolling canyon walls at the edges, with stars between |
-| Sprite data does not fit | 4 shifts and 2-pixel horizontal steps (needs an editor option) |
+| Sprite data does not fit | 8 shifts for the ship only, 4 for the rest (see 0.3) |
 | Screen 1 and a paged data bank cannot both sit at `$C000` | Keep sprites and the terrain buffer below `$C000`; put music and title art in bank 0 |
 | About 120 programs is a lot of writing and testing | Ship Parts A to C first and review the level of difficulty |
