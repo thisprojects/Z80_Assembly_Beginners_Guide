@@ -4125,7 +4125,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE     <span class="comment">; 
     <span class="keyword">RET</span>                  <span class="comment">; back to BASIC</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>The border turns red and BASIC reports <code>0 OK</code>. BASIC keeps its own note of the border colour and knows nothing of your <code>OUT</code>, so the next time it uses the speaker, for a key click for instance, it puts its own colour back. <strong>Try:</strong> press a key and watch the border.</p>
+<p>The border turns red and BASIC reports <code>0 OK</code>. BASIC keeps its own note of the border colour and knows nothing of your <code>OUT</code>, so the next time it redraws, it puts its own colour back. <strong>Try:</strong> press a key. A 128K returns to its menu and the border is white again.</p>
 <h3 id="g17-border-rom">A Border That Stays</h3>
 <p>The ROM has a routine at <code>0x229B</code> that sets the border to the colour in A <em>and</em> updates the note BASIC keeps.</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
@@ -4135,7 +4135,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE     <span class="comment">; 
     <span class="keyword">RET</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>The border turns green, and BASIC now agrees that it is green. The new idea is calling a ROM routine to do a job properly. <strong>Try:</strong> a different colour, then press keys.</p>
+<p>The border turns green, and BASIC now agrees that it is green. The new idea is calling a ROM routine to do a job properly. <strong>Try:</strong> a different colour, then press a key. The 128K menu keeps your border.</p>
 <h3 id="g17-border-cycle">All Eight Colours</h3>
 <p>Count through the colours as fast as the machine can.</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000

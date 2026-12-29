@@ -8,8 +8,11 @@ BCD, interrupt, keyboard-scan and bit-banging programs from the later chapters, 
 interrupt (IM 2), and several instruction snippets quoted in the book's text.
 
 For the game chapters (17 onwards) it checks what each `gNN_*` program draws, that the book's listings
-match `lib/`, the drawing time the book quotes, and the emulated 128K itself (paging, both screens, AY,
-joystick, keys).
+match `lib/`, every "Try" exercise (the reader's edit is made to a copy of the source and run), the
+drawing time the book quotes, and the emulated 128K itself (paging, both screens, AY, joystick, keys).
+
+For chapters 1-16 it checks that every complete listing in the book is a file in `lib/`. Programs shown only
+in fragments have the lines the book leaves out recorded in `NOT_SHOWN` in `test_lib.py`.
 
 Needs `pasmo` and `sjasmplus` on the PATH, the Python `z80` package, and a 48K ROM image
 (found automatically inside Fuse.app on macOS, or set `Z80_ROM=/path/to/48.rom`). Programs named `gNN_*`
@@ -23,5 +26,7 @@ and `Z80_ROM128_1`):
 The bug-hunt programs are loaded through the BASIC loader produced by `--tapbas`, because what they print
 depends on it. The ROM's tape-reading routine is replaced, so real tape loading is not covered.
 
-Not covered: frequencies, memory contention (so timings are approximate), tape loading, and the "Try"
-exercises in the book. Listings of chapters 1-16 are not compared with `lib/` here.
+Not covered: frequencies, memory contention (so timings are approximate), tape loading, and the order of
+lines within fragment listings. What the border does after a key press on a 128K needs Fuse:
+`tests/fuse/key_after_return.py`. `lib/ship_data.asm` is compared with the editor's exporter by
+`zxe/__tests__/asm/guide.test.ts` in `zx-editor`.

@@ -236,11 +236,12 @@ def machine_for(name):
     return Spectrum128 if re.match(r'g\d\d_', name) else Spectrum
 
 
-def load_program(name, frames=600, folder=LIB):
+def load_program(name, frames=600, folder=LIB, tap=None):
     """Build the .tap as the book says (pasmo --tapbas), type LOAD "" at the BASIC prompt and let the loader
     run it. The ROM's tape-reading routine is replaced by copying each block straight into memory."""
-    tap = f'{TMP}/{name}.tap'
-    subprocess.run(['pasmo', '--tapbas', f'{folder}/{name}.asm', tap], check=True, capture_output=True, cwd=LIB)
+    if tap is None:
+        tap = f'{TMP}/{name}.tap'
+        subprocess.run(['pasmo', '--tapbas', f'{folder}/{name}.asm', tap], check=True, capture_output=True, cwd=LIB)
     data, blocks, i = open(tap, 'rb').read(), [], 0
     while i < len(data):
         n = data[i] | data[i + 1] << 8
@@ -1008,6 +1009,228 @@ def g_listings_in_the_book_match_lib():
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
+
+
+# ---- the book and lib/, chapters 1-16 ------------------------------------------
+def book_listings():
+    book = open(os.path.join(ROOT, 'z80_book.html')).read()
+    return [code_lines(html.unescape(re.sub(r'<[^>]+>', '', x))) for x in re.findall(r'<pre><code>(.*?)</code></pre>', book, re.S)]
+
+def code_lines(text):
+    """Code only: comments and spacing are allowed to differ."""
+    return [' '.join(l.split(';')[0].split()) for l in text.split('\n') if l.split(';')[0].strip()]
+
+def lib_lines(name):
+    return code_lines(open(f'{LIB}/{name}.asm').read())
+
+SCAFFOLD = {'ORG 0x8000', 'CALL debug_init', 'RET', 'INCLUDE "debug_output.asm"', 'END 0x8000'}
+
+# Programs the book shows only in fragments, with the lines of lib/ it leaves out. If this test fails, either
+# the book and lib/ have drifted apart (fix that) or a line was left out on purpose (record it here).
+NOT_SHOWN = {
+    'shifts': ['LD HL, label_x10', 'LD HL, label_double', 'LD HL, label_half', 'LD HL, label_sra', 'label_x10: DB "x10: ", 0', 'label_double: DB "double: ", 0', 'label_half: DB "half: ", 0', 'label_sra: DB "sra: ", 0'],
+    'cond_calls': ['LD HL, label_a', 'CALL print_if_nonzero', 'LD HL, label_b', 'CALL print_if_nonzero', 'LD HL, label_c', 'label_a: DB "a=", 0', 'label_b: DB "b=", 0', 'label_c: DB "c=", 0'],
+    'sixteen_bit': ['JR compare_done', 'different:', 'compare_done:', 'LD HL, 500', 'LD DE, 300', 'JR C, smaller', 'LD HL, msg_ge', 'JR cmp_print', 'smaller:', 'LD HL, msg_lt', 'cmp_print:', 'LD HL, 1', 'LD DE, 2', 'LD BC, 9', 'LD BC, 1', 'JR NZ, not_zero', 'LD HL, msg_bc_zero', 'not_zero:', 'msg_equal: DB "counter ok", 0', 'msg_different: DB "counter wrong", 0', 'msg_ge: DB "500 >= 300", 0', 'msg_lt: DB "500 < 300", 0', 'msg_bc_zero: DB "bc zero", 0'],
+    'block_ops': ['LD HL, label_copy', 'LD HL, dest', 'LD HL, label_find', 'JR find_done', 'not_found:', 'find_done:', 'LD HL, label_miss', "LD A, 'z'", 'JR Z, miss_found', 'miss_found:', 'LD HL, label_shift', 'LD HL, buf', 'shift_loop:', 'DJNZ shift_loop', 'label_copy: DB "copy: ", 0', 'label_find: DB "find: ", 0', 'label_miss: DB "miss: ", 0', 'label_shift: DB "shift: ", 0'],
+    'error_codes': ['JR first_done', 'report_error:', 'LD HL, msg_bad', 'first_done:', 'JR NZ, report_error2', 'JR second_done', 'report_error2:', 'LD HL, msg_bad', 'second_done:', 'msg_ok: DB "index ok", 0', 'msg_bad: DB "index out of range", 0'],
+    'wide_add': ['difference: DS 4', 'msg_done: DB "32-bit add and subtract done", 0'],
+    'letter_case': ['LD HL, label_and', 'LD HL, label_or', 'LD HL, label_xor', 'LD HL, label_cpl', 'LD HL, label_res', 'LD HL, label_set', 'LD HL, label_bit', "LD A, 'q'", 'JR Z, is_upper', 'LD HL, msg_lower', 'JR show_case', 'is_upper:', 'LD HL, msg_upper', 'show_case:', 'LD HL, label_mem', 'label_and: DB "AND: ", 0', 'label_or: DB "OR: ", 0', 'label_xor: DB "XOR: ", 0', 'label_cpl: DB "CPL: ", 0', 'label_res: DB "RES: ", 0', 'label_set: DB "SET: ", 0', 'label_bit: DB "BIT: ", 0', 'label_mem: DB "memory: ", 0', 'msg_upper: DB "upper", 0', 'msg_lower: DB "lower", 0'],
+    'average': ['LD HL, label_1', 'CALL show_average', 'LD HL, label_2', 'LD A, 50', 'CALL show_average', 'LD HL, label_3', 'CALL show_average', 'LD HL, label_4', 'CALL show_average', 'show_average:', 'JR C, show_error', 'JR show_done', 'show_error:', 'LD HL, msg_error', 'show_done:', 'label_1: DB "100 / 4: ", 0', 'label_2: DB "50 / 0: ", 0', 'label_3: DB "255 / 2: ", 0', 'label_4: DB "9 / 3: ", 0', 'msg_error: DB "error", 0', 'INCLUDE "divide.asm"'],
+    'structures': ['LD (IX+PLAYER_HP), 10', 'LD A, (player1 + PLAYER_HP)', 'LD A, (player1 + PLAYER_X)', 'LD A, (players + 3 * PLAYER_SIZE + PLAYER_HP)'],
+}
+
+@test
+def every_complete_listing_in_the_book_is_a_lib_file():
+    files = [lib_lines(n) for n in PROGRAMS]
+    whole = [x for x in book_listings() if any(l.startswith('ORG ') for l in x) and any(l.startswith('END ') for l in x)]
+    assert len(whole) >= 60, len(whole)
+    wrong = [x[:4] for x in whole if x not in files]
+    assert not wrong, wrong
+
+@test
+def fragment_programs_leave_out_only_the_recorded_lines():
+    listings = book_listings()
+    shown = {l for x in listings for l in x}
+    wrong = {}
+    for name in (*PROGRAMS, *ROUTINES):
+        if re.match(r'g\d\d_', name) or name == 'ship_data': continue       # tested with chapters 17-20
+        lines = lib_lines(name)
+        missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
+        if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
+    assert not wrong, wrong
+
+@test
+def string_tools_listings_join_up_into_the_lib_file():
+    listings = book_listings()
+    start = next(i for i, x in enumerate(listings) if x and x[0].startswith('ORG') and lib_lines('string_tools')[:len(x)] == x)
+    assert sum(listings[start:start + 4], []) == lib_lines('string_tools')
+
+
+# ---- the "Try" exercises of chapters 17-20 --------------------------------------
+def variant(name, *changes, frames=None):
+    """lib/<name>.asm with the reader's edit made, then run. `frames` for programs that never return."""
+    src = open(f'{LIB}/{name}.asm').read()
+    for old, new in changes:
+        assert old in src, (name, old)
+        src = src.replace(old, new, 1)
+    _n[0] += 1
+    code, sym = sjasm(f'try{_n[0]}', src)
+    s = Spectrum128()
+    if frames: s.run_frames(frames, code)
+    else: s.run(code)
+    return s
+
+TRIES = {}
+def tries(name):
+    def add(fn):
+        TRIES[name] = fn
+        fn.__name__ = f'try_{name}'
+        return test(fn)
+    return add
+
+@tries('g17_border_red')
+def _():
+    assert variant('g17_border_red', ('LD A, 2', 'LD A, 5'), frames=3).border == [5]
+
+@tries('g17_border_return')
+def _():
+    # "press a key": on the 48K ROM here; the 128K is checked by tests/fuse/key_after_return.py
+    s = load_program('g17_border_return')
+    s.border.clear(); s.put(0x5C08, [13]); s.put(0x5C3B, [s.rd(0x5C3B) | 0x20]); s.run_frames(50)
+    assert s.border and s.border[-1] == 7, s.border
+
+@tries('g17_border_rom')
+def _():
+    s = variant('g17_border_rom', ('LD A, 4', 'LD A, 1'))
+    assert s.border[-1] == 1 and (s.rd(0x5C48) >> 3) & 7 == 1
+
+@tries('g17_border_cycle')
+def _():
+    s = variant('g17_border_cycle', ('    INC A\n', '    INC A\n    INC A\n'), frames=1)
+    assert s.border[:6] == [0, 2, 4, 6, 0, 2]
+
+@tries('g17_border_slow')
+def _():
+    s = variant('g17_border_slow', ('LD B, 50', 'LD B, 5'), frames=1)
+    s.run_frames(25)
+    assert s.border == [1, 2, 3, 4, 5, 6], s.border
+
+@tries('g18_cls_blue')
+def _():
+    assert variant('g18_cls_blue', ('0x0F', '0x17')).rd(0x5800) == 0x17
+
+@tries('g18_attr_byte')
+def _():
+    s = variant('g18_attr_byte', ('(0x5800)', '(0x581F)'))
+    assert attrs(s, 0, 30, 2) == [0x38, 0x10]
+
+@tries('g18_attr_row')
+def _():
+    s = variant('g18_attr_row', ('LD B, 32', 'LD B, 64'))
+    assert attrs(s, 0, 0, 65) == [0x20] * 64 + [0x38]
+
+@tries('g18_attr_fill')
+def _():
+    s = variant('g18_attr_fill', ('0x5800', '0x5820'), ('0x5801', '0x5821'), ('767', '735'))
+    assert attrs(s, 0, 0, 32) == [0x38] * 32 and attrs(s, 1, 0, 736) == [0x08] * 736
+    assert s.rd(0x5B00) == s._boot[44 + 0x5B00]
+
+@tries('g18_attr_xy')
+def _():
+    s = variant('g18_attr_xy', ('    LD (HL), 0x30        ; yellow paper\n',
+                                '    LD (HL), 0x30\n    LD B, 2\n    LD C, 3\n    CALL attr_addr\n    LD (HL), 0x10\n'))
+    assert attrs(s, 10, 12) == [0x30] and attrs(s, 2, 3) == [0x10]
+
+@tries('g18_colour_bits')
+def _():
+    assert attrs(variant('g18_colour_bits', ('%01110000', '%00110000')), 0, 1) == [0x30]
+
+@tries('g19_print_char')
+def _():
+    s = variant('g19_print_char', ("    LD A, 'A'\n    RST 0x10             ; ROM: print the character in A\n",
+                                   "    LD A, 'J'\n    RST 0x10\n    LD A, 'S'\n    RST 0x10\n"))
+    assert s.text() == ['JS']
+
+@tries('g19_print_at')
+def _():
+    for row, col in ((0, 0), (0, 31), (21, 0), (21, 31)):
+        t = variant('g19_print_at', ('LD A, 10', f'LD A, {row}'), ('LD A, 15', f'LD A, {col}')).text()
+        assert t[row] == ' ' * col + '*', (row, col, t)
+
+@tries('g19_print_ink')
+def _():
+    s = variant('g19_print_ink', ('LD A, 16 ', 'LD A, 17 '))
+    assert attrs(s, 0, 0) == [0x37], 'yellow paper, white ink'
+
+@tries('g19_udg_one')
+def _():
+    s = variant('g19_udg_one', ('%11011011', '%10011001'), ('%01100110', '%11100111'))
+    assert cell(s, 0, 0) == bytes([0x18, 0x18, 0x3C, 0x7E, 0x99, 0xFF, 0xE7, 0x42])
+
+@tries('g19_udg_xy')
+def _():
+    old = open(f'{LIB}/g19_udg_xy.asm').read()
+    calls = old[old.index('    LD B, 5  '):old.index('    RET\n')]
+    s = variant('g19_udg_xy', (calls, '    LD B, 4\n    LD C, 2\nfive:\n    CALL draw_udg\n    INC C\n    LD A, C\n'
+                                      '    CP 7\n    JR NZ, five\n'))
+    assert [cell(s, 4, c) == SHIP for c in range(1, 8)] == [False] + [True] * 5 + [False]
+
+@tries('g19_udg_big')
+def _():
+    plain, swapped = run_program('g19_udg_big'), variant('g19_udg_big', ('LD E, 144', 'LD E, 145'), ('LD E, 145            ; top right', 'LD E, 144'))
+    assert cell(swapped, 10, 15) == cell(plain, 10, 16) and cell(swapped, 10, 16) == cell(plain, 10, 15)
+
+@tries('g19_zxe_udg')
+def _():
+    data = open(f'{LIB}/ship_data.asm').read()
+    assert '$01,$01,$03' in data
+    s = variant('g19_zxe_udg', ('    INCLUDE "ship_data.asm"\n', data.replace('$01,$01,$03', '$FF,$FF,$FF')))
+    assert cell(s, 10, 15)[:3] == bytes([255] * 3), 'the new drawing, with the program unchanged'
+
+@tries('g20_plot_one')
+def _():
+    assert dots(variant('g20_plot_one', ('LD C, 128', 'LD C, 0'), ('LD B, 88', 'LD B, 0'))) == {(0, 0)}
+
+@tries('g20_plot_line')
+def _():
+    s = variant('g20_plot_line', ('LD B, 88', 'LD B, C'), ('    JR NZ, line', '    LD A, C\n    CP 176\n    JR NZ, line'))
+    assert dots(s) == {(i, i) for i in range(176)}
+
+@tries('g20_plot_sprite_row')
+def _():
+    s = variant('g20_plot_sprite_row', ('%10110101', '%11111111'))
+    assert dots(s) == {(124 + i, 88) for i in range(8)}
+
+@tries('g20_plot_sprite')
+def _():
+    assert dots(variant('g20_plot_sprite', ('LD A, 124', 'LD A, 125'))) == ship_dots(125, 92)
+
+def red_band_tstates(calls):
+    """T-states between the OUT that turns the border red and the one that turns it black."""
+    src = open(f'{LIB}/g20_plot_slow.asm').read()
+    one = '    CALL plot_sprite\n'
+    assert src.count(one) == 1
+    _n[0] += 1
+    code, _ = sjasm(f'band{_n[0]}', src.replace(one, one * calls))
+    red = 0x8000 + code.index(bytes([0x3E, 2, 0xD3, 0xFE])) + 2
+    black = 0x8000 + code.index(bytes([0xAF, 0xD3, 0xFE])) + 1
+    s = Spectrum128(); m = s.m
+    s.put(0x8000, code); m.sp = s.STACK; m.iff1 = m.iff2 = False; m.pc = 0x8000 + code.index(bytes([0x76])) + 1
+    m.set_breakpoint(red); m.ticks_to_stop = 1_000_000; m.run(); assert m.pc == red
+    m.clear_breakpoint(red); m.set_breakpoint(black); m.ticks_to_stop = 1_000_000; m.run(); assert m.pc == black
+    return 1_000_000 - m.ticks_to_stop
+
+@tries('g20_plot_slow')
+def _():
+    once, twice = red_band_tstates(1), red_band_tstates(2)
+    assert 1.9 * once < twice < 2.1 * once and twice < Spectrum128.TSTATES, (once, twice)
+
+@test
+def every_try_exercise_has_a_test():
+    book = open(os.path.join(ROOT, 'z80_book.html')).read()
+    section = book[book.index('<section id="chapter-17">'):book.index('<section id="conclusion-what-you-gain">')]
+    with_try = [part.split('"')[0].replace('-', '_') for part in section.split('<h3 id="')[1:] if '<strong>Try:</strong>' in part]
+    assert sorted(with_try) == sorted(TRIES), set(with_try) ^ set(TRIES)
 
 
 # ---- the emulated 128K itself ---------------------------------------------------
