@@ -189,7 +189,9 @@ MOVING_PICTURES = {'g21_move_bounce': 150, 'g24_erase': 400, 'g24_xor': 400, 'g2
                    'g25_zxe_sprite': 500, 'g26_anim_two': 10, 'g26_anim_delay': 500, 'g26_anim_bank': 20,
                    'g27_flip': 120, 'g27_main_loop': 240, 'g27_budget': 240,
                    'g28_star_one': 200, 'g28_star_table': 200, 'g28_random': 200, 'g28_parallax': 200, 'comet_02': 200,
-                   'g29_enemy_one': 200, 'g29_enemy_table': 200, 'g29_enemy_zigzag': 200, 'g29_enemy_home': 200}
+                   'g29_enemy_one': 200, 'g29_enemy_table': 200, 'g29_enemy_zigzag': 200, 'g29_enemy_home': 200,
+                   'g30_bullets_enemies': 200, 'g30_explode': 200}
+STOP_AFTER = {'comet_03': 150}                    # never repeats: a copy that freezes after this many loops
 MAY_VANISH = {'g24_erase'}                          # it flickers: a shot may show it rubbed out
 SLOW = {'g23_fill_slow': 6400}                      # frames before the picture stops changing
 
@@ -197,11 +199,34 @@ MOVING_BORDERS = {'g17_border_cycle': stripes, 'g17_border_slow': any_one_colour
                   'g24_compare': red_green_black, 'g27_budget': red_blue_black}
 
 
+def stopping_copy(source, loops, path):
+    """The program, stopping for good after `loops` turns of its main loop. What is on the screen then
+    depends only on the number of turns, so it can be compared exactly."""
+    text = open(source).read()
+    assert text.count('    CALL flip\n    JR main\n') == 1, source
+    open(path, 'w').write(text.replace('    CALL flip\n    JR main\n', f'''    CALL flip
+    LD HL, (tm_loops)
+    INC HL
+    LD (tm_loops), HL
+    LD DE, {loops}
+    OR A
+    SBC HL, DE
+    JP NZ, main
+tm_stop:
+    JR tm_stop
+tm_loops: DEFW 0
+'''))
+    return path
+
+
 class Case:
     def __init__(self, T, name, out):
         self.name, folder = name, os.path.join(ROOT, 'tests') if name == PROBE else T.LIB
         self.tap = f'{out}/taps/{name}.tap'
-        subprocess.run(['pasmo', '--tapbas', f'{folder}/{name}.asm', self.tap], check=True, capture_output=True, cwd=T.LIB)
+        source = f'{folder}/{name}.asm'
+        if name in STOP_AFTER:
+            source = stopping_copy(source, STOP_AFTER[name], f'{out}/taps/{name}.asm')
+        subprocess.run(['pasmo', '-I', T.LIB, '--tapbas', source, self.tap], check=True, capture_output=True, cwd=T.LIB)
         self.machine = '128' if T.machine_for(name) is T.Spectrum128 else '48'
         self.frames = SLOW.get(name)
         emulated = T.load_program(name, frames=self.frames or 600, tap=self.tap)
@@ -377,11 +402,13 @@ def main():
     if everything:                                  # the key press checks of chapter 17
         if subprocess.run([sys.executable, f'{HERE}/key_after_return.py', f'{out}/keys']).returncode:
             failed.append('key_after_return')
+        import frame_rate                           # do the game loops keep 50 pictures a second?
+        failed += [f'frame_rate:{n}' for n in frame_rate.run(f'{out}/frames')]
     slowest = sorted(times, key=lambda n: -sum(times[n][:2]))[:3]
     print(f'\ntook {time.time() - began:.0f} s; preparing {sum(t[0] for t in times.values()):.0f} s; '
           f'slowest: {", ".join(f"{n} {sum(times[n][:2]):.0f} s" for n in slowest)}')
     ran = len(names) - len(skipped)
-    print(f'{ran - len([f for f in failed if f != "key_after_return"])}/{ran} screens matched'
+    print(f'{ran - len([f for f in failed if f in names])}/{ran} screens matched'
           f'{f"; skipped as unchanged: {len(skipped)}" if skipped else ""}'
           f'{"; failed: " + " ".join(failed) if failed else ""}'
           f'{"; needed more than one launch: " + str(len(relaunched)) if relaunched else ""}')

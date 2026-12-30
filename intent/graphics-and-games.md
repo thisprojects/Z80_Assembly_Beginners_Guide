@@ -1,8 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
 Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 29 are written, in `lib/g17_*` to
-`lib/g29_*`, `lib/comet_01.asm`, `lib/comet_02.asm` and the book.
+0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 30 are written, in `lib/g17_*` to
+`lib/g30_*`, `lib/comet_01.asm` to `lib/comet_03.asm` and the book.
 
 ## Goal
 
@@ -1071,6 +1071,10 @@ bul_loop:
 ```
 
 **Milestone 3:** `comet_03`, you can shoot enemies and they can hit you.
+
+(Measured in Fuse: the loop holds 50 pictures a second with the ship, 3 aliens, 12 stars and the bullets. A fourth
+alien made three frames in four late. Sound and scrolling will need time found for them, probably by making
+`draw_masked` faster.)
 
 ## Part F: sound and music
 

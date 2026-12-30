@@ -413,6 +413,15 @@ tr.highlight-row {
 <li><a href="#g29-enemy-zigzag">Zigzag</a></li>
 <li><a href="#g29-enemy-home">Coming For You</a></li>
 </ul></li>
+<li><a href="#30-collisions-and-explosions">30. Collisions and Explosions</a>
+<ul>
+<li><a href="#g30-hit-point">Is a Point in a Box?</a></li>
+<li><a href="#g30-hit-box">Do Two Boxes Overlap?</a></li>
+<li><a href="#g30-hit-fair">Be Fair</a></li>
+<li><a href="#g30-bullets-enemies">Shoot Them</a></li>
+<li><a href="#g30-explode">Explosions</a></li>
+<li><a href="#comet-03">Milestone: Shoot and Be Shot</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -8053,7 +8062,7 @@ RECORD <span class="directive">EQU</span> 5              <span class="comment">;
     <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>Four ships drift from side to side, perfectly steady. This is the loop the game will use. <code>HALT</code> comes just before <code>flip</code>, so the swap happens while the television is at the top of the picture. <strong>Try:</strong> <code>SHIPS EQU 8</code>.</p>
+<p>Four ships drift from side to side, perfectly steady. This is the loop the game will use. <code>HALT</code> comes just before <code>flip</code>, so the swap happens while the television is at the top of the picture. <strong>Try:</strong> <code>SHIPS EQU 6</code>, then 8. With 8, a real 128K cannot do the work in one frame, so the ships move at half speed, though they still do not flicker.</p>
 <h3 id="g27-budget">How Much Fits in a Frame</h3>
 <p>Colour the border while working: red while erasing, blue while drawing, black when done. The height of the colours is time used out of the frame.</p>
 <pre><code>SHIPS <span class="directive">EQU</span> 6               <span class="comment">; up to 12</span>
@@ -8161,7 +8170,7 @@ RECORD <span class="directive">EQU</span> 5              <span class="comment">;
     <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>For six ships, erasing takes about 12,000 T-states and drawing about 37,500, some 50,000 of the 70,908 in a 128K frame. Only the end of the red shows, because a frame starts above the top of the visible border. <strong>Try:</strong> <code>SHIPS EQU 12</code>. The work now takes more than a frame, so the picture changes every second frame: the ships move at half speed, but they still do not flicker.</p>
+<p>For six ships, erasing takes about 12,000 T-states and drawing about 37,500, some 50,000 of the 70,908 in a 128K frame. Only the end of the red shows, because a frame starts above the top of the visible border. A real 128K also slows the Z80 down while it writes to a screen, so the work takes somewhat longer than these figures. <strong>Try:</strong> <code>SHIPS EQU 12</code>. The work now takes more than a frame, so the picture changes every second frame: the ships move at half speed, but they still do not flicker.</p>
 </section>
 
 
@@ -9528,6 +9537,965 @@ BULLETS <span class="directive">EQU</span> 6
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>The alien slides towards you as it falls. It moves 1 pixel a frame to your 2, so you can get away. Nothing happens if it reaches you: that is the next chapter. <strong>Try:</strong> remove <code>CALL home</code>, and it hangs where it started.</p>
+</section>
+
+
+<section id="chapter-30">
+<h1 id="30-collisions-and-explosions">30. Collisions and Explosions</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-30">In High-Level Languages</h2>
+<p>You call <code>a.overlaps(b)</code>, and a library plays the explosion.</p>
+<h2 id="in-z80-assembly-30">In Z80 Assembly on the ZX Spectrum</h2>
+<p>A collision is two subtractions and two comparisons. An explosion is an object with a timer.</p>
+<h3 id="g30-hit-point">Is a Point in a Box?</h3>
+<p>A game asks "did they touch?" by comparing numbers, not pictures. Start with one point, the middle of your ship, and one box, the 16x16 square round an alien. Subtract the box's left edge from the point's x: inside means a result from 0 to 15. A point to the left gives a negative result, which in a byte is a large number, so a single <code>CP 16</code> covers both sides.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> touching        <span class="comment">; A = 2 (red) or 0 (black)</span>
+    <span class="keyword">OUT</span> (254), A         <span class="comment">; the border</span>
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> show_alien
+    <span class="keyword">CALL</span> draw_ship
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; is the middle of the ship inside the alien&#x27;s box?    out: A = border colour</span>
+<span class="label">touching:</span>
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">ADD</span> A, 8             <span class="comment">; the middle of the ship, across</span>
+    <span class="keyword">LD</span> HL, alien+1
+    <span class="keyword">SUB</span> (HL)             <span class="comment">; how far right of the box&#x27;s left edge</span>
+    <span class="keyword">CP</span> 16                <span class="comment">; a point to the left wraps round to a big number</span>
+    <span class="keyword">JR</span> NC, miss
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">ADD</span> A, 8             <span class="comment">; and down</span>
+    <span class="keyword">LD</span> HL, alien+2
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">CP</span> 16
+    <span class="keyword">JR</span> NC, miss
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">RET</span>
+<span class="label">miss:</span>
+    <span class="keyword">XOR</span> A
+    <span class="keyword">RET</span>
+
+<span class="label">alien:</span> <span class="directive">DEFB</span> 1, 120, 80, 0, 255, 0, 255, 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Fly into the alien. The border turns red while the middle of your ship is inside its box. <strong>Try:</strong> <code>alien: DEFB 1, 40, 80</code>, to move it.</p>
+<h3 id="g30-hit-box">Do Two Boxes Overlap?</h3>
+<p>Two boxes of the same size overlap if they are less than one width apart, in either direction, and the same goes for height. Add <code>HITBOX-1</code> to the difference, and the near enough values become 0 to <code>2*HITBOX-2</code>, again tested with one <code>CP</code>.</p>
+<pre><code>HITBOX <span class="directive">EQU</span> 16                <span class="comment">; the width and height of a box</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> touching        <span class="comment">; A = 2 (red) or 0 (black)</span>
+    <span class="keyword">OUT</span> (254), A         <span class="comment">; the border</span>
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> show_alien
+    <span class="keyword">CALL</span> draw_ship
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; out: A = border colour</span>
+<span class="label">touching:</span>
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">LD</span> B, A              <span class="comment">; B = y, C = x of the ship</span>
+    <span class="keyword">LD</span> A, (alien+1)
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, (alien+2)
+    <span class="keyword">LD</span> D, A              <span class="comment">; D = y, E = x of the alien</span>
+    <span class="keyword">CALL</span> hit_box
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">RET</span> C
+    <span class="keyword">XOR</span> A
+    <span class="keyword">RET</span>
+
+<span class="comment">; do two boxes overlap?  in: B, C and D, E    out: carry set if so    changes A</span>
+<span class="label">hit_box:</span>
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">SUB</span> E                <span class="comment">; how far apart across, either way</span>
+    <span class="keyword">ADD</span> A, HITBOX-1         <span class="comment">; now 0 to 2*HITBOX-2 if near enough</span>
+    <span class="keyword">CP</span> 2*HITBOX-1
+    <span class="keyword">RET</span> NC
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">SUB</span> D
+    <span class="keyword">ADD</span> A, HITBOX-1
+    <span class="keyword">CP</span> 2*HITBOX-1
+    <span class="keyword">RET</span>
+
+<span class="label">alien:</span> <span class="directive">DEFB</span> 1, 120, 80, 0, 255, 0, 255, 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Now any touch of the two squares counts, even when the pictures themselves have not met. <strong>Try:</strong> <code>HITBOX EQU 4</code>.</p>
+<h3 id="g30-hit-fair">Be Fair</h3>
+<p>The corners of both pictures are empty. A player who is "hit" by empty space feels cheated, so use boxes smaller than the pictures.</p>
+<pre><code>HITBOX <span class="directive">EQU</span> 10                <span class="comment">; smaller than the 16x16 pictures</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> touching        <span class="comment">; A = 2 (red) or 0 (black)</span>
+    <span class="keyword">OUT</span> (254), A         <span class="comment">; the border</span>
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> show_alien
+    <span class="keyword">CALL</span> draw_ship
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; out: A = border colour</span>
+<span class="label">touching:</span>
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">LD</span> B, A              <span class="comment">; B = y, C = x of the ship</span>
+    <span class="keyword">LD</span> A, (alien+1)
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, (alien+2)
+    <span class="keyword">LD</span> D, A              <span class="comment">; D = y, E = x of the alien</span>
+    <span class="keyword">CALL</span> hit_box
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">RET</span> C
+    <span class="keyword">XOR</span> A
+    <span class="keyword">RET</span>
+
+<span class="comment">; do two boxes overlap?  in: B, C and D, E    out: carry set if so    changes A</span>
+<span class="label">hit_box:</span>
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">SUB</span> E                <span class="comment">; how far apart across, either way</span>
+    <span class="keyword">ADD</span> A, HITBOX-1         <span class="comment">; now 0 to 2*HITBOX-2 if near enough</span>
+    <span class="keyword">CP</span> 2*HITBOX-1
+    <span class="keyword">RET</span> NC
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">SUB</span> D
+    <span class="keyword">ADD</span> A, HITBOX-1
+    <span class="keyword">CP</span> 2*HITBOX-1
+    <span class="keyword">RET</span>
+
+<span class="label">alien:</span> <span class="directive">DEFB</span> 1, 120, 80, 0, 255, 0, 255, 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>You can now brush past. Only the number changed. <strong>Try:</strong> <code>HITBOX EQU 6</code>.</p>
+<h3 id="g30-bullets-enemies">Shoot Them</h3>
+<p>Every bullet in the air is checked against every living alien: a loop inside a loop, with <code>IX</code> walking the bullets and <code>HL</code> the aliens. A bullet is small, so the point-in-box test suits it.</p>
+<pre><code>ALIENS     <span class="directive">EQU</span> 5
+FIRE_DELAY <span class="directive">EQU</span> 10
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship
+    <span class="keyword">CALL</span> erase_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">rub_out:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> rub_out
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> move_shots
+    <span class="keyword">CALL</span> cool
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 4, A             <span class="comment">; fire</span>
+    <span class="keyword">CALL</span> NZ, fire
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">update:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> drift
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> update
+    <span class="keyword">CALL</span> check_hits
+    <span class="keyword">CALL</span> show_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">show:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> show_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> show
+    <span class="keyword">CALL</span> draw_ship
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="label">cool:</span>
+    <span class="keyword">LD</span> HL, cooldown
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span>
+
+<span class="label">fire:</span>
+    <span class="keyword">LD</span> A, (cooldown)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+    <span class="keyword">LD</span> DE, OBJECT
+<span class="label">look:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, free
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> look
+    <span class="keyword">RET</span>
+<span class="label">free:</span>
+    <span class="keyword">LD</span> A, FIRE_DELAY
+    <span class="keyword">LD</span> (cooldown), A
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> (IX+1), A
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">SUB</span> 8
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; every bullet against every alien</span>
+<span class="label">check_hits:</span>
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+<span class="label">each_shot:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, next_shot
+    <span class="keyword">LD</span> A, (IX+1)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> E, A              <span class="comment">; the middle of the bullet, across</span>
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> D, A              <span class="comment">; and down</span>
+    <span class="keyword">LD</span> HL, aliens
+    <span class="keyword">LD</span> C, ALIENS
+<span class="label">each_alien:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CP</span> 1                 <span class="comment">; only a living alien can be hit</span>
+    <span class="keyword">JR</span> NZ, next_alien
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, E
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">CP</span> 16
+    <span class="keyword">JR</span> NC, missed
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, D
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">CP</span> 16
+    <span class="keyword">JR</span> NC, missed
+    <span class="keyword">POP</span> HL
+    <span class="keyword">LD</span> (HL), 0           <span class="comment">; the alien is gone</span>
+    <span class="keyword">LD</span> (IX+0), 0         <span class="comment">; the bullet is used up</span>
+    <span class="keyword">JR</span> next_shot
+<span class="label">missed:</span>
+    <span class="keyword">POP</span> HL
+<span class="label">next_alien:</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">POP</span> DE
+    <span class="keyword">DEC</span> C
+    <span class="keyword">JR</span> NZ, each_alien
+<span class="label">next_shot:</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> DE
+    <span class="keyword">DJNZ</span> each_shot
+    <span class="keyword">RET</span>
+
+<span class="comment">; one line down, and back to the top    in: IX</span>
+<span class="label">drift:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 1
+    <span class="keyword">RET</span> NZ               <span class="comment">; dead ones do not move</span>
+    <span class="keyword">INC</span> (IX+2)
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">CP</span> 177
+    <span class="keyword">RET</span> C
+    <span class="keyword">LD</span> (IX+2), 0
+    <span class="keyword">RET</span>
+
+<span class="label">cooldown:</span> <span class="directive">DEFB</span> 0
+<span class="label">aliens:</span>
+    <span class="directive">DEFB</span> 1, 24, 0, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 72, 70, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 120, 30, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 168, 100, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 216, 50, 0, 255, 0, 255, 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;shots.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Fire and fly from side to side. Each hit removes the alien and the bullet. <strong>Try:</strong> remove <code>LD (IX+0), 0 ; the bullet is used up</code>, for shots that go straight through.</p>
+<h3 id="g30-explode">Explosions</h3>
+<p>In the Player Sprite Editor in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a>, draw three 16x16 frames of an explosion, name the file <code>boom</code>, turn <strong>Include Mask</strong>, <strong>Pre-shifts</strong> and <strong>Lookup Table</strong> on, and export <code>boom_sprite.asm</code>. An object now has a third state: 2, exploding, with a count of frames left in <code>+7</code>. These routines go in <code>boom.asm</code>:</p>
+<pre><code><span class="comment">; Explosions, from Chapter 30. Needs objects.asm, masked.asm, screen128.asm, alien.asm and boom_sprite.asm</span>
+<span class="comment">; an object with +0 = 2 is exploding, and +7 counts its frames down</span>
+BOOM_TIME <span class="directive">EQU</span> 12          <span class="comment">; 3 pictures, 4 frames each</span>
+
+<span class="comment">; in: A = picture (0-2), B = y, C = x    changes A, B, DE, HL</span>
+<span class="label">draw_boom:</span>
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A             <span class="comment">; each picture has a table of 16 bytes</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, E
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">LD</span> HL, boom_frame0_shifts
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> E, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+    <span class="keyword">JP</span> masked_row
+
+<span class="comment">; count an explosion down, and free the object at the end    in: IX</span>
+<span class="label">tick_boom:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">DEC</span> (IX+7)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> (IX+0), 0
+    <span class="keyword">RET</span>
+
+<span class="comment">; draw the object at IX as an alien or as an explosion</span>
+<span class="label">show_alien_or_boom:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">CP</span> 1
+    <span class="keyword">JP</span> Z, show_alien
+    <span class="keyword">LD</span> C, (IX+1)
+    <span class="keyword">LD</span> B, (IX+2)
+    <span class="keyword">CALL</span> remember
+    <span class="keyword">LD</span> A, BOOM_TIME
+    <span class="keyword">SUB</span> (IX+7)           <span class="comment">; frames since it blew up</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 3                <span class="comment">; a new picture every 4</span>
+    <span class="keyword">JP</span> draw_boom</code></pre>
+
+<pre><code>ALIENS     <span class="directive">EQU</span> 5
+FIRE_DELAY <span class="directive">EQU</span> 10
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship
+    <span class="keyword">CALL</span> erase_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">rub_out:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> rub_out
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> move_shots
+    <span class="keyword">CALL</span> cool
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 4, A             <span class="comment">; fire</span>
+    <span class="keyword">CALL</span> NZ, fire
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">update:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> update_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> update
+    <span class="keyword">CALL</span> check_hits
+    <span class="keyword">CALL</span> show_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">show:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> show_alien_or_boom
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> show
+    <span class="keyword">CALL</span> draw_ship
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="label">cool:</span>
+    <span class="keyword">LD</span> HL, cooldown
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span>
+
+<span class="label">fire:</span>
+    <span class="keyword">LD</span> A, (cooldown)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+    <span class="keyword">LD</span> DE, OBJECT
+<span class="label">look:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, free
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> look
+    <span class="keyword">RET</span>
+<span class="label">free:</span>
+    <span class="keyword">LD</span> A, FIRE_DELAY
+    <span class="keyword">LD</span> (cooldown), A
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> (IX+1), A
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">SUB</span> 8
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; every bullet against every alien</span>
+<span class="label">check_hits:</span>
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+<span class="label">each_shot:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, next_shot
+    <span class="keyword">LD</span> A, (IX+1)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> E, A              <span class="comment">; the middle of the bullet, across</span>
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> D, A              <span class="comment">; and down</span>
+    <span class="keyword">LD</span> HL, aliens
+    <span class="keyword">LD</span> C, ALIENS
+<span class="label">each_alien:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CP</span> 1                 <span class="comment">; only a living alien can be hit</span>
+    <span class="keyword">JR</span> NZ, next_alien
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, E
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">CP</span> 16
+    <span class="keyword">JR</span> NC, missed
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, D
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">CP</span> 16
+    <span class="keyword">JR</span> NC, missed
+    <span class="keyword">POP</span> HL
+    <span class="keyword">LD</span> (HL), 2           <span class="comment">; the alien is exploding</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> DE, 7
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> (HL), BOOM_TIME   <span class="comment">; for this many frames</span>
+    <span class="keyword">POP</span> DE
+    <span class="keyword">LD</span> (IX+0), 0         <span class="comment">; the bullet is used up</span>
+    <span class="keyword">JR</span> next_shot
+<span class="label">missed:</span>
+    <span class="keyword">POP</span> HL
+<span class="label">next_alien:</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">POP</span> DE
+    <span class="keyword">DEC</span> C
+    <span class="keyword">JR</span> NZ, each_alien
+<span class="label">next_shot:</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> DE
+    <span class="keyword">DJNZ</span> each_shot
+    <span class="keyword">RET</span>
+
+<span class="label">update_alien:</span>
+    <span class="keyword">CALL</span> drift
+    <span class="keyword">JP</span> tick_boom         <span class="comment">; count down, if it is exploding</span>
+
+<span class="comment">; one line down, and back to the top    in: IX</span>
+<span class="label">drift:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 1
+    <span class="keyword">RET</span> NZ               <span class="comment">; dead ones do not move</span>
+    <span class="keyword">INC</span> (IX+2)
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">CP</span> 177
+    <span class="keyword">RET</span> C
+    <span class="keyword">LD</span> (IX+2), 0
+    <span class="keyword">RET</span>
+
+<span class="label">cooldown:</span> <span class="directive">DEFB</span> 0
+<span class="label">aliens:</span>
+    <span class="directive">DEFB</span> 1, 24, 0, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 72, 70, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 120, 30, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 168, 100, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 216, 50, 0, 255, 0, 255, 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;shots.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;boom.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;boom_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A hit alien bursts, stops moving and is gone a quarter of a second later. <strong>Try:</strong> change <code>JP tick_boom</code> to <code>RET</code>, and the explosions never clear.</p>
+<h3 id="comet-03">Milestone: Shoot and Be Shot</h3>
+<p>Two more files finish the job. <code>stars.asm</code> is the starfield of <code>comet_02</code>:</p>
+<pre><code><span class="comment">; The starfield of comet_02, as a file. Needs screen128.asm, plot.asm and random.asm</span>
+STARS     <span class="directive">EQU</span> 12
+STARSIZE  <span class="directive">EQU</span> 5           <span class="comment">; y, x, speed, old y on each screen</span>
+
+<span class="comment">; give every star a random place and a speed</span>
+<span class="label">scatter:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">scatter_one:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> random
+    <span class="keyword">LD</span> (IX+1), A
+    <span class="keyword">CALL</span> random
+    <span class="keyword">CALL</span> random
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, keep
+    <span class="keyword">SUB</span> 64
+<span class="label">keep:</span>
+    <span class="keyword">LD</span> (IX+0), A
+    <span class="keyword">LD</span> (IX+3), A
+    <span class="keyword">LD</span> (IX+4), A
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">AND</span> 1
+    <span class="keyword">INC</span> A
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">LD</span> DE, STARSIZE
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> scatter_one
+    <span class="keyword">RET</span>
+
+<span class="label">erase_stars:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">erase_star:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> B, (IX+3)
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">JR</span> NC, erase_byte
+    <span class="keyword">LD</span> B, (IX+4)
+<span class="label">erase_byte:</span>
+    <span class="keyword">LD</span> C, (IX+1)
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">LD</span> DE, STARSIZE
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> erase_star
+    <span class="keyword">RET</span>
+
+<span class="label">move_stars:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+    <span class="keyword">LD</span> DE, STARSIZE
+<span class="label">move_star:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">ADD</span> A, (IX+2)
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, moved
+    <span class="keyword">SUB</span> 192
+<span class="label">moved:</span>
+    <span class="keyword">LD</span> (IX+0), A
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> move_star
+    <span class="keyword">RET</span>
+
+<span class="label">draw_stars:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">draw_star:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> B, (IX+0)
+    <span class="keyword">LD</span> C, (IX+1)
+    <span class="keyword">CALL</span> plot
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">JR</span> C, drew_hidden
+    <span class="keyword">LD</span> (IX+3), A
+    <span class="keyword">JR</span> drew_one
+<span class="label">drew_hidden:</span>
+    <span class="keyword">LD</span> (IX+4), A
+<span class="label">drew_one:</span>
+    <span class="keyword">LD</span> DE, STARSIZE
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> draw_star
+    <span class="keyword">RET</span>
+
+<span class="label">stars:</span> <span class="directive">DEFS</span> STARS * STARSIZE</code></pre>
+<p><code>hits.asm</code> holds the aliens, the bullet test from above, and a box test against your ship:</p>
+<pre><code><span class="comment">; The aliens of comet_03, and what hits what, from Chapter 30.</span>
+<span class="comment">; Needs objects.asm, shots.asm and boom.asm</span>
+ALIENS <span class="directive">EQU</span> 3             <span class="comment">; a fourth would not fit in one frame</span>
+HITBOX    <span class="directive">EQU</span> 10             <span class="comment">; the size of the ship&#x27;s and an alien&#x27;s box</span>
+
+<span class="comment">; every bullet against every alien</span>
+<span class="label">check_hits:</span>
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+<span class="label">each_shot:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, next_shot
+    <span class="keyword">LD</span> A, (IX+1)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> E, A              <span class="comment">; the middle of the bullet, across</span>
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> D, A              <span class="comment">; and down</span>
+    <span class="keyword">LD</span> HL, aliens
+    <span class="keyword">LD</span> C, ALIENS
+<span class="label">each_alien:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CP</span> 1                 <span class="comment">; only a living alien can be hit</span>
+    <span class="keyword">JR</span> NZ, next_alien
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, E
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">CP</span> 16
+    <span class="keyword">JR</span> NC, missed
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, D
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">CP</span> 16
+    <span class="keyword">JR</span> NC, missed
+    <span class="keyword">POP</span> HL
+    <span class="keyword">LD</span> (HL), 2           <span class="comment">; the alien is exploding</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> DE, 7
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> (HL), BOOM_TIME   <span class="comment">; for this many frames</span>
+    <span class="keyword">POP</span> DE
+    <span class="keyword">LD</span> (IX+0), 0         <span class="comment">; the bullet is used up</span>
+    <span class="keyword">JR</span> next_shot
+<span class="label">missed:</span>
+    <span class="keyword">POP</span> HL
+<span class="label">next_alien:</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">POP</span> DE
+    <span class="keyword">DEC</span> C
+    <span class="keyword">JR</span> NZ, each_alien
+<span class="label">next_shot:</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> DE
+    <span class="keyword">DJNZ</span> each_shot
+    <span class="keyword">RET</span>
+
+<span class="comment">; every alien against the ship: both blow up</span>
+<span class="label">check_ship:</span>
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">CP</span> 1
+    <span class="keyword">RET</span> NZ               <span class="comment">; the ship is already exploding</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">each_foe:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 1
+    <span class="keyword">JR</span> NZ, next_foe
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">SUB</span> (IX+1)
+    <span class="keyword">ADD</span> A, HITBOX-1
+    <span class="keyword">CP</span> 2*HITBOX-1
+    <span class="keyword">JR</span> NC, next_foe
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">SUB</span> (IX+2)
+    <span class="keyword">ADD</span> A, HITBOX-1
+    <span class="keyword">CP</span> 2*HITBOX-1
+    <span class="keyword">JR</span> NC, next_foe
+    <span class="keyword">LD</span> (IX+0), 2
+    <span class="keyword">LD</span> (IX+7), BOOM_TIME
+    <span class="keyword">LD</span> HL, ship
+    <span class="keyword">LD</span> (HL), 2
+    <span class="keyword">LD</span> A, BOOM_TIME
+    <span class="keyword">LD</span> (ship+7), A
+    <span class="keyword">RET</span>
+<span class="label">next_foe:</span>
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> each_foe
+    <span class="keyword">RET</span>
+
+<span class="label">aliens:</span>
+    <span class="directive">DEFB</span> 1, 30, 0, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 110, 90, 0, 255, 0, 255, 0
+    <span class="directive">DEFB</span> 1, 190, 40, 0, 255, 0, 255, 0</code></pre>
+
+<pre><code>FIRE_DELAY <span class="directive">EQU</span> 10
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">CALL</span> scatter
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship      <span class="comment">; rub everything out, on the hidden screen</span>
+    <span class="keyword">CALL</span> erase_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">rub_out:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> rub_out
+    <span class="keyword">CALL</span> erase_stars
+
+    <span class="keyword">CALL</span> move_stars      <span class="comment">; move everything</span>
+    <span class="keyword">CALL</span> player
+    <span class="keyword">CALL</span> move_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">update:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> update_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> update
+    <span class="keyword">CALL</span> check_hits      <span class="comment">; see what hit what</span>
+    <span class="keyword">CALL</span> check_ship
+
+    <span class="keyword">CALL</span> draw_stars      <span class="comment">; draw everything, the ship last</span>
+    <span class="keyword">CALL</span> show_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">show:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> show_alien_or_boom
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> show
+    <span class="keyword">CALL</span> show_ship
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; steer and fire, or count down the ship&#x27;s explosion</span>
+<span class="label">player:</span>
+    <span class="keyword">LD</span> HL, cooldown
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, cooled
+    <span class="keyword">DEC</span> (HL)
+<span class="label">cooled:</span>
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JR</span> Z, blown_up
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">CALL</span> NZ, fire
+    <span class="keyword">RET</span>
+<span class="label">blown_up:</span>
+    <span class="keyword">LD</span> HL, ship+7
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> HL, ship          <span class="comment">; a new ship, where the first one started</span>
+    <span class="keyword">LD</span> (HL), 1
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), 116
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), 160
+    <span class="keyword">RET</span>
+
+<span class="label">fire:</span>
+    <span class="keyword">LD</span> A, (cooldown)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+    <span class="keyword">LD</span> DE, OBJECT
+<span class="label">look:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, free
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> look
+    <span class="keyword">RET</span>
+<span class="label">free:</span>
+    <span class="keyword">LD</span> A, FIRE_DELAY
+    <span class="keyword">LD</span> (cooldown), A
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> (IX+1), A
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">SUB</span> 8
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; move one alien. A dead one comes back at the top    in: IX</span>
+<span class="label">update_alien:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, new_alien
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JP</span> Z, tick_boom
+    <span class="keyword">INC</span> (IX+2)
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">CP</span> 177
+    <span class="keyword">RET</span> C
+<span class="label">new_alien:</span>
+    <span class="keyword">CALL</span> random
+    <span class="keyword">CP</span> 232
+    <span class="keyword">JR</span> C, place
+    <span class="keyword">SUB</span> 100              <span class="comment">; keep it on the screen</span>
+<span class="label">place:</span>
+    <span class="keyword">LD</span> (IX+1), A
+    <span class="keyword">LD</span> (IX+2), 0
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">RET</span>
+
+<span class="label">show_ship:</span>
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">CP</span> 1
+    <span class="keyword">JP</span> Z, draw_ship
+    <span class="keyword">LD</span> IX, ship
+    <span class="keyword">JP</span> show_alien_or_boom
+
+<span class="label">cooldown:</span> <span class="directive">DEFB</span> 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;shots.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;hits.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;boom.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;stars.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;random.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;plot.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;boom_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Stars, your ship, bullets, aliens and explosions, all at 50 pictures a second. Shoot the aliens; new ones arrive at the top. Let one touch you and you both blow up, and a new ship appears.</p>
+<p>There are only three aliens for a reason. Rubbing out and drawing one masked 16x16 sprite costs over 8,000 T-states, and a 128K slows the Z80 further while it writes to a screen. With a fourth, about three frames in four ran late. <strong>Try:</strong> <code>FIRE_DELAY EQU 20</code>.</p>
 </section>
 
 

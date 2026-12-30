@@ -70,3 +70,15 @@ Not taken:
 
 Look at `timing.tsv` first. At the time of writing the slowest were `g23_fill_slow` (20 s, it needs two emulated
 minutes) and `g26_anim_delay` (13 s). 33 programs needed more than one launch.
+
+## Programs that never repeat
+
+`comet_03` has random arrivals and collisions, so no short list of screens covers it. `STOP_AFTER` in
+`check.py` builds a copy that freezes after 150 turns of its main loop, and that screen is compared exactly.
+
+## Frame rate
+
+A full run also runs `fuse/frame_rate.py`: fourteen copies of the game loops, at normal speed, each counting
+the loops out of 500 that took more than one frame. Only Fuse can show this, because the test emulator does
+not model memory contention. A full run of 147 screens and these cases took about 6 minutes on 2026-12-30. The figures above are from before
+chapters 28-30 and this check.
