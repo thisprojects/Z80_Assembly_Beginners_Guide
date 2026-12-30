@@ -8306,7 +8306,7 @@ RECORD <span class="directive">EQU</span> 2              <span class="comment">;
     <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>A sky of stars slides down. All twenty are rubbed out and redrawn just after <code>HALT</code>, before the television reaches the picture, so there is no flicker to see. <strong>Try:</strong> <code>STARS EQU 5</code>.</p>
+<p>A sky of stars slides down. All twenty are rubbed out and redrawn just after <code>HALT</code>. That takes about 14,500 T-states, roughly as long as the television takes to reach the picture, so at worst a dot at the very top blinks for an instant. Two screens will cure even that. <strong>Try:</strong> <code>STARS EQU 5</code>.</p>
 <h3 id="g28-random">Scatter Them</h3>
 <p>Typing in positions is dull. A <strong>pseudo-random</strong> generator keeps a 16-bit number, the <em>seed</em>, and each time multiplies it by 5 and adds 1. <code>ADD HL, HL</code> twice makes four of it, and one more <code>ADD</code> makes five. The high byte jumps about well enough for stars. The same seed always gives the same sky.</p>
 <pre><code>STARS <span class="directive">EQU</span> 20

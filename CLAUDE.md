@@ -85,6 +85,10 @@ Fuse 1.5.6's Mac front end intermittently crashes while creating its window. The
 
 On 2026-12-30 all 133 screens (132 programs in `lib/` and the 128K probe) and both key press checks passed. 26 programs needed more than one launch. The screens took about 4 minutes. That is a snapshot, not a rule; re-run after any change.
 
+The programs of chapters 1-27 were also run once with `--machine plus2`, `plus2a` and `plus3` (screens only, no key presses). All matched except `wait_key`, which works but leaves the loader's `LOAD ""` line showing. `check.py` has no option for this.
+
+Each Fuse launch on this Mac leaves a graphics object in the kernel (`ioclasscount IOGPUGLDrawableUserClient`) that only a restart frees; after thousands of launches they held a large share of wired memory.
+
 ### What this does not cover
 
 Exact timing and frequencies, loading from a real tape (the tape is loaded by Fuse's own tape handling), what `wait_key` and `key_scan` do once a key is pressed, sound, and the routine-only files except through the programs that include them.

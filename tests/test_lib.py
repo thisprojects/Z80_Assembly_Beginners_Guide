@@ -2083,6 +2083,14 @@ def _():
     comet_frames(s, scattered(40), 30)
 
 @test
+def g28_redraws_about_as_fast_as_the_beam_arrives():
+    """The figure chapter 28 quotes."""
+    marks = (('    HALT\n', '    HALT\nafter:\n'), ('    JR loop', 'worked:\n    JR loop'))
+    for name in ('g28_star_table', 'g28_random', 'g28_parallax'):
+        t = time_between(name, 'after', 'worked', *marks)
+        assert 13_500 < t < 15_500, (name, t)
+
+@test
 def every_try_exercise_has_a_test():
     book = open(os.path.join(ROOT, 'z80_book.html')).read()
     section = book[book.index('<section id="chapter-17">'):book.index('<section id="conclusion-what-you-gain">')]
