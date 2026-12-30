@@ -28,8 +28,10 @@ depends on it. The ROM's tape-reading routine is replaced, so real tape loading 
 
 Not covered: frequencies, memory contention (so timings are approximate, and frame rates are checked in Fuse by
 `fuse/frame_rate.py`), tape loading, and the order of
-lines within fragment listings. `lib/ship_data.asm` and the `lib/*_sprite.asm` files are compared with the editor's exporters by
-`zxe/__tests__/asm/guide.test.ts` in `zx-editor`.
+lines within fragment listings. `lib/ship_data.asm`, the `lib/*_sprite.asm` files and the tunes (`lib/*_lib.asm`) are compared with the editor's
+exporters by `zxe/__tests__/asm/guide.test.ts` in `zx-editor`. `lib/comet.chr` and `lib/title.scr` are only checked
+for size and for what the programs draw from them. Sound is checked as the values written to the AY chip and when;
+nothing listens to it.
 
 ## The Fuse check
 
@@ -40,6 +42,7 @@ lines within fragment listings. `lib/ship_data.asm` and the `lib/*_sprite.asm` f
 
 Runs each program in the real Fuse emulator and passes or fails by itself, comparing every pixel, colour and
 the border with what the emulator above produces. A full run also checks what the border does after a key
-press on a 128K (`tests/fuse/key_after_return.py`). It needs macOS and Fuse.app. It cannot press keys or move a
+press on a 128K (`tests/fuse/key_after_return.py`) and whether the game loops keep their frame rate
+(`tests/fuse/frame_rate.py`). It needs macOS and Fuse.app. It cannot press keys or move a
 joystick in the running programs, so controls are only tested on the emulator. Details are in `CLAUDE.md`, and what
 makes it fast is in `fuse_tests.md`.

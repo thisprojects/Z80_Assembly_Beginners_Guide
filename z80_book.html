@@ -443,6 +443,18 @@ tr.highlight-row {
 <li><a href="#g32-drums">Drums</a></li>
 <li><a href="#comet-04">Milestone: Sound and Music</a></li>
 </ul></li>
+<li><a href="#33-score-lives-and-screens">33. Score, Lives and Screens</a>
+<ul>
+<li><a href="#g33-score-rom">Print a Number</a></li>
+<li><a href="#g33-score-digits">Keep the Score as Digits</a></li>
+<li><a href="#g33-font">Your Own Font</a></li>
+<li><a href="#g33-panel">A Panel</a></li>
+<li><a href="#g33-lives">Lives</a></li>
+<li><a href="#g33-title">A Title Picture</a></li>
+<li><a href="#g33-wait-fire">Wait for Fire</a></li>
+<li><a href="#g33-states">Title, Play, Game Over</a></li>
+<li><a href="#g33-hiscore">Best Score</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -11561,6 +11573,637 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>The game of <code>comet_03</code> with a tune, drums, a laser and explosions, still at 50 pictures a second. <strong>Try:</strong> include <code>masked.asm</code> instead of <code>masked_fast.asm</code>: the game now misses a frame now and then.</p>
+</section>
+
+
+<section id="chapter-33">
+<h1 id="33-score-lives-and-screens">33. Score, Lives and Screens</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-33">In High-Level Languages</h2>
+<p>You keep a score variable and switch between scenes.</p>
+<h2 id="in-z80-assembly-33">In Z80 Assembly on the ZX Spectrum</h2>
+<p>Numbers have to be turned into shapes by hand, and a "scene" is a routine that loops until it is time to leave.</p>
+<h3 id="g33-score-rom">Print a Number</h3>
+<p>The ROM has a routine that prints the number in <code>BC</code>, at address 6683. It is what BASIC uses for line numbers, so it works up to 9999.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; clear the screen</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 0x1601          <span class="comment">; print to it</span>
+    <span class="keyword">LD</span> BC, (score)
+    <span class="keyword">CALL</span> 6683            <span class="comment">; the ROM prints BC, up to 9999</span>
+    <span class="keyword">RET</span>
+
+<span class="label">score:</span> <span class="directive">DEFW</span> 1250
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p><code>1250</code> at the top left. <strong>Try:</strong> <code>DEFW 9999</code>.</p>
+<h3 id="g33-score-digits">Keep the Score as Digits</h3>
+<p>A game score grows past 9999, and it has to be shown often. Keep it as six characters, ready to print, and add to one digit at a time, carrying to the left as you would on paper.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> 0x0DAF
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 0x1601
+    <span class="keyword">LD</span> B, 25             <span class="comment">; 25 aliens shot</span>
+<span class="label">each_alien:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> HL, score + 4     <span class="comment">; the tens digit</span>
+    <span class="keyword">LD</span> B, 7              <span class="comment">; worth 70 points</span>
+    <span class="keyword">CALL</span> add_digit
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> each_alien
+    <span class="keyword">LD</span> HL, score
+    <span class="keyword">LD</span> B, 6
+<span class="label">print:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DJNZ</span> print
+    <span class="keyword">RET</span>
+
+<span class="comment">; add B (0 to 9) to the digit at HL, carrying to the left</span>
+<span class="label">add_digit:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">ADD</span> A, B
+    <span class="keyword">CP</span> <span class="string">&#x27;9&#x27;</span> + 1
+    <span class="keyword">JR</span> C, store
+    <span class="keyword">SUB</span> 10
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">DEC</span> HL
+    <span class="keyword">LD</span> B, 1              <span class="comment">; carry one</span>
+    <span class="keyword">JR</span> add_digit
+<span class="label">store:</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="label">score:</span> DEFM <span class="string">&quot;000000&quot;</span>     <span class="comment">; characters, ready to print</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p><code>001750</code>: 25 lots of 70. <strong>Try:</strong> <code>LD B, 9</code>, for 90 points each.</p>
+<h3 id="g33-font">Your Own Font</h3>
+<p>In the Charset Editor in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a>, draw the characters you need and press its <code>.chr</code> export. The file is 768 bytes: 96 characters of 8 bytes, starting with the space. <code>INCBIN</code> puts it into your program. To draw a character, copy its 8 bytes to 8 pixel lines of one square, which is just <code>INC H</code> each time. This is <code>font.asm</code>; <code>comet.chr</code> is the book's font, in <code>lib/</code>:</p>
+<pre><code><span class="comment">; Text without the ROM, from Chapter 33. Needs screen128.asm and comet.chr</span>
+<span class="comment">; comet.chr holds 96 characters, 8 bytes each, starting with the space</span>
+
+<span class="comment">; draw character A in row B, column C of the hidden screen    changes A, DE, HL</span>
+<span class="label">draw_char:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">LD</span> H, 0
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL           <span class="comment">; 8 bytes a character</span>
+    <span class="keyword">LD</span> DE, font - 32 * 8
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">EX</span> DE, HL            <span class="comment">; DE = its picture</span>
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">AND</span> 0x18             <span class="comment">; which third of the screen</span>
+    <span class="keyword">LD</span> HL, screen_base
+    <span class="keyword">OR</span> (HL)
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">AND</span> 7                <span class="comment">; which row in the third</span>
+    <span class="keyword">RRCA</span>
+    <span class="keyword">RRCA</span>
+    <span class="keyword">RRCA</span>                 <span class="comment">; * 32</span>
+    <span class="keyword">OR</span> C
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">LD</span> B, 8
+<span class="label">char_line:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> H                <span class="comment">; the next line down, inside one square</span>
+    <span class="keyword">DJNZ</span> char_line
+    <span class="keyword">POP</span> BC
+    <span class="keyword">RET</span>
+
+<span class="comment">; draw the text at HL, which ends with 0, from row B, column C    changes A, C, DE, HL</span>
+<span class="label">draw_text:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">CALL</span> draw_char
+    <span class="keyword">POP</span> HL
+    <span class="keyword">INC</span> HL
+    <span class="keyword">INC</span> C
+    <span class="keyword">JR</span> draw_text
+
+<span class="label">font:</span>
+    INCBIN <span class="string">&quot;comet.chr&quot;</span></code></pre>
+
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">LD</span> B, 10
+    <span class="keyword">LD</span> C, 11
+    <span class="keyword">LD</span> HL, title
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">LD</span> B, 13
+    <span class="keyword">LD</span> HL, digits
+    <span class="keyword">LD</span> C, 11
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">CALL</span> flip            <span class="comment">; show what was drawn</span>
+<span class="label">done:</span>
+    <span class="keyword">JR</span> done
+
+<span class="label">title:</span>  DEFM <span class="string">&quot;COMET RUN&quot;</span>
+        <span class="directive">DEFB</span> 0
+<span class="label">digits:</span> DEFM <span class="string">&quot;0123456789&quot;</span>
+        <span class="directive">DEFB</span> 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;font.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Two lines in the new font. <strong>Try:</strong> <code>"HELLO ZX!"</code>.</p>
+<h3 id="g33-panel">A Panel</h3>
+<p>Columns 24 to 31 become a panel, and the game keeps to the other 24. The ship must stop sooner, and only one number is redrawn each frame, so that the panel costs the game very little. This is <code>panel.asm</code>:</p>
+<pre><code><span class="comment">; The panel to the right of the play area, from Chapter 33.</span>
+<span class="comment">; Needs font.asm, screen128.asm and player.asm</span>
+PANEL     <span class="directive">EQU</span> 24         <span class="comment">; the play area is columns 0 to 23</span>
+SHIPEDGE  <span class="directive">EQU</span> 174        <span class="comment">; as far right as the ship may go</span>
+
+<span class="comment">; draw the whole panel on the hidden screen</span>
+<span class="label">draw_panel:</span>
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">OR</span> 0x18              <span class="comment">; the colours of the same screen</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">LD</span> L, PANEL
+    <span class="keyword">LD</span> B, 24
+<span class="label">tint_row:</span>
+    <span class="keyword">LD</span> C, 8
+<span class="label">tint:</span>
+    <span class="keyword">LD</span> (HL), 0x46        <span class="comment">; bright yellow</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DEC</span> C
+    <span class="keyword">JR</span> NZ, tint
+    <span class="keyword">LD</span> DE, 24
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">DJNZ</span> tint_row
+    <span class="keyword">LD</span> BC, 24 * 256 + PANEL
+<span class="label">edge_down:</span>
+    <span class="keyword">DEC</span> B
+    <span class="keyword">LD</span> A, <span class="string">&#x27;|&#x27;</span>
+    <span class="keyword">CALL</span> draw_char       <span class="comment">; row B, column 24</span>
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> NZ, edge_down
+    <span class="keyword">LD</span> BC, 1 * 256 + PANEL + 1
+    <span class="keyword">LD</span> HL, word_score
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">LD</span> BC, 5 * 256 + PANEL + 1
+    <span class="keyword">LD</span> HL, word_lives
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">LD</span> E, 7
+<span class="label">all_values:</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">CALL</span> update_panel
+    <span class="keyword">POP</span> DE
+    <span class="keyword">DEC</span> E
+    <span class="keyword">JR</span> NZ, all_values
+    <span class="keyword">RET</span>
+
+<span class="comment">; redraw ONE number: the six score digits and the lives take turns, one a frame.</span>
+<span class="comment">; Seven is odd, so each lands on one screen and then on the other.</span>
+<span class="label">update_panel:</span>
+    <span class="keyword">LD</span> HL, turn
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">INC</span> A
+    <span class="keyword">CP</span> 7
+    <span class="keyword">JR</span> C, turn_ok
+    <span class="keyword">XOR</span> A
+<span class="label">turn_ok:</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">CP</span> 6
+    <span class="keyword">JR</span> Z, lives_turn
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">LD</span> HL, score
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">ADD</span> A, PANEL + 1
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">LD</span> B, 2
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">JP</span> draw_char
+<span class="label">lives_turn:</span>
+    <span class="keyword">LD</span> A, (lives)
+    <span class="keyword">ADD</span> A, <span class="string">&#x27;0&#x27;</span>
+    <span class="keyword">LD</span> BC, 6 * 256 + PANEL + 1
+    <span class="keyword">JP</span> draw_char
+
+<span class="comment">; after move_ship: keep the ship out of the panel</span>
+<span class="label">clamp_ship:</span>
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">CP</span> SHIPEDGE + 1
+    <span class="keyword">RET</span> C
+    <span class="keyword">LD</span> A, SHIPEDGE
+    <span class="keyword">LD</span> (ship+1), A
+    <span class="keyword">RET</span>
+
+<span class="label">word_score:</span> DEFM <span class="string">&quot;SCORE&quot;</span>
+            <span class="directive">DEFB</span> 0
+<span class="label">word_lives:</span> DEFM <span class="string">&quot;LIVES&quot;</span>
+            <span class="directive">DEFB</span> 0
+<span class="label">turn:</span>  <span class="directive">DEFB</span> 0
+<span class="label">score:</span> DEFM <span class="string">&quot;000000&quot;</span>
+<span class="label">lives:</span> <span class="directive">DEFB</span> 3</code></pre>
+
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">CALL</span> draw_panel      <span class="comment">; on one screen</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">CALL</span> draw_panel      <span class="comment">; and on the other</span>
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> clamp_ship
+    <span class="keyword">CALL</span> draw_ship
+    <span class="keyword">CALL</span> update_panel
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;panel.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;font.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Fly right: the ship stops at the line. <strong>Try:</strong> <code>LD (HL), 0x45</code> in <code>panel.asm</code>, for a cyan panel.</p>
+<h3 id="g33-lives">Lives</h3>
+<p>A crash costs a life. Without a pause the next frame would cost another, so the ship is safe for 100 frames, and flashes to show it. <code>game.asm</code> holds one frame of the game:</p>
+<pre><code><span class="comment">; One life after another, from Chapter 33.</span>
+<span class="comment">; Needs panel.asm, player.asm and alien.asm</span>
+SAFETIME  <span class="directive">EQU</span> 100        <span class="comment">; frames of safety after losing a life</span>
+NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; how close is a crash</span>
+
+<span class="comment">; a fresh start: screens, panel, score, lives and positions</span>
+<span class="label">new_game:</span>
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">LD</span> HL, score
+    <span class="keyword">LD</span> B, 6
+<span class="label">zero:</span>
+    <span class="keyword">LD</span> (HL), <span class="string">&#x27;0&#x27;</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DJNZ</span> zero
+    <span class="keyword">LD</span> A, 3
+    <span class="keyword">LD</span> (lives), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">LD</span> (safe), A
+    <span class="keyword">LD</span> (which), A
+    <span class="keyword">LD</span> IX, ship
+    <span class="keyword">CALL</span> forget
+    <span class="keyword">LD</span> (IX+1), 116
+    <span class="keyword">LD</span> (IX+2), 160
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> forget
+    <span class="keyword">LD</span> (IX+1), 116
+    <span class="keyword">LD</span> (IX+2), 0
+    <span class="keyword">CALL</span> draw_panel
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JP</span> draw_panel
+
+<span class="comment">; the object at IX is not drawn on either screen</span>
+<span class="label">forget:</span>
+    <span class="keyword">LD</span> (IX+4), 255
+    <span class="keyword">LD</span> (IX+6), 255
+    <span class="keyword">RET</span>
+
+<span class="comment">; one frame of the game</span>
+<span class="label">play_frame:</span>
+    <span class="keyword">CALL</span> erase_ship
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">CALL</span> clamp_ship
+    <span class="keyword">CALL</span> fall
+    <span class="keyword">CALL</span> crash
+    <span class="keyword">LD</span> IX, alien
+    <span class="keyword">CALL</span> show_alien
+    <span class="keyword">LD</span> A, (safe)
+    <span class="keyword">AND</span> 4                <span class="comment">; while safe, four frames off and four on</span>
+    <span class="keyword">CALL</span> Z, draw_ship
+    <span class="keyword">CALL</span> update_panel
+    <span class="keyword">HALT</span>
+    <span class="keyword">JP</span> flip
+
+<span class="comment">; the alien falls. One that gets past scores 100, and the next starts</span>
+<span class="label">fall:</span>
+    <span class="keyword">LD</span> HL, alien+2
+    <span class="keyword">INC</span> (HL)
+    <span class="keyword">INC</span> (HL)
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CP</span> 178
+    <span class="keyword">RET</span> C
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">LD</span> HL, score + 3     <span class="comment">; the hundreds digit</span>
+    <span class="keyword">LD</span> B, 1
+    <span class="keyword">CALL</span> add_digit
+    <span class="keyword">LD</span> HL, which
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">INC</span> A
+    <span class="keyword">AND</span> 3
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">LD</span> HL, columns
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">LD</span> (alien+1), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; touching? Lose a life, then be safe for a while</span>
+<span class="label">crash:</span>
+    <span class="keyword">LD</span> HL, safe
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, can_be_hit
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span>
+<span class="label">can_be_hit:</span>
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">LD</span> HL, alien+1
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">ADD</span> A, NEARBY-1
+    <span class="keyword">CP</span> 2*NEARBY-1
+    <span class="keyword">RET</span> NC
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">SUB</span> (HL)
+    <span class="keyword">ADD</span> A, NEARBY-1
+    <span class="keyword">CP</span> 2*NEARBY-1
+    <span class="keyword">RET</span> NC
+    <span class="keyword">LD</span> HL, lives
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">LD</span> A, SAFETIME
+    <span class="keyword">LD</span> (safe), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; add B (0 to 9) to the digit at HL, as in g33_score_digits</span>
+<span class="label">add_digit:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">ADD</span> A, B
+    <span class="keyword">CP</span> <span class="string">&#x27;9&#x27;</span> + 1
+    <span class="keyword">JR</span> C, store
+    <span class="keyword">SUB</span> 10
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">DEC</span> HL
+    <span class="keyword">LD</span> B, 1
+    <span class="keyword">JR</span> add_digit
+<span class="label">store:</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="label">safe:</span>    <span class="directive">DEFB</span> 0
+<span class="label">which:</span>   <span class="directive">DEFB</span> 0          <span class="comment">; which column comes next</span>
+<span class="label">columns:</span> <span class="directive">DEFB</span> 116, 40, 150, 80
+<span class="label">alien:</span>   <span class="directive">DEFB</span> 1, 116, 0, 0, 255, 0, 255, 0
+
+<span class="label">game_over_words:</span> DEFM <span class="string">&quot;GAME OVER&quot;</span>
+                 <span class="directive">DEFB</span> 0</code></pre>
+
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> new_game
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> play_frame
+    <span class="keyword">LD</span> A, (lives)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> NZ, main
+    <span class="keyword">CALL</span> draw_panel      <span class="comment">; bring every number up to date</span>
+    <span class="keyword">LD</span> BC, 11 * 256 + 7
+    <span class="keyword">LD</span> HL, game_over_words
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">CALL</span> flip
+<span class="label">done:</span>
+    <span class="keyword">JR</span> done
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;game.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;panel.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;font.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>An alien falls on the ship every few seconds; dodge it with the keys. Each one that gets past scores 100. After three crashes it says <code>GAME OVER</code>. <strong>Try:</strong> <code>SAFETIME  EQU 250</code> in <code>game.asm</code>.</p>
+<h3 id="g33-title">A Title Picture</h3>
+<p>Draw a picture in the Scene Editor in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a> and press its <code>.scr</code> export. The file is the screen itself, 6912 bytes of pixels and colours, so showing it is one <code>LDIR</code>. The book's is <code>lib/title.scr</code>.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">XOR</span> A
+    <span class="keyword">OUT</span> (254), A         <span class="comment">; a black border</span>
+    <span class="keyword">LD</span> HL, title_scr
+    <span class="keyword">LD</span> DE, 0x4000
+    <span class="keyword">LD</span> BC, 6912          <span class="comment">; a whole screen: pixels and colours</span>
+    <span class="keyword">LDIR</span>
+<span class="label">done:</span>
+    <span class="keyword">JR</span> done
+
+<span class="label">title_scr:</span>
+    INCBIN <span class="string">&quot;title.scr&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The title screen. <strong>Try:</strong> <code>LD BC, 6144</code>, which copies the pixels without the colours.</p>
+<h3 id="g33-wait-fire">Wait for Fire</h3>
+<p>"Wait until fire is pressed" is not enough: a player still holding fire from the last game would skip the title at once. Wait for it to be let go first.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">XOR</span> A
+    <span class="keyword">OUT</span> (254), A
+    <span class="keyword">LD</span> HL, title_scr
+    <span class="keyword">LD</span> DE, 0x4000
+    <span class="keyword">LD</span> BC, 6912
+    <span class="keyword">LDIR</span>
+<span class="label">release:</span>                 <span class="comment">; first, wait until fire is NOT held</span>
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">JR</span> NZ, release
+<span class="label">press:</span>                   <span class="comment">; then wait for a new press</span>
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">JR</span> Z, press
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; clear the screen</span>
+<span class="label">done:</span>
+    <span class="keyword">JR</span> done
+
+<span class="label">title_scr:</span>
+    INCBIN <span class="string">&quot;title.scr&quot;</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The title stays until you press Space, then the screen clears. <strong>Try:</strong> remove <code>JR NZ, release</code>, and hold Space while it loads.</p>
+<h3 id="g33-states">Title, Play, Game Over</h3>
+<p>A game is a few screens in a circle. Each is a routine, and <code>new_game</code> puts every number back before play starts. The title screen is now a file, <code>title.asm</code>:</p>
+<pre><code><span class="comment">; The title screen, from Chapter 33. Needs screen128.asm, input.asm and title.scr</span>
+
+<span class="comment">; show the title picture, and wait for a new press of fire</span>
+<span class="label">title_screen:</span>
+    <span class="keyword">XOR</span> A
+    <span class="keyword">OUT</span> (254), A
+    <span class="keyword">LD</span> HL, title_scr
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">LD</span> D, A
+    <span class="keyword">LD</span> E, 0              <span class="comment">; the hidden screen</span>
+    <span class="keyword">LD</span> BC, 6912
+    <span class="keyword">LDIR</span>
+    <span class="keyword">CALL</span> flip
+<span class="label">release:</span>
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">JR</span> NZ, release
+<span class="label">press:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">JR</span> Z, press
+    <span class="keyword">RET</span>
+
+<span class="label">title_scr:</span>
+    INCBIN <span class="string">&quot;title.scr&quot;</span></code></pre>
+
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">start:</span>
+    <span class="keyword">CALL</span> title_screen
+    <span class="keyword">CALL</span> new_game
+<span class="label">play:</span>
+    <span class="keyword">CALL</span> play_frame
+    <span class="keyword">LD</span> A, (lives)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> NZ, play
+    <span class="keyword">CALL</span> game_over_screen
+    <span class="keyword">JP</span> start
+
+<span class="label">game_over_screen:</span>
+    <span class="keyword">CALL</span> draw_panel      <span class="comment">; bring every number up to date</span>
+    <span class="keyword">LD</span> BC, 11 * 256 + 7
+    <span class="keyword">LD</span> HL, game_over_words
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">LD</span> B, 150            <span class="comment">; three seconds</span>
+<span class="label">linger:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">DJNZ</span> linger
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;title.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;game.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;panel.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;font.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Press Space to play, lose three lives, and you are back at the title. <strong>Try:</strong> <code>LD B, 50</code> for a shorter game over.</p>
+<h3 id="g33-hiscore">Best Score</h3>
+<p>Because the score is characters, comparing two is easy: walk from the left until a digit differs.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">start:</span>
+    <span class="keyword">CALL</span> title_screen
+    <span class="keyword">CALL</span> new_game
+    <span class="keyword">CALL</span> draw_best
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">CALL</span> draw_best
+<span class="label">play:</span>
+    <span class="keyword">CALL</span> play_frame
+    <span class="keyword">LD</span> A, (lives)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> NZ, play
+    <span class="keyword">CALL</span> check_best
+    <span class="keyword">CALL</span> game_over_screen
+    <span class="keyword">JP</span> start
+
+<span class="label">game_over_screen:</span>
+    <span class="keyword">CALL</span> draw_panel      <span class="comment">; bring every number up to date</span>
+    <span class="keyword">LD</span> BC, 11 * 256 + 7
+    <span class="keyword">LD</span> HL, game_over_words
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">LD</span> B, 150            <span class="comment">; three seconds</span>
+<span class="label">linger:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">DJNZ</span> linger
+    <span class="keyword">RET</span>
+
+<span class="comment">; is this score the best so far? Compare digit by digit, from the left</span>
+<span class="label">check_best:</span>
+    <span class="keyword">LD</span> HL, score
+    <span class="keyword">LD</span> DE, best
+    <span class="keyword">LD</span> B, 6
+<span class="label">compare:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">CP</span> (HL)
+    <span class="keyword">JR</span> C, new_best       <span class="comment">; best &lt; score</span>
+    <span class="keyword">RET</span> NZ               <span class="comment">; best &gt; score</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DJNZ</span> compare
+    <span class="keyword">RET</span>
+<span class="label">new_best:</span>
+    <span class="keyword">LD</span> HL, score
+    <span class="keyword">LD</span> DE, best
+    <span class="keyword">LD</span> BC, 6
+    <span class="keyword">LDIR</span>
+    <span class="keyword">RET</span>
+
+<span class="comment">; on the hidden screen, under the lives</span>
+<span class="label">draw_best:</span>
+    <span class="keyword">LD</span> BC, 9 * 256 + PANEL + 1
+    <span class="keyword">LD</span> HL, word_best
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">LD</span> BC, 10 * 256 + PANEL + 1
+    <span class="keyword">LD</span> HL, best
+    <span class="keyword">JP</span> draw_text
+
+<span class="label">word_best:</span> DEFM <span class="string">&quot;BEST&quot;</span>
+           <span class="directive">DEFB</span> 0
+<span class="label">best:</span>      DEFM <span class="string">&quot;000000&quot;</span>
+           <span class="directive">DEFB</span> 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;title.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;game.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;panel.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;font.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The panel now shows <code>BEST</code>, which lasts until you switch off. <strong>Try:</strong> <code>best:      DEFM "005000"</code>, a score to beat.</p>
 </section>
 
 

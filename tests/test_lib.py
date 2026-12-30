@@ -293,11 +293,13 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
-            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02', 'g29_bullet_one', 'g29_bullet_move', 'g29_bullet_table', 'g29_fire_delay', 'g29_enemy_one', 'g29_enemy_table', 'g29_enemy_zigzag', 'g29_enemy_home', 'g30_hit_point', 'g30_hit_box', 'g30_hit_fair', 'g30_bullets_enemies', 'g30_explode', 'comet_03', 'g31_ay_note', 'g31_ay_write', 'g31_ay_off', 'g31_ay_pitch', 'g31_ay_channels', 'g31_ay_noise', 'g31_sfx_laser', 'g31_sfx_boom', 'g32_tune_table', 'g32_tune_frame', 'g32_zxe_play', 'g32_music_sfx', 'g32_drums', 'comet_04']
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02', 'g29_bullet_one', 'g29_bullet_move', 'g29_bullet_table', 'g29_fire_delay', 'g29_enemy_one', 'g29_enemy_table', 'g29_enemy_zigzag', 'g29_enemy_home', 'g30_hit_point', 'g30_hit_box', 'g30_hit_fair', 'g30_bullets_enemies', 'g30_explode', 'comet_03', 'g31_ay_note', 'g31_ay_write', 'g31_ay_off', 'g31_ay_pitch', 'g31_ay_channels', 'g31_ay_noise', 'g31_sfx_laser', 'g31_sfx_boom', 'g32_tune_table', 'g32_tune_frame', 'g32_zxe_play', 'g32_music_sfx', 'g32_drums', 'comet_04', 'g33_score_rom', 'g33_score_digits', 'g33_font', 'g33_panel', 'g33_lives', 'g33_title', 'g33_wait_fire', 'g33_states', 'g33_hiscore']
 ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': (), 'screen128': (), 'plot': ('screen',), 'random': (), 'objects': ('screen128',), 'bullet_sprite': (), 'alien_sprite': (),
             'player': ('objects', 'masked', 'screen128', 'fighter_sprite'), 'bullet': ('objects', 'screen128', 'bullet_sprite'),
             'shots': ('objects', 'screen128', 'bullet_sprite', 'bullet'), 'alien': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite'),
-            'boom_sprite': (), 'ay': (), 'square': (), 'theme_lib': (), 'beat_lib': (), 'masked_fast': ('screen128', 'fighter_sprite'), 'sfx': ('beat_lib',), 'boom': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite'), 'stars': ('screen128', 'plot', 'random'),
+            'boom_sprite': (), 'ay': (), 'square': (), 'theme_lib': (), 'beat_lib': (), 'masked_fast': ('screen128', 'fighter_sprite'), 'sfx': ('beat_lib',), 'font': ('screen128',), 'title': ('screen128', 'input'),
+            'panel': ('font', 'screen128', 'player', 'objects', 'masked', 'fighter_sprite'),
+            'game': ('panel', 'font', 'player', 'alien', 'objects', 'input', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite'), 'boom': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite'), 'stars': ('screen128', 'plot', 'random'),
             'hits': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite', 'boom', 'player', 'bullet_sprite', 'bullet', 'shots')}
 
 
@@ -1016,7 +1018,7 @@ def g_listings_in_the_book_match_lib():
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
-    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom', 'stars', 'hits', 'ay', 'square', 'masked_fast', 'sfx'):
+    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom', 'stars', 'hits', 'ay', 'square', 'masked_fast', 'sfx', 'font', 'panel', 'game', 'title'):
         assert code(open(f'{LIB}/{name}.asm').read()) in listings, f'{name}.asm is not shown in the book'
 
 
@@ -1062,7 +1064,7 @@ def fragment_programs_leave_out_only_the_recorded_lines():
     shown = {l for x in listings for l in x}
     wrong = {}
     for name in (*PROGRAMS, *ROUTINES):
-        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random', 'bullet_sprite', 'alien_sprite', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom_sprite', 'boom', 'stars', 'hits', 'ay', 'square', 'theme_lib', 'beat_lib', 'masked_fast', 'sfx'): continue   # tested with the game chapters
+        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random', 'bullet_sprite', 'alien_sprite', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom_sprite', 'boom', 'stars', 'hits', 'ay', 'square', 'theme_lib', 'beat_lib', 'masked_fast', 'sfx', 'font', 'panel', 'game', 'title'): continue   # tested with the game chapters
         lines = lib_lines(name)
         missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
         if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
@@ -2721,6 +2723,201 @@ def comet_04_fire_and_explosions_share_the_channel():
 def _():
     _, _, seen, log = comet_04_run(300, sweep(), ('"masked_fast.asm"', '"masked.asm"'))
     assert changes_of(seen, 1, 2) >= 1, 'the same game, drawn by the older routine'
+
+# ---- chapter 33: score, lives and screens --------------------------------------
+CHR = open(f'{LIB}/comet.chr', 'rb').read()
+TITLE = open(f'{LIB}/title.scr', 'rb').read()
+
+def words(s, row, column, length, screen=None):
+    """Text drawn with comet.chr on the screen being shown."""
+    data = s.bank(screen or s.screen_bank)
+    glyphs = {CHR[8 * i:8 * i + 8]: chr(32 + i) for i in range(95, -1, -1)}
+    out = ''
+    for c in range(column, column + length):
+        at = ((row & 0x18) << 8) + ((row & 7) << 5) + c
+        out += glyphs.get(bytes(data[at + (l << 8)] for l in range(8)), '?')
+    return out
+
+def stored(s, sym, label, length=6): return bytes(s.rd(sym[label] + i) for i in range(length)).decode()
+
+def on_title(s): return s.bank(s.screen_bank)[:6912] == TITLE
+
+@test
+def comet_font_and_title_are_whole():
+    assert len(CHR) == 768 and len(TITLE) == 6912
+
+@test
+def g33_score_printed_by_the_rom():
+    assert variant('g33_score_rom').text()[0] == '1250'
+
+@test
+def g33_score_as_digits():
+    assert variant('g33_score_digits').text()[0] == '001750'
+
+@test
+def g33_own_font():
+    s = variant('g33_font', frames=8)
+    assert words(s, 10, 11, 9) == 'COMET RUN' and words(s, 13, 11, 10) == '0123456789'
+
+def panel_is(s, score, lives):
+    assert words(s, 1, 25, 5) == 'SCORE' and words(s, 5, 25, 5) == 'LIVES'
+    assert words(s, 2, 25, 6) == score and words(s, 6, 25, 1) == lives, (words(s, 2, 25, 6), words(s, 6, 25, 1))
+    assert all(words(s, row, 24, 1) == '|' for row in range(24))
+
+@test
+def g33_the_panel():
+    s, sym = play('g33_panel')
+    panel_is(s, '000000', '3')
+    assert s.bank(5)[6144 + 24] == 0x46 and s.bank(7)[6144 + 31] == 0x46 and s.bank(5)[6144] == 0x47
+    for key, axis in (('p', 0), ('q', 1), ('o', 0), ('a', 1)):
+        s.key = key; s.run_frames(100)
+    s.key = 'p'; s.run_frames(120)
+    assert s.rd(sym['ship'] + 1) == 174, 'the ship stops short of the panel'
+    s.key = None; s.run_frames(4)
+    panel_is(s, '000000', '3')
+
+def play_edited(name, included, *changes):
+    """Like play(), for an edit the reader makes in a file the program includes."""
+    text = open(f'{LIB}/{included}.asm').read()
+    for old, new in changes:
+        assert old in text, (included, old); text = text.replace(old, new, 1)
+    return play(name, (f'    INCLUDE "{included}.asm"\n', text))
+
+def lives_run(s, sym, frames):
+    """(lives, score, safe) frame by frame."""
+    seen = []
+    for _ in range(frames):
+        s.run_frames(1)
+        seen.append((s.rd(sym['lives']), int(stored(s, sym, 'score')), s.rd(sym['safe'])))
+    return seen
+
+def check_lives(*changes, safetime=100, frames=2000):
+    s, sym = play_edited('g33_lives', 'game', *changes)
+    seen = lives_run(s, sym, frames)
+    lost = [i for i in range(1, len(seen)) if seen[i][0] < seen[i - 1][0]]
+    assert [seen[i][0] for i in lost] == [2, 1, 0], seen[-1]
+    assert all(seen[i][2] == safetime for i in lost) and all(b - a > safetime for a, b in zip(lost, lost[1:]))
+    assert words(s, 11, 7, 9) == 'GAME OVER'
+    final = seen[-1]
+    panel_is(s, f'{final[1]:06d}', '0')
+    assert final[1] >= 500 and final[1] % 100 == 0, final
+    return s, sym, lost
+
+@test
+def g33_three_lives():
+    check_lives()
+
+@test
+def g33_the_ship_flashes_while_safe():
+    s, sym = play('g33_lives')
+    while s.rd(sym['lives']) == 3: s.run_frames(1)
+    there = []
+    for _ in range(40):
+        s.run_frames(1)
+        x, y = s.rd(sym['ship'] + 1), s.rd(sym['ship'] + 2)
+        there.append(len(shown(s) & picture(SHIP16, 16, x, y)) > 60)
+    assert 12 <= sum(there) <= 28 and True in there and False in there, there
+
+@test
+def g33_title_picture():
+    s = variant('g33_title', frames=4)
+    assert bytes(s.rd(0x4000 + i) for i in range(6912)) == TITLE
+
+def waits_for_a_new_press(*changes):
+    s = Spectrum128()
+    src = open(f'{LIB}/g33_wait_fire.asm').read()
+    for a, b in changes: src = src.replace(a, b, 1)
+    _n[0] += 1
+    code, _ = sjasm(f'wf{_n[0]}', src)
+    def title(): return bytes(s.rd(0x4000 + i) for i in range(6144)) == TITLE[:6144]
+    s.key = 'space'; s.run_frames(10, code)
+    held = title()
+    s.key = None; s.run_frames(5); released = title()
+    s.key = 'space'; s.run_frames(5)
+    return held, released, title()
+
+@test
+def g33_fire_must_be_released_first():
+    assert waits_for_a_new_press() == (True, True, False)
+
+def press_fire(s):
+    s.key = None; s.run_frames(4); s.key = 'space'; s.run_frames(3); s.key = None; s.run_frames(6)
+
+def one_game(s, sym):
+    assert on_title(s), 'waiting on the title'
+    press_fire(s)
+    assert not on_title(s) and s.rd(sym['lives']) == 3 and stored(s, sym, 'score') == '000000'
+    for _ in range(3000):
+        s.run_frames(1)
+        if s.rd(sym['lives']) == 0: break
+    score = stored(s, sym, 'score')
+    s.run_frames(20)
+    assert words(s, 11, 7, 9) == 'GAME OVER'
+    s.run_frames(200)
+    assert on_title(s), 'back to the title'
+    return score
+
+@test
+def g33_title_play_game_over_and_round_again():
+    s, sym = play('g33_states')
+    assert one_game(s, sym) == one_game(s, sym), 'the second game starts afresh'
+
+@test
+def g33_best_score_is_kept():
+    s, sym = play('g33_hiscore')
+    first = one_game(s, sym)
+    assert stored(s, sym, 'best') == first and int(first) > 0
+    press_fire(s)
+    assert words(s, 9, 25, 4) == 'BEST' and words(s, 10, 25, 6) == first and stored(s, sym, 'score') == '000000'
+    s.run_frames(30)
+    assert words(s, 10, 25, 6) == first, 'on both screens'
+
+@tries('g33_score_rom')
+def _():
+    assert variant('g33_score_rom', ('DEFW 1250', 'DEFW 9999')).text()[0] == '9999'
+
+@tries('g33_score_digits')
+def _():
+    assert variant('g33_score_digits', ('LD B, 7 ', 'LD B, 9 ')).text()[0] == '002250'
+
+@tries('g33_font')
+def _():
+    s = variant('g33_font', ('"COMET RUN"', '"HELLO ZX!"'), frames=8)
+    assert words(s, 10, 11, 9) == 'HELLO ZX!'
+
+@tries('g33_panel')
+def _():
+    s, sym = play_edited('g33_panel', 'panel', ('LD (HL), 0x46', 'LD (HL), 0x45'))
+    assert s.bank(5)[6144 + 24] == 0x45 == s.bank(7)[6144 + 24]
+
+@tries('g33_lives')
+def _():
+    check_lives(('SAFETIME  EQU 100', 'SAFETIME  EQU 250'), safetime=250, frames=3000)
+
+@tries('g33_title')
+def _():
+    s = variant('g33_title', ('LD BC, 6912', 'LD BC, 6144'), frames=4)
+    assert bytes(s.rd(0x4000 + i) for i in range(6144)) == TITLE[:6144]
+    assert bytes(s.rd(0x5800 + i) for i in range(768)) != TITLE[6144:], 'no colours'
+
+@tries('g33_wait_fire')
+def _():
+    held, _, _ = waits_for_a_new_press(('    JR NZ, release\n', ''))
+    assert held is False, 'fire held from before goes straight past the title'
+
+@tries('g33_states')
+def _():
+    s, sym = play('g33_states', ('LD B, 150', 'LD B, 50'))
+    press_fire(s)
+    while s.rd(sym['lives']): s.run_frames(1)
+    s.run_frames(80)
+    assert on_title(s)
+
+@tries('g33_hiscore')
+def _():
+    s, sym = play('g33_hiscore', ('best:      DEFM "000000"', 'best:      DEFM "005000"'))
+    one_game(s, sym)
+    assert stored(s, sym, 'best') == '005000'
 
 @test
 def every_try_exercise_has_a_test():

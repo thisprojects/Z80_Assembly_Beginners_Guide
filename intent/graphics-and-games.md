@@ -1,8 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
 Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 32 are written, in `lib/g17_*` to
-`lib/g32_*`, `lib/comet_01.asm` to `lib/comet_04.asm` and the book.
+0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 33 are written, in `lib/g17_*` to
+`lib/g33_*`, `lib/comet_01.asm` to `lib/comet_04.asm` and the book.
 
 ## Goal
 
@@ -1303,6 +1303,11 @@ compare:
 ```
 
 ## Chapter 34: Waves and difficulty
+
+**Before starting:** code must stay below `$C000`, 16K from `0x8000`. `comet_04` is 9.7K and the title picture is
+6.75K, so `comet_05` cannot hold both there. Put the title in bank 0 at `$C000` (experiment 0.3 showed a tape can
+fill it), and let the test emulator accept a longer program.
+
 
 ### 34.1 `g34_wave_timer`: a new enemy every so often
 ```asm

@@ -199,7 +199,7 @@ MOVING_PICTURES = {'g21_move_bounce': 150, 'g24_erase': 400, 'g24_xor': 400, 'g2
                    'g32_tune_frame': 128, 'g32_zxe_play': 128, 'g32_music_sfx': 128, 'g32_drums': 128}
 STOP_AFTER = {'comet_03': 150, 'comet_04': 150}                    # never repeats: a copy that freezes after this many loops
 MAY_VANISH = {'g24_erase'}                          # it flickers: a shot may show it rubbed out
-SLOW = {'g23_fill_slow': 6400}                      # frames before the picture stops changing
+SLOW = {'g23_fill_slow': 6400, 'g33_lives': 2400}                      # frames before the picture stops changing
 
 MOVING_BORDERS = {'g17_border_cycle': stripes, 'g17_border_slow': any_one_colour, 'g20_plot_slow': red_over_black,
                   'g24_compare': red_green_black, 'g27_budget': red_blue_black}
