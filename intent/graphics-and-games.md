@@ -7,7 +7,7 @@ Status: **done**. Phase 0.1 (`zx-editor`) and
 ## Goal
 
 Add a section to the guide that takes a beginner from "turn the border red" to a finished
-vertically scrolling space shooter with AY sound and music.
+space shooter over a scrolling starfield, with AY sound and music.
 
 The approach follows Jonathan Cauldwell's *How to Write ZX Spectrum Games*:
 
@@ -39,14 +39,15 @@ The game is called **Comet Run**.
 
 1. **One new idea per example.** If it needs two, split it.
 2. Each example is a complete program in `lib/`, named `gNN_name.asm` (game milestones `comet_NN.asm`), with `ORG 0x8000` and `END 0x8000`.
-3. The book listing matches the file line for line (the existing rule in `CLAUDE.md`).
+3. The book listing matches the file line for line (the existing rule in `CLAUDE.md`), with the file name above it.
+   Most of chapter 22 shows only the changes to the program before.
 4. Each one says what you should see, what is new, and one thing to try changing.
 5. Where an example is slow or flickers, say so. The next example fixes it.
 6. Shared routines go into small `INCLUDE` files once the reader has written them.
 7. Numbers come before names only once: show `out (254),a`, then introduce `BORDER_PORT equ 254`.
 
-The code below shows **the new part** of each example, not the whole program. It is a plan,
-not finished code.
+The code under each chapter shows **the new part** of each example **as first planned**. It is not the finished code:
+`lib/` and the book are what was built. Where a chapter went differently, an **As built** note says how.
 
 ---
 
@@ -130,7 +131,10 @@ The music figure is from the emulator, with a generated tune that starts a note 
 
 The music stays below `0xC000` so it can be called while bank 7 is paged in.
 
-A sprite budget that fits the 8K: the ship in 6 frames with 8 shifts (4,608), 8 enemy and explosion frames with 4
+This map was the plan for terrain, and was not needed: the game keeps its code, sprites and music together from
+`0x8000`, every sprite has 8 shifts, and only the title picture is in bank 0.
+
+The planned sprite budget that fits the 8K: the ship in 6 frames with 8 shifts (4,608), 8 enemy and explosion frames with 4
 shifts (3,072) and 2 bullets with 4 shifts (256), 7,936 in all. Six enemy types each with 8 shifts would not fit.
 
 #### What this changes
@@ -140,6 +144,7 @@ shifts (3,072) and 2 bullets with 4 shifts (256), 7,936 in all. Six enemy types 
 2. **So was its mask.** It was the inverse of the picture, so masking did the same as `OR`. It now also cuts a one
    pixel outline, inside the sprite's own box: draw sprites with a one pixel margin. Chapter 26 uses it.
 3. The test emulator allows a program 16K from `0x8000`. It will need to allow bank 0 before the tape holds more.
+   (Done for `comet_05`.)
 
 ---
 
@@ -256,7 +261,10 @@ attr_addr:
         ld ($5801),a
 ```
 
-## Chapter 19: Text and user-defined graphics (the ROM draws for us)
+## Chapter 19: Text and user-defined graphics
+
+**As built:** `g19_zxe_udg` prints all four characters and their positions from one message. The book introduces the
+zx-editor in this chapter.
 
 ### 19.1 `g19_print_char`: open the screen and print one character
 ```asm
@@ -336,7 +344,7 @@ draw_udg:
 ```
 Also covers: the editor, exporting, `INCLUDE`, and the 128K limit of **19** UDGs (the editor allows 21).
 
-## Chapter 20: Pixels, using the ROM
+## Chapter 20: Pixels with the ROM
 
 ### 20.1 `g20_plot_one`: one dot at x, y
 ```asm
@@ -457,6 +465,8 @@ done:
 ```
 
 ## Chapter 22: Controls
+
+**As built:** Milestone 1 is headed "First Flight" in the book. It moves the ship one square every three frames.
 
 ### 22.1 `g22_key_one`: is P pressed? Change the border
 ```asm
@@ -614,6 +624,8 @@ Taught as three small steps with bit diagrams. It reuses the bit instructions fr
 
 ## Chapter 24: Our own sprite routine
 
+**As built:** `screen.asm` (from chapter 23) is introduced here. `g24_erase` moves the ship up and down and waits, to show the flicker.
+
 ### 24.1 `g24_sprite8`: 8x8 at any y, x on a column boundary
 ```asm
         call scr_addr
@@ -738,6 +750,8 @@ Includes a memory count: 8x speed costs 8x the space.
 
 ## Chapter 26: Masks and animation
 
+**As built:** `masked.asm` draws the frame given in A, so `g26_anim_bank` picks a frame number, not an address.
+
 ### 26.1 `g26_overwrite_problem`: a sprite wipes a black box in a background
 ```asm
         ld a,(de)
@@ -799,7 +813,10 @@ not_left:
 
 ## Part D: no more flicker (128K)
 
-## Chapter 27: Double buffering with the second screen
+## Chapter 27: Double buffering
+
+**As built:** `screen128.asm` replaces `screen.asm`. `g27_erase_two` keeps one old position per screen and picks it with bit 7 of
+`screen_base`. Six ships fit in one frame in Fuse; eight do not.
 
 ### 27.1 `g27_page_bank`: page a RAM bank into `$C000`
 ```asm
@@ -887,6 +904,8 @@ main:
 
 ## Chapter 28: A scrolling starfield
 
+**As built:** The finished game uses 12 stars, not 20, from `stars.asm` (chapter 30).
+
 ### 28.1 `g28_star_one`: one dot falls down the screen
 ```asm
         ld hl,star_y
@@ -937,7 +956,11 @@ seed:   defw 1
 
 (As written, stars are drawn with `XOR`, so that drawing one again removes it.)
 
-## Chapter 29: Bullets and enemies
+## Chapter 29: Bullets and aliens
+
+**As built:** The enemies are called aliens. Everything that moves is an 8-byte "object" that remembers where it was drawn on each
+screen (`objects.asm`). There are 6 bullets and, in the demos, 5 aliens. `g29_enemy_zigzag` takes its step from the
+alien's height, with a 16-entry table.
 
 ### 29.1 `g29_bullet_one`: fire one bullet
 ```asm
@@ -1020,10 +1043,10 @@ go_left:
 level:
 ```
 
-(Chapter 29 calls its enemies aliens. Moving things are 8-byte "objects" that remember where they were drawn on
-each screen: `lib/objects.asm`.)
-
 ## Chapter 30: Collisions and explosions
+
+**As built:** The point test uses the middle of the ship. The fair box is 10x10 (`HITBOX`). Explosions are a third object state,
+`boom.asm`, lasting 12 frames. The game has 3 aliens.
 
 ### 30.1 `g30_hit_point`: is a point inside a box?
 ```asm
@@ -1079,6 +1102,8 @@ alien made three frames in four late. Sound will need time found for it, probabl
 ## Part F: sound and music
 
 ## Chapter 31: Sound effects on the AY chip
+
+**As built:** `g31_ay_note` writes the ports directly; `ay_write` arrives in `g31_ay_write`, in `ay.asm`.
 
 ### 31.1 `g31_ay_note`: one steady tone
 ```asm
@@ -1157,6 +1182,8 @@ sfx_tick:
 
 ## Chapter 32: Music
 
+**As built:** Both effects share channel C, and a laser never cuts an explosion short (`sfx.asm`). `masked_fast.asm` is new here.
+
 ### 32.1 `g32_tune_table`: a tune as a list of notes and lengths
 ```asm
 tune:   defw 424
@@ -1175,8 +1202,8 @@ main:
         jr main
 ```
 
-### 32.3 `g32_zxe_compose`: compose in the zx-editor music editor
-Patterns, instruments, order list, speed. No new assembly.
+### 32.3 Compose in the zx-editor music editor
+Patterns, instruments, order list, speed. Text only: there is no program.
 
 ### 32.4 `g32_zxe_play`: play the exported tune
 ```asm
@@ -1211,6 +1238,9 @@ which writes the three bytes of a row out in line. Three aliens stay.)
 ## Part G: making it a game
 
 ## Chapter 33: Score, lives and screens
+
+**As built:** The panel is columns 24-31 and redraws one number a frame (`panel.asm`). The ship is safe for 100 frames after a
+crash. Also `font.asm`, `game.asm` and `title.asm`.
 
 ### 33.1 `g33_score_rom`: print a number with the ROM
 ```asm
@@ -1304,8 +1334,11 @@ compare:
 
 ## Chapter 34: Waves and difficulty
 
-(Done. `comet_05` keeps the title picture in bank 0. It holds 50 pictures a second in Fuse with 3 enemies at once,
-so formations in the game are 3 wide; `g34_formation` shows 5.)
+**As built:** `waves.asm` reads a table of delay, type and x (1 falls, 2 weaves, +128 a formation, 0 a pause). A
+formation is one table entry. Each time the level ends the speed goes up by 1, to at most `TOPSPEED` (3).
+`tuning.asm` holds the formation size, speeds, fire delay, lives, safe time and points; there is no `SHIP_SPEED` or
+`BULLET_SPEED`. `comet_05` has 3 enemies at once (so formations are 3 wide; `g34_formation` shows 5), moves them on
+every other frame, keeps the title picture in bank 0, and holds 50 pictures a second in Fuse.
 
 ### 34.1 `g34_wave_timer`: a new enemy every so often
 ```asm
@@ -1366,7 +1399,7 @@ bosses and power-ups, keys the player can redefine, and AY features not covered.
 - New chapters go after chapter 16 and before the Conclusion.
 - The contents list, the introduction (which says 48K) and Appendix 2 need updating for port `$7FFD`, the AY ports and any new instructions.
 - Chapters 12 and 13 already touch on screen colour, keys and `HALT`. Link back rather than repeat.
-- Deliver a part at a time (A to H), each tested before the next starts.
+- Deliver a part at a time (A to G), each tested before the next starts.
 
 ## Done when
 
@@ -1375,10 +1408,10 @@ bosses and power-ups, keys the player can redefine, and AY features not covered.
 - Each milestone is playable with keys and Kempston.
 - A beginner who has finished chapters 1 to 16 meets no unexplained instruction.
 
-## Risks
+## Risks (as they turned out)
 
-| Risk | Plan |
+| Risk | What happened |
 |---|---|
-| Sprite data does not fit | 8 shifts for the ship only, 4 for the rest (see 0.3) |
-| Screen 1 and a paged data bank cannot both sit at `$C000` | Keep sprites and the terrain buffer below `$C000`; put music and title art in bank 0 |
-| About 120 programs is a lot of writing and testing | Ship Parts A to C first and review the level of difficulty |
+| Sprite data does not fit | It fits, with 8 shifts each. Frame time was the limit instead: 3 aliens, and `masked_fast.asm` |
+| Screen 1 and a paged data bank cannot both sit at `$C000` | Only the title picture is in bank 0, copied while no game is running |
+| About 120 programs is a lot of writing and testing | All written and tested |
