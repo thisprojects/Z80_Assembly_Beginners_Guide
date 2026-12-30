@@ -2,11 +2,15 @@
 
     .venv/bin/python tests/fuse/check.py OUT_DIR [name ...]     # no names: everything
     .venv/bin/python tests/fuse/check.py OUT_DIR --self-test    # wrong expectations must be caught
+    .venv/bin/python tests/fuse/check.py OUT_DIR --skip-unchanged
 
 Each program is built once with pasmo --tapbas.  That one tape is run in the emulator in tests/test_lib.py,
 which says what the screen should be, and in Fuse.  All 256x192 pixels, their colours and the border must
-agree, in two screenshots running.  OUT_DIR gets the tapes and the screenshots."""
-import os, shutil, struct, subprocess, sys, time
+agree, in two screenshots running.  OUT_DIR gets the tapes, the screenshots and timing.tsv.
+
+With --skip-unchanged a program is not run in Fuse when it passed before with the same tape, the same expected
+screens, this same file and the same Fuse.  Without it everything runs."""
+import functools, hashlib, json, os, shutil, struct, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +19,8 @@ FUSE = os.environ.get('FUSE', '/Applications/Fuse.app/Contents/MacOS/Fuse')
 PROBE = 'g00_probe128'                              # lives in tests/, not lib/
 BLACK = (0, 0, 0)
 LAUNCHES = 8
+SPEED = 1000                                        # per cent, for pictures that come to rest
+PASSED = os.path.join(HERE, '.passed.json')         # name -> fingerprint of what last passed
 NOMINAL = (0, 200, 255)                             # what off, normal and bright look like in a screenshot
 
 
@@ -23,11 +29,8 @@ def level(raw):
 
 
 def load_test_lib():
-    argv, out = sys.argv, sys.stdout
-    sys.argv = ['x', 'none']                        # importing it runs its tests: print none of them
     sys.path.insert(0, os.path.join(ROOT, 'tests'))
-    import test_lib
-    sys.argv, sys.stdout = argv, out
+    import test_lib                                 # imported, it runs none of its tests
     return test_lib
 
 
@@ -38,20 +41,29 @@ def rgb(number, bright):
     return (level if number & 2 else 0, level if number & 4 else 0, level if number & 1 else 0)
 
 
-def expected_screen(machine, flash_on):
-    """192 rows of 256 pixels from the emulator's screen memory, each as (its colour, the other colour of
-    its square)."""
-    bank = machine.bank(machine.screen_bank) if hasattr(machine, 'bank') else bytes(machine.rd(0x4000 + i) for i in range(6912))
+def screen_memory(machine):
+    if hasattr(machine, 'bank'): return bytes(machine.bank(machine.screen_bank)[:6912])
+    return bytes(machine.rd(0x4000 + i) for i in range(6912))
+
+
+@functools.lru_cache(maxsize=None)
+def expected_row(bits, attrs, flash_on):
+    """256 pixels from 32 bytes and their colours. Rows are cached: most rows of most screens are the same."""
+    line = []
+    for byte, attr in zip(bits, attrs):
+        ink, paper = rgb(attr & 7, attr & 64), rgb(attr >> 3 & 7, attr & 64)
+        if attr & 128 and flash_on: ink, paper = paper, ink
+        line += [(ink, paper) if byte & (0x80 >> x) else (paper, ink) for x in range(8)]
+    return line
+
+
+def expected_screen(memory, flash_on):
+    """192 rows of 256 pixels, each as (its colour, the other colour of its square). Do not alter a row."""
     rows = []
     for y in range(192):
-        line = []
-        for column in range(32):
-            bits = bank[((y & 0xC0) << 5) + ((y & 7) << 8) + ((y & 0x38) << 2) + column]
-            attr = bank[6144 + (y // 8) * 32 + column]
-            ink, paper = rgb(attr & 7, attr & 64), rgb(attr >> 3 & 7, attr & 64)
-            if attr & 128 and flash_on: ink, paper = paper, ink
-            line += [(ink, paper) if bits & (0x80 >> x) else (paper, ink) for x in range(8)]
-        rows.append(line)
+        start = ((y & 0xC0) << 5) + ((y & 7) << 8) + ((y & 0x38) << 2)
+        attrs = 6144 + (y // 8) * 32
+        rows.append(expected_row(memory[start:start + 32], memory[attrs:attrs + 32], flash_on))
     return rows
 
 
@@ -138,6 +150,18 @@ def red_green_black(lines):
     return ''
 
 
+def red_blue_black(lines):
+    """g27_budget: red while the ships are erased, blue while they are drawn, then black."""
+    order = [rgb(2, False), rgb(1, False), BLACK]
+    pure = [next(iter(c)) for c in lines if len(c) == 1]
+    runs = [c for i, c in enumerate(pure) if i == 0 or c != pure[i - 1]]
+    if runs and runs[0] == BLACK: runs = runs[1:]          # the top lines, before the loop starts
+    if runs != order: return f'border should go red, blue, black, saw {runs}'
+    for colour, low, high in ((order[0], 5, 40), (order[1], 130, 200)):
+        if not low <= pure.count(colour) <= high: return f'{colour} band is {pure.count(colour)} lines'
+    return ''
+
+
 def stripes(lines):
     seen = set().union(*lines)
     want = {rgb(n, False) for n in range(8)}
@@ -162,12 +186,13 @@ def red_over_black(lines):
 # Pictures that never stop changing: any one the emulator passes through will do, and two different ones must be
 # seen. The number is how many frames it takes to pass through all of them.
 MOVING_PICTURES = {'g21_move_bounce': 150, 'g24_erase': 400, 'g24_xor': 400, 'g25_preshift_draw': 500,
-                   'g25_zxe_sprite': 500, 'g26_anim_two': 10, 'g26_anim_delay': 500, 'g26_anim_bank': 20}
+                   'g25_zxe_sprite': 500, 'g26_anim_two': 10, 'g26_anim_delay': 500, 'g26_anim_bank': 20,
+                   'g27_flip': 120, 'g27_main_loop': 240, 'g27_budget': 240}
 MAY_VANISH = {'g24_erase'}                          # it flickers: a shot may show it rubbed out
 SLOW = {'g23_fill_slow': 6400}                      # frames before the picture stops changing
 
 MOVING_BORDERS = {'g17_border_cycle': stripes, 'g17_border_slow': any_one_colour, 'g20_plot_slow': red_over_black,
-                  'g24_compare': red_green_black}
+                  'g24_compare': red_green_black, 'g27_budget': red_blue_black}
 
 
 class Case:
@@ -178,28 +203,47 @@ class Case:
         self.machine = '128' if T.machine_for(name) is T.Spectrum128 else '48'
         self.frames = SLOW.get(name)
         emulated = T.load_program(name, frames=self.frames or 600, tap=self.tap)
-        self.screens = [expected_screen(emulated, False), expected_screen(emulated, True)]   # FLASH: either phase
+        memory = screen_memory(emulated)
+        self.memories = [memory]                    # what the screens below were made from
+        self.screens = [expected_screen(memory, False), expected_screen(memory, True)]   # FLASH: either phase
         if not emulated.border:                     # the program left it alone: ask BASIC's BORDCR
             emulated.border = [emulated.rd(0x5C48) >> 3 & 7]
+        self.emulated_border = emulated.border[-1:]
         self.border = MOVING_BORDERS.get(name) or solid(rgb(emulated.border[-1], False))
         self.moving = name in MOVING_BORDERS or name in MOVING_PICTURES
         if name in MOVING_PICTURES:
             seen = {}
             for _ in range(MOVING_PICTURES[name]):
                 emulated.run_frames(1)
-                memory = bytes(emulated.bank(emulated.screen_bank)[:6912])
-                if memory not in seen: seen[memory] = expected_screen(emulated, False)
+                memory = screen_memory(emulated)
+                if memory not in seen: seen[memory] = expected_screen(memory, False)
+            self.memories = list(seen)
             self.screens = list(seen.values())
             if name in MAY_VANISH:                  # nothing but black paper
                 self.screens.append([[(BLACK, rgb(7, True))] * 256 for _ in range(192)])
+
+    def fingerprint(self):
+        """Changes if anything that decides this case does: the tape, what is expected, the rules in this file
+        or the emulator."""
+        fuse, whole = os.stat(FUSE), hashlib.sha256()
+        for part in (open(self.tap, 'rb').read(), open(__file__, 'rb').read(), b''.join(self.memories),
+                     repr((self.machine, self.emulated_border, fuse.st_size, fuse.st_mtime)).encode()):
+            whole.update(hashlib.sha256(part).digest())
+        return whole.hexdigest()
 
     def difference(self, shot):
         got = shot.screen()
         screens = self.screens
         if len(screens) > 2:                        # many candidates: compare in full only with the nearest
             seen = [[level(raw) for raw in row] for row in got]
+            known = {}                              # (line, which row) -> pixels that differ
             def distance(want):
-                return sum(a != b[0] for line, row in zip(seen, want) for a, b in zip(line, row))
+                total = 0
+                for y, row in enumerate(want):
+                    key = (y, id(row))
+                    if key not in known: known[key] = sum(a != b[0] for a, b in zip(seen[y], row))
+                    total += known[key]
+                return total
             screens = sorted(screens, key=distance)[:3]
         differences = [screen_difference(want, got) for want in screens]
         best = '' if '' in differences else differences[0]
@@ -212,16 +256,20 @@ def run_case(case, out, winid, timeout=45):
     """Returns (reason it failed or '', launches needed)."""
     png = f'{out}/shots/{case.name}.png'
     crashes = 0
+    def wait(seconds):                              # gives up as soon as Fuse has gone
+        end = time.time() + seconds
+        while time.time() < end and fuse.poll() is None: time.sleep(0.1)
+
     for launch in range(1, LAUNCHES + 1):           # Fuse 1.5.6 sometimes crashes at start-up
-        speed = [] if case.moving else ['--speed=500']
+        speed = [] if case.moving else [f'--speed={SPEED}']
         fuse = subprocess.Popen([FUSE, '--machine', case.machine, '--no-sound', *speed, '--tape', case.tap],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             started, matches, reason, borders = time.time(), 0, 'no screenshot', set()
             pictures = set()
-            time.sleep(3)
+            wait(1.5)
             while time.time() - started < timeout and fuse.poll() is None:
-                time.sleep(1.3)
+                wait(0.8)
                 window = subprocess.run([winid, str(fuse.pid)], capture_output=True, text=True, timeout=10).stdout.strip()
                 if not window or subprocess.run(['screencapture', '-x', '-o', '-l', window, png],
                                                 capture_output=True, timeout=10).returncode:
@@ -273,8 +321,9 @@ def self_test(case):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != '--self-test']
+    args = [a for a in sys.argv[1:] if a not in ('--self-test', '--skip-unchanged')]
     testing_itself = '--self-test' in sys.argv
+    skipping = '--skip-unchanged' in sys.argv and not testing_itself
     if not args: sys.exit(__doc__)
     out, names = os.path.abspath(args[0]), [os.path.basename(n).removesuffix('.asm') for n in args[1:]]
     everything = not names and not testing_itself
@@ -283,10 +332,13 @@ def main():
     for sub in ('taps', 'shots'): os.makedirs(f'{out}/{sub}', exist_ok=True)
     winid = f'{out}/winid'
     subprocess.run(['swiftc', '-O', f'{HERE}/winid.swift', '-o', winid], check=True)
-    cases = [Case(T, n, out) for n in names]        # one at a time: the emulator is not shared between threads
-    failed, relaunched = [], []
+    subprocess.Popen(['caffeinate', '-d', '-i', '-w', str(os.getpid())])   # a sleeping Mac gives no screenshots
+    passed = json.load(open(PASSED)) if os.path.exists(PASSED) else {}
+    failed, relaunched, skipped, times = [], [], [], {}
+    began = time.time()
 
     def one(case):
+        start = time.time()
         try:
             reason, launches = run_case(case, out, winid)
             if not reason and testing_itself:
@@ -294,16 +346,41 @@ def main():
                 reason = f'self-test missed: {", ".join(missed)}' if missed else ''
         except Exception as e:
             reason, launches = f'{type(e).__name__}: {e}', 0
+        times[case.name] += [time.time() - start, launches]
         if reason: failed.append(case.name)
         if launches > 1: relaunched.append(case.name)
+        if reason: passed.pop(case.name, None)
+        else: passed[case.name] = case.mark
         print(f'{"FAIL" if reason else "PASS"} {case.name}' + (f'  -> {reason}' if reason else ''), flush=True)
 
     with ThreadPoolExecutor(3) as pool:
-        list(pool.map(one, cases))
+        running = []
+        for name in names:                          # prepared one at a time (the emulator is not shared between
+            start = time.time()                     # threads), while Fuse runs the ones already prepared
+            case = Case(T, name, out)
+            case.mark = case.fingerprint()
+            times[name] = [time.time() - start]
+            if skipping and passed.get(name) == case.mark:
+                times[name] += [0, 0]
+                skipped.append(name)
+                print(f'SKIP {name}  (unchanged since it passed)', flush=True)
+            else:
+                running.append(pool.submit(one, case))
+        for job in running: job.result()
+    with open(PASSED, 'w') as f: json.dump(passed, f, indent=0, sort_keys=True)
+    with open(f'{out}/timing.tsv', 'w') as f:
+        f.write('program\tprepare_s\tfuse_s\tlaunches\n')
+        for name, (prepare, fuse_time, launches) in times.items():
+            f.write(f'{name}\t{prepare:.1f}\t{fuse_time:.1f}\t{launches}\n')
     if everything:                                  # the key press checks of chapter 17
         if subprocess.run([sys.executable, f'{HERE}/key_after_return.py', f'{out}/keys']).returncode:
             failed.append('key_after_return')
-    print(f'\n{len(cases) - len([f for f in failed if f != "key_after_return"])}/{len(cases)} screens matched'
+    slowest = sorted(times, key=lambda n: -sum(times[n][:2]))[:3]
+    print(f'\ntook {time.time() - began:.0f} s; preparing {sum(t[0] for t in times.values()):.0f} s; '
+          f'slowest: {", ".join(f"{n} {sum(times[n][:2]):.0f} s" for n in slowest)}')
+    ran = len(names) - len(skipped)
+    print(f'{ran - len([f for f in failed if f != "key_after_return"])}/{ran} screens matched'
+          f'{f"; skipped as unchanged: {len(skipped)}" if skipped else ""}'
           f'{"; failed: " + " ".join(failed) if failed else ""}'
           f'{"; needed more than one launch: " + str(len(relaunched)) if relaunched else ""}')
     sys.exit(1 if failed else 0)

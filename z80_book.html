@@ -383,6 +383,17 @@ tr.highlight-row {
 <li><a href="#g26-anim-delay">Animate Slower Than You Move</a></li>
 <li><a href="#g26-anim-bank">Lean into the Turn</a></li>
 </ul></li>
+<li><a href="#27-double-buffering">27. Double Buffering</a>
+<ul>
+<li><a href="#g27-page-bank">A Bank at 0xC000</a></li>
+<li><a href="#g27-show-shadow">The Second Screen</a></li>
+<li><a href="#g27-flip">Swap Them</a></li>
+<li><a href="#g27-draw-hidden">Draw on the Hidden One</a></li>
+<li><a href="#g27-erase-trail">The Classic Mistake</a></li>
+<li><a href="#g27-erase-two">Remember Each Screen</a></li>
+<li><a href="#g27-main-loop">The Game Loop</a></li>
+<li><a href="#g27-budget">How Much Fits in a Frame</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -7520,6 +7531,618 @@ SHIP_Y <span class="directive">EQU</span> 96
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>Steer with O and P: the ship leans as it moves and levels out when you let go. Flying smoothly over a patterned background would also mean putting the background back behind it; the game avoids that by redrawing everything each frame, starting in the next chapters. <strong>Try:</strong> move 4 pixels a step instead of 2.</p>
+</section>
+
+
+<section id="chapter-27">
+<h1 id="27-double-buffering">27. Double Buffering</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-27">In High-Level Languages</h2>
+<p>You draw into a back buffer and call <code>present()</code>. The player only ever sees finished pictures.</p>
+<h2 id="in-z80-assembly-27">In Z80 Assembly on the ZX Spectrum</h2>
+<p>Chapter 24's ship flickered because the television showed it while it was rubbed out. The 128K can hold two screens: we draw on the one that is hidden, then swap.</p>
+<h3 id="g27-page-bank">A Bank at 0xC000</h3>
+<p>A 128K has eight 16K <strong>banks</strong> of RAM, numbered 0 to 7, but the Z80 can still only address 64K. The top quarter, from <code>0xC000</code>, is a window: the last three bits sent to port <code>0x7FFD</code> choose which bank appears in it. That port cannot be read back, so we keep a copy of what we sent in the system variable at <code>0x5B5C</code>, change only the bits we mean to, and write both. A port number above 255 needs all 16 bits, so we put it in BC and use <code>OUT (C), A</code>, the partner of the <code>IN A, (C)</code> that read the keys in Chapter 22.</p>
+<pre><code>BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">; a copy of the last value sent to port 0x7FFD</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 0x1601          <span class="comment">; ROM: print to the screen</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear it</span>
+    <span class="keyword">LD</span> A, <span class="string">&#x27;A&#x27;</span>
+    <span class="keyword">LD</span> (0xC000), A       <span class="comment">; bank 0 is there to start with</span>
+    <span class="keyword">LD</span> A, 1
+    <span class="keyword">CALL</span> set_bank
+    <span class="keyword">LD</span> A, <span class="string">&#x27;B&#x27;</span>
+    <span class="keyword">LD</span> (0xC000), A       <span class="comment">; the same address, a different bank</span>
+    <span class="keyword">LD</span> A, 0
+    <span class="keyword">CALL</span> set_bank
+    <span class="keyword">LD</span> A, (0xC000)
+    <span class="keyword">RST</span> 0x10             <span class="comment">; what bank 0 holds</span>
+    <span class="keyword">LD</span> A, 1
+    <span class="keyword">CALL</span> set_bank
+    <span class="keyword">LD</span> A, (0xC000)
+    <span class="keyword">LD</span> D, A
+    <span class="keyword">LD</span> A, 0
+    <span class="keyword">CALL</span> set_bank        <span class="comment">; leave bank 0 paged in, as BASIC expects</span>
+    <span class="keyword">LD</span> A, D
+    <span class="keyword">RST</span> 0x10             <span class="comment">; what bank 1 holds</span>
+    <span class="keyword">RET</span>
+
+<span class="comment">; page RAM bank A (0-7) in at 0xC000    changes A, E, BC</span>
+<span class="label">set_bank:</span>
+    DI                   <span class="comment">; keep the copy and the port in step</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, (BANKM)
+    <span class="keyword">AND</span> 0xF8             <span class="comment">; keep the other bits</span>
+    <span class="keyword">OR</span> E
+    <span class="keyword">LD</span> (BANKM), A
+    <span class="keyword">LD</span> BC, 0x7FFD
+    <span class="keyword">OUT</span> (C), A
+    EI
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>It prints <code>AB</code>: one address held two different bytes. Three rules keep paging safe. The stack must be below <code>0xC000</code>, or it vanishes when the bank changes (ours is, just under <code>0x8000</code>). The code doing the paging must be below it too. And never set bit 5 of the value: it locks paging until the machine is reset. <strong>Try:</strong> change both <code>LD A, 1</code> lines to <code>LD A, 0</code>, and it prints <code>BB</code>.</p>
+<h3 id="g27-show-shadow">The Second Screen</h3>
+<p>The screen you have been drawing on lives in bank 5, which is always present at <code>0x4000</code>. Bank 7 can hold a second screen, laid out the same way. Page it in and it starts at <code>0xC000</code> instead. Bit 3 of port <code>0x7FFD</code> chooses which of the two the television shows.</p>
+<pre><code>BANKM <span class="directive">EQU</span> 0x5B5C
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 7
+    <span class="keyword">CALL</span> set_bank        <span class="comment">; bank 7 is the second screen</span>
+    <span class="keyword">LD</span> HL, 0x4000        <span class="comment">; copy the cleared screen to the hidden one</span>
+    <span class="keyword">LD</span> DE, 0xC000
+    <span class="keyword">LD</span> BC, 6912          <span class="comment">; pixels and colours</span>
+    <span class="keyword">LDIR</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">CALL</span> 0x1601
+    <span class="keyword">LD</span> HL, message
+<span class="label">print:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, printed
+    <span class="keyword">RST</span> 0x10
+    <span class="keyword">INC</span> HL
+    <span class="keyword">JR</span> print
+<span class="label">printed:</span>
+    <span class="keyword">LD</span> HL, 0xC88F        <span class="comment">; the middle of the second screen</span>
+    <span class="keyword">CALL</span> square          <span class="comment">; nothing to see yet</span>
+    <span class="keyword">LD</span> B, 100
+<span class="label">wait:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">DJNZ</span> wait
+
+    <span class="keyword">LD</span> A, (BANKM)
+    <span class="keyword">OR</span> 8                 <span class="comment">; bit 3: show the screen in bank 7</span>
+    <span class="keyword">LD</span> (BANKM), A
+    <span class="keyword">LD</span> BC, 0x7FFD
+    <span class="keyword">OUT</span> (C), A
+
+<span class="label">forever:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">JR</span> forever
+
+<span class="label">message:</span> <span class="directive">DEFB</span> <span class="string">&quot;THE FIRST SCREEN&quot;</span>, 0
+
+<span class="comment">; fill one character square    in: HL = its top line    changes A, B, H</span>
+<span class="label">square:</span>
+    <span class="keyword">LD</span> B, 8
+<span class="label">square_line:</span>
+    <span class="keyword">LD</span> (HL), 0xFF
+    <span class="keyword">INC</span> H
+    <span class="keyword">DJNZ</span> square_line
+    <span class="keyword">RET</span>
+
+<span class="comment">; page RAM bank A (0-7) in at 0xC000    changes A, E, BC</span>
+<span class="label">set_bank:</span>
+    DI                   <span class="comment">; keep the copy and the port in step</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, (BANKM)
+    <span class="keyword">AND</span> 0xF8             <span class="comment">; keep the other bits</span>
+    <span class="keyword">OR</span> E
+    <span class="keyword">LD</span> (BANKM), A
+    <span class="keyword">LD</span> BC, 0x7FFD
+    <span class="keyword">OUT</span> (C), A
+    EI
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A line of text appears. Two seconds later a square appears and the text is gone. The square had been drawn before the wait, on a screen nobody was looking at. <strong>Try:</strong> change <code>OR 8</code> to <code>OR 0</code>, and you never see it.</p>
+<h3 id="g27-flip">Swap Them</h3>
+<p><code>XOR 8</code> flips that one bit, so one short routine swaps to whichever screen is not showing.</p>
+<pre><code>BANKM <span class="directive">EQU</span> 0x5B5C
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 7
+    <span class="keyword">CALL</span> set_bank
+    <span class="keyword">LD</span> HL, 0x4000        <span class="comment">; copy the cleared screen to the hidden one</span>
+    <span class="keyword">LD</span> DE, 0xC000
+    <span class="keyword">LD</span> BC, 6912          <span class="comment">; pixels and colours</span>
+    <span class="keyword">LDIR</span>
+    <span class="keyword">LD</span> HL, 0x4884        <span class="comment">; a square on the left of the first screen</span>
+    <span class="keyword">CALL</span> square
+    <span class="keyword">LD</span> HL, 0xC89B        <span class="comment">; and on the right of the second</span>
+    <span class="keyword">CALL</span> square
+
+<span class="label">loop:</span>
+    <span class="keyword">LD</span> B, 50             <span class="comment">; one second</span>
+<span class="label">wait:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">DJNZ</span> wait
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; show the other screen    changes A, BC</span>
+<span class="label">flip:</span>
+    <span class="keyword">LD</span> A, (BANKM)
+    <span class="keyword">XOR</span> 8
+    <span class="keyword">LD</span> (BANKM), A
+    <span class="keyword">LD</span> BC, 0x7FFD
+    <span class="keyword">OUT</span> (C), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; fill one character square    in: HL = its top line    changes A, B, H</span>
+<span class="label">square:</span>
+    <span class="keyword">LD</span> B, 8
+<span class="label">square_line:</span>
+    <span class="keyword">LD</span> (HL), 0xFF
+    <span class="keyword">INC</span> H
+    <span class="keyword">DJNZ</span> square_line
+    <span class="keyword">RET</span>
+
+<span class="comment">; page RAM bank A (0-7) in at 0xC000    changes A, E, BC</span>
+<span class="label">set_bank:</span>
+    DI                   <span class="comment">; keep the copy and the port in step</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, (BANKM)
+    <span class="keyword">AND</span> 0xF8             <span class="comment">; keep the other bits</span>
+    <span class="keyword">OR</span> E
+    <span class="keyword">LD</span> (BANKM), A
+    <span class="keyword">LD</span> BC, 0x7FFD
+    <span class="keyword">OUT</span> (C), A
+    EI
+    <span class="keyword">RET</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A square jumps between left and right once a second. Nothing is being drawn or erased: both pictures are complete the whole time. <strong>Try:</strong> <code>LD B, 5</code>.</p>
+<h3 id="g27-draw-hidden">Draw on the Hidden One</h3>
+<p>Now draw on the hidden screen, show it, and draw the next picture on the other one. Only the high byte of an address differs, <code>0x40</code> or <code>0xC0</code>, so <code>scr_addr</code> takes it from a variable, and <code>flip</code> changes that variable as it swaps. These go in <code>screen128.asm</code>, which replaces <code>screen.asm</code> from here:</p>
+<pre><code><span class="comment">; Two screens, from Chapter 27. Use instead of screen.asm</span>
+BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">; a copy of the last value sent to port 0x7FFD</span>
+
+<span class="comment">; the high byte of the hidden screen&#x27;s address: 0x40 or 0xC0</span>
+<span class="label">screen_base:</span> <span class="directive">DEFB</span> 0xC0
+
+<span class="comment">; clear both screens, and leave bank 7 paged in    changes A, BC, DE, HL</span>
+<span class="label">double_init:</span>
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> A, 7
+    <span class="keyword">CALL</span> set_bank
+    <span class="keyword">LD</span> HL, 0x4000        <span class="comment">; copy the cleared screen to the hidden one</span>
+    <span class="keyword">LD</span> DE, 0xC000
+    <span class="keyword">LD</span> BC, 6912          <span class="comment">; pixels and colours</span>
+    <span class="keyword">LDIR</span>
+    <span class="keyword">RET</span>
+
+<span class="comment">; show what was drawn, and draw on the other screen from now on    changes A, BC</span>
+<span class="label">flip:</span>
+    <span class="keyword">LD</span> A, (BANKM)
+    <span class="keyword">XOR</span> 8                <span class="comment">; bit 3: which screen is shown</span>
+    <span class="keyword">LD</span> (BANKM), A
+    <span class="keyword">LD</span> BC, 0x7FFD
+    <span class="keyword">OUT</span> (C), A
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">XOR</span> 0x80             <span class="comment">; 0x40 &lt;-&gt; 0xC0</span>
+    <span class="keyword">LD</span> (screen_base), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; page RAM bank A (0-7) in at 0xC000    changes A, E, BC</span>
+<span class="label">set_bank:</span>
+    DI                   <span class="comment">; keep the copy and the port in step</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, (BANKM)
+    <span class="keyword">AND</span> 0xF8             <span class="comment">; keep the other bits</span>
+    <span class="keyword">OR</span> E
+    <span class="keyword">LD</span> (BANKM), A
+    <span class="keyword">LD</span> BC, 0x7FFD
+    <span class="keyword">OUT</span> (C), A
+    EI
+    <span class="keyword">RET</span>
+
+<span class="comment">; move HL down one pixel line    changes A</span>
+<span class="label">next_line:</span>
+    <span class="keyword">INC</span> H
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">AND</span> 7
+    <span class="keyword">RET</span> NZ               <span class="comment">; still in the same character square</span>
+    <span class="keyword">LD</span> A, L
+    <span class="keyword">ADD</span> A, 32            <span class="comment">; the next character row</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">RET</span> C                <span class="comment">; we are now in the next third</span>
+    <span class="keyword">LD</span> A, H
+    <span class="keyword">SUB</span> 8                <span class="comment">; same third: undo the carry into H</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y (0-191), C = x (0-255)    out: HL = address on the hidden screen    changes A</span>
+<span class="label">scr_addr:</span>
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">AND</span> 7                <span class="comment">; which line of the square: bits 0-2 of y</span>
+    <span class="keyword">LD</span> HL, screen_base
+    <span class="keyword">OR</span> (HL)              <span class="comment">; 0x40 or 0xC0: whichever screen is hidden</span>
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 0x18             <span class="comment">; which third: bits 6-7 of y</span>
+    <span class="keyword">OR</span> H
+    <span class="keyword">LD</span> H, A
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">RLA</span>
+    <span class="keyword">RLA</span>
+    <span class="keyword">AND</span> 0xE0             <span class="comment">; which character row in the third: bits 3-5 of y</span>
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">RRA</span>
+    <span class="keyword">AND</span> 0x1F             <span class="comment">; which column: x / 8</span>
+    <span class="keyword">OR</span> L
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">RET</span></code></pre>
+<p><code>masked.asm</code> from Chapter 26 works unchanged: it asks <code>scr_addr</code> where to draw.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">LD</span> C, 8              <span class="comment">; x</span>
+<span class="label">next_ship:</span>
+    <span class="keyword">LD</span> B, 88             <span class="comment">; y</span>
+    <span class="keyword">LD</span> A, 0              <span class="comment">; frame</span>
+    <span class="keyword">CALL</span> draw_masked     <span class="comment">; onto the hidden screen</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">PUSH</span> BC              <span class="comment">; flip changes BC</span>
+    <span class="keyword">CALL</span> flip            <span class="comment">; now it can be seen</span>
+    <span class="keyword">LD</span> B, 25
+<span class="label">wait:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">DJNZ</span> wait
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">ADD</span> A, 30
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">CP</span> 248               <span class="comment">; eight ships drawn?</span>
+    <span class="keyword">JR</span> NZ, next_ship
+
+<span class="label">forever:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">JR</span> forever
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A ship appears every half second, further right each time, but only every other one is on show. The rest are on the other screen. <code>flip</code> changes BC, so the x in C is saved around it. <strong>Try:</strong> remove <code>CALL flip</code> and nothing appears at all.</p>
+<h3 id="g27-erase-trail">The Classic Mistake</h3>
+<p>Move a ship down the screen: rub it out where it was, draw it where it is, show it. This is what worked with one screen.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">loop:</span>
+    <span class="keyword">LD</span> A, (old_y)        <span class="comment">; where we drew last time</span>
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">CALL</span> erase_sprite
+
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> (ship_y), A
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">LD</span> A, 0
+    <span class="keyword">CALL</span> draw_masked
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">LD</span> (old_y), A
+
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">CP</span> 176
+    <span class="keyword">JR</span> C, loop
+
+<span class="label">forever:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">JR</span> forever
+
+<span class="label">ship_y:</span> <span class="directive">DEFB</span> 0
+<span class="label">old_y:</span>  <span class="directive">DEFB</span> 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The ship leaves a trail. "Where it was" one frame ago is on the <em>other</em> screen. The screen we are drawing on still holds the ship from two frames ago. <strong>Try:</strong> remove <code>CALL erase_sprite</code>. Whole ships are left behind, which shows how little it was removing.</p>
+<h3 id="g27-erase-two">Remember Each Screen</h3>
+<p>Keep one old position for each screen, and use the one belonging to the screen being drawn on. Bit 7 of <code>screen_base</code> tells us which that is.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">loop:</span>
+    <span class="keyword">CALL</span> old_place       <span class="comment">; HL = where this screen&#x27;s old y is kept</span>
+    <span class="keyword">LD</span> B, (HL)
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">CALL</span> erase_sprite
+
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> (ship_y), A
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> C, 120
+    <span class="keyword">LD</span> A, 0
+    <span class="keyword">CALL</span> draw_masked
+    <span class="keyword">CALL</span> old_place
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">LD</span> (HL), A           <span class="comment">; remember it for this screen</span>
+
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">CP</span> 176
+    <span class="keyword">JR</span> C, loop
+
+<span class="label">forever:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">JR</span> forever
+
+<span class="comment">; out: HL = the old y for the hidden screen    changes A</span>
+<span class="label">old_place:</span>
+    <span class="keyword">LD</span> HL, old_y
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>                  <span class="comment">; carry set for 0xC0</span>
+    <span class="keyword">RET</span> NC
+    <span class="keyword">INC</span> HL
+    <span class="keyword">RET</span>
+
+<span class="label">ship_y:</span> <span class="directive">DEFB</span> 0
+<span class="label">old_y:</span>  <span class="directive">DEFB</span> 0, 0        <span class="comment">; one for each screen</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>One clean ship. It never flickers, however long the work takes, because nobody sees the screen while it is being changed. <strong>Try:</strong> remove <code>INC HL</code> in <code>old_place</code>, and the trail is back.</p>
+<h3 id="g27-main-loop">The Game Loop</h3>
+<p>With several ships, do the whole picture each time: erase them all, move them all, draw them all, wait for the frame, flip. Each ship is five bytes in a table: x, the step dx, y, and the old x on each screen. <code>IX</code> points at one ship, and <code>ADD IX, DE</code> moves on to the next (Chapter 9).</p>
+<pre><code>SHIPS <span class="directive">EQU</span> 4               <span class="comment">; up to 12</span>
+RECORD <span class="directive">EQU</span> 5              <span class="comment">; bytes for each ship: x, dx, y, old x on each screen</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_all
+    <span class="keyword">CALL</span> move_all
+    <span class="keyword">CALL</span> draw_all
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; rub out every ship where it was last drawn on the hidden screen</span>
+<span class="label">erase_all:</span>
+    <span class="keyword">LD</span> IX, ships
+    <span class="keyword">LD</span> B, SHIPS
+<span class="label">erase_next:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> C, (IX+3)         <span class="comment">; old x on the screen at 0x4000</span>
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">JR</span> NC, erase_one
+    <span class="keyword">LD</span> C, (IX+4)         <span class="comment">; old x on the screen at 0xC000</span>
+<span class="label">erase_one:</span>
+    <span class="keyword">LD</span> B, (IX+2)
+    <span class="keyword">CALL</span> erase_sprite
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> erase_next
+    <span class="keyword">RET</span>
+
+<span class="comment">; one step each, turning round at the edges</span>
+<span class="label">move_all:</span>
+    <span class="keyword">LD</span> IX, ships
+    <span class="keyword">LD</span> B, SHIPS
+    <span class="keyword">LD</span> DE, RECORD
+<span class="label">move_next:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">ADD</span> A, (IX+1)        <span class="comment">; dx is 2, or 254 which is -2</span>
+    <span class="keyword">LD</span> (IX+0), A
+    <span class="keyword">JR</span> Z, turn           <span class="comment">; reached the left edge</span>
+    <span class="keyword">CP</span> 232
+    <span class="keyword">JR</span> NZ, moved
+<span class="label">turn:</span>
+    <span class="keyword">LD</span> A, (IX+1)
+    <span class="keyword">NEG</span>
+    <span class="keyword">LD</span> (IX+1), A
+<span class="label">moved:</span>
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> move_next
+    <span class="keyword">RET</span>
+
+<span class="comment">; draw every ship, and remember where on this screen</span>
+<span class="label">draw_all:</span>
+    <span class="keyword">LD</span> IX, ships
+    <span class="keyword">LD</span> B, SHIPS
+<span class="label">draw_next:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> C, (IX+0)
+    <span class="keyword">LD</span> B, (IX+2)
+    <span class="keyword">LD</span> A, 0
+    <span class="keyword">CALL</span> draw_masked     <span class="comment">; C is still x afterwards</span>
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">JR</span> C, drew_hidden
+    <span class="keyword">LD</span> (IX+3), C
+    <span class="keyword">JR</span> drew_one
+<span class="label">drew_hidden:</span>
+    <span class="keyword">LD</span> (IX+4), C
+<span class="label">drew_one:</span>
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> draw_next
+    <span class="keyword">RET</span>
+
+<span class="comment">; x, dx, y, old x (0x4000), old x (0xC000)</span>
+<span class="label">ships:</span>
+    <span class="directive">DEFB</span> 20, 2, 16, 20, 20
+    <span class="directive">DEFB</span> 180, 254, 64, 180, 180
+    <span class="directive">DEFB</span> 100, 2, 112, 100, 100
+    <span class="directive">DEFB</span> 60, 254, 160, 60, 60
+    <span class="directive">DEFB</span> 140, 2, 0, 140, 140
+    <span class="directive">DEFB</span> 220, 254, 32, 220, 220
+    <span class="directive">DEFB</span> 40, 2, 48, 40, 40
+    <span class="directive">DEFB</span> 200, 254, 80, 200, 200
+    <span class="directive">DEFB</span> 80, 2, 96, 80, 80
+    <span class="directive">DEFB</span> 160, 254, 128, 160, 160
+    <span class="directive">DEFB</span> 120, 2, 144, 120, 120
+    <span class="directive">DEFB</span> 10, 254, 176, 10, 10
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Four ships drift from side to side, perfectly steady. This is the loop the game will use. <code>HALT</code> comes just before <code>flip</code>, so the swap happens while the television is at the top of the picture. <strong>Try:</strong> <code>SHIPS EQU 8</code>.</p>
+<h3 id="g27-budget">How Much Fits in a Frame</h3>
+<p>Colour the border while working: red while erasing, blue while drawing, black when done. The height of the colours is time used out of the frame.</p>
+<pre><code>SHIPS <span class="directive">EQU</span> 6               <span class="comment">; up to 12</span>
+RECORD <span class="directive">EQU</span> 5              <span class="comment">; bytes for each ship: x, dx, y, old x on each screen</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">main:</span>
+    <span class="keyword">LD</span> A, 2              <span class="comment">; red border: erasing</span>
+    <span class="keyword">OUT</span> (254), A
+    <span class="keyword">CALL</span> erase_all
+    <span class="keyword">CALL</span> move_all
+    <span class="keyword">LD</span> A, 1              <span class="comment">; blue: drawing</span>
+    <span class="keyword">OUT</span> (254), A
+    <span class="keyword">CALL</span> draw_all
+    <span class="keyword">XOR</span> A                <span class="comment">; black: finished</span>
+    <span class="keyword">OUT</span> (254), A
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; rub out every ship where it was last drawn on the hidden screen</span>
+<span class="label">erase_all:</span>
+    <span class="keyword">LD</span> IX, ships
+    <span class="keyword">LD</span> B, SHIPS
+<span class="label">erase_next:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> C, (IX+3)         <span class="comment">; old x on the screen at 0x4000</span>
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">JR</span> NC, erase_one
+    <span class="keyword">LD</span> C, (IX+4)         <span class="comment">; old x on the screen at 0xC000</span>
+<span class="label">erase_one:</span>
+    <span class="keyword">LD</span> B, (IX+2)
+    <span class="keyword">CALL</span> erase_sprite
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> erase_next
+    <span class="keyword">RET</span>
+
+<span class="comment">; one step each, turning round at the edges</span>
+<span class="label">move_all:</span>
+    <span class="keyword">LD</span> IX, ships
+    <span class="keyword">LD</span> B, SHIPS
+    <span class="keyword">LD</span> DE, RECORD
+<span class="label">move_next:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">ADD</span> A, (IX+1)        <span class="comment">; dx is 2, or 254 which is -2</span>
+    <span class="keyword">LD</span> (IX+0), A
+    <span class="keyword">JR</span> Z, turn           <span class="comment">; reached the left edge</span>
+    <span class="keyword">CP</span> 232
+    <span class="keyword">JR</span> NZ, moved
+<span class="label">turn:</span>
+    <span class="keyword">LD</span> A, (IX+1)
+    <span class="keyword">NEG</span>
+    <span class="keyword">LD</span> (IX+1), A
+<span class="label">moved:</span>
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> move_next
+    <span class="keyword">RET</span>
+
+<span class="comment">; draw every ship, and remember where on this screen</span>
+<span class="label">draw_all:</span>
+    <span class="keyword">LD</span> IX, ships
+    <span class="keyword">LD</span> B, SHIPS
+<span class="label">draw_next:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> C, (IX+0)
+    <span class="keyword">LD</span> B, (IX+2)
+    <span class="keyword">LD</span> A, 0
+    <span class="keyword">CALL</span> draw_masked     <span class="comment">; C is still x afterwards</span>
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">JR</span> C, drew_hidden
+    <span class="keyword">LD</span> (IX+3), C
+    <span class="keyword">JR</span> drew_one
+<span class="label">drew_hidden:</span>
+    <span class="keyword">LD</span> (IX+4), C
+<span class="label">drew_one:</span>
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> draw_next
+    <span class="keyword">RET</span>
+
+<span class="comment">; x, dx, y, old x (0x4000), old x (0xC000)</span>
+<span class="label">ships:</span>
+    <span class="directive">DEFB</span> 20, 2, 16, 20, 20
+    <span class="directive">DEFB</span> 180, 254, 64, 180, 180
+    <span class="directive">DEFB</span> 100, 2, 112, 100, 100
+    <span class="directive">DEFB</span> 60, 254, 160, 60, 60
+    <span class="directive">DEFB</span> 140, 2, 0, 140, 140
+    <span class="directive">DEFB</span> 220, 254, 32, 220, 220
+    <span class="directive">DEFB</span> 40, 2, 48, 40, 40
+    <span class="directive">DEFB</span> 200, 254, 80, 200, 200
+    <span class="directive">DEFB</span> 80, 2, 96, 80, 80
+    <span class="directive">DEFB</span> 160, 254, 128, 160, 160
+    <span class="directive">DEFB</span> 120, 2, 144, 120, 120
+    <span class="directive">DEFB</span> 10, 254, 176, 10, 10
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>For six ships, erasing takes about 12,000 T-states and drawing about 37,500, some 50,000 of the 70,908 in a 128K frame. Only the end of the red shows, because a frame starts above the top of the visible border. <strong>Try:</strong> <code>SHIPS EQU 12</code>. The work now takes more than a frame, so the picture changes every second frame: the ships move at half speed, but they still do not flicker.</p>
 </section>
 
 

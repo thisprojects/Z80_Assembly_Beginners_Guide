@@ -281,6 +281,7 @@ def run_program(name, **kw):
 
 RESULTS = []
 def test(fn):
+    if __name__ != '__main__': return fn       # imported for the emulator alone: run nothing
     try:
         fn(); RESULTS.append((fn.__name__, True, ''))
     except Exception as e:
@@ -292,8 +293,8 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
-            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank']
-ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': ()}
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget']
+ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': (), 'screen128': ()}
 
 
 # ---- assembly ---------------------------------------------------------------
@@ -1011,7 +1012,7 @@ def g_listings_in_the_book_match_lib():
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
-    for name in ('input', 'screen', 'masked'):
+    for name in ('input', 'screen', 'screen128', 'masked'):
         assert code(open(f'{LIB}/{name}.asm').read()) in listings, f'{name}.asm is not shown in the book'
 
 
@@ -1057,7 +1058,7 @@ def fragment_programs_leave_out_only_the_recorded_lines():
     shown = {l for x in listings for l in x}
     wrong = {}
     for name in (*PROGRAMS, *ROUTINES):
-        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'masked', 'ship_sprite', 'fighter_sprite'): continue   # tested with the game chapters
+        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite'): continue   # tested with the game chapters
         lines = lib_lines(name)
         missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
         if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
@@ -1540,12 +1541,15 @@ def time_between(name, first, last, *changes):
     total = 0
     m.set_breakpoint(sym[first])
     for _ in range(20):
-        m.ticks_to_stop = 200_000; m.run()
+        m.ticks_to_stop = 200_000
+        if m.run() & 8: m.on_handle_active_int()
         if m.pc == sym[first]: break
     assert m.pc == sym[first], first
     m.clear_breakpoint(sym[first]); m.set_breakpoint(sym[last])
     while m.pc != sym[last]:
-        m.ticks_to_stop = 200_000; m.run(); total += 200_000 - m.ticks_to_stop
+        m.ticks_to_stop = 200_000
+        if m.run() & 8: m.on_handle_active_int()
+        total += 200_000 - m.ticks_to_stop
         assert total < 400_000, last
     return total
 
@@ -1799,6 +1803,157 @@ def _():
     s.key = 'o'; s.run_frames(10)
     assert 116 - bank_frame(s)[1] >= 36
     s.run_frames(40); assert bank_frame(s)[1] == 0
+
+# ---- chapter 27: two screens ------------------------------------------------------
+def shown(s):
+    """Every set pixel of the screen being displayed."""
+    return screen_pixels(s.bank(s.screen_bank))
+
+def screen_pixels(data):
+    found = set()
+    for y in range(192):
+        address = ((y & 0xC0) << 5) + ((y & 7) << 8) + ((y & 0x38) << 2)
+        for column in range(32):
+            byte = data[address + column]
+            if byte: found |= {(column * 8 + i, y) for i in range(8) if byte & (0x80 >> i)}
+    return found
+
+def square_at(x, y): return picture([0xFF] * 8, 8, x, y)
+
+def watch_the_display(s, frames):
+    """Run in small steps. Fails if the picture being displayed is ever written to: it may only change by
+    showing the other screen. Returns the frame number of every such flip."""
+    m, flips, before = s.m, [], (s.screen_bank, bytes(s.bank(s.screen_bank)[:6912]))
+    for frame in range(frames):
+        ticks = 0
+        while ticks < s.TSTATES:
+            m.ticks_to_stop = 100
+            ev = m.run()
+            ticks += 100 - m.ticks_to_stop if ev != 4 else 100
+            now = (s.screen_bank, bytes(s.bank(s.screen_bank)[:6912]))
+            if now[0] != before[0]: flips.append(frame)
+            else: assert now[1] == before[1], f'the screen on display was drawn on, in frame {frame}'
+            before = now
+        m.on_handle_active_int()
+    return flips
+
+@test
+def g27_banks_hold_different_things():
+    s = run_program('g27_page_bank')
+    assert s.text(range(1)) == ['AB'] and s.paged == 0, s.text()
+    assert s.bank(0)[0] == ord('A') and s.bank(1)[0] == ord('B')
+
+@test
+def g27_second_screen_appears():
+    s = start('g27_show_shadow', frames=30)
+    assert s.screen_bank == 5 and s.text(range(1)) == ['THE FIRST SCREEN']
+    assert shown(s) != square_at(120, 96)
+    s.run_frames(120)
+    assert s.screen_bank == 7 and shown(s) == square_at(120, 96)
+
+@test
+def g27_flipping():
+    s = start('g27_flip', frames=10)
+    seen = watch(s, 200, lambda s: (s.screen_bank, frozenset(shown(s))))
+    assert set(seen) == {(5, frozenset(square_at(32, 96))), (7, frozenset(square_at(216, 96)))}
+    assert set(run_lengths(seen)[1:-1]) == {50}, run_lengths(seen)
+
+def ships(*places): return set().union(*[picture(SHIP16, 16, x, y) for x, y in places])
+
+@test
+def g27_draws_on_the_hidden_screen():
+    s = start('g27_draw_hidden', frames=2)
+    assert len(watch_the_display(s, 215)) == 8
+    assert s.screen_bank == 5 and shown(s) == ships(*((8 + 30 * k, 88) for k in (1, 3, 5, 7)))
+    assert screen_pixels(s.bank(7)) == ships(*((8 + 30 * k, 88) for k in (0, 2, 4, 6)))
+
+@test
+def g27_trail_and_no_trail():
+    s = start('g27_erase_trail', frames=150)
+    assert shown(s) > ships((120, 176)) and len(shown(s) - ships((120, 176))) > 100, 'no trail'
+    s = start('g27_erase_two', frames=2)
+    watch_the_display(s, 60)
+    assert shown(s) == ships((120, 176))
+    assert screen_pixels(s.bank(5 if s.screen_bank == 7 else 7)) == ships((120, 172))
+
+XS = [20, 180, 100, 60, 140, 220, 40, 200, 80, 160, 120, 10]
+YS = [16, 64, 112, 160, 0, 32, 48, 80, 96, 128, 144, 176]
+
+def fleet(step, count):
+    """Where the ships of g27_main_loop are after `step` moves."""
+    places = []
+    for i, (x, y) in enumerate(zip(XS[:count], YS)):
+        along = (x if i % 2 == 0 else 464 - x) + 2 * step
+        places.append((along % 464 if along % 464 <= 232 else 464 - along % 464, y))
+    return places
+
+def check_fleet(name, count, frames, *changes):
+    s = variant(name, *changes, frames=3)
+    flips = watch_the_display(s, frames)
+    picture_now = shown(s)
+    steps = [n for n in range(1, 2 * frames) if picture_now == ships(*fleet(n, count))]
+    assert steps, 'the screen does not show the ships and nothing else'
+    return flips
+
+@test
+def g27_loop_never_shows_drawing():
+    for name, count in (('g27_main_loop', 4), ('g27_budget', 6)):
+        flips = check_fleet(name, count, 240)
+        assert set(b - a for a, b in zip(flips, flips[1:])) == {1}, (name, flips[:10])
+    s = start('g27_main_loop', frames=5)
+    seen = watch(s, 120, lambda s: frozenset(shown(s)))
+    assert all(x in [frozenset(ships(*fleet(n, 4))) for n in range(1, 140)] for x in seen)
+
+@test
+def g27_budget_times():
+    mark = ('CALL draw_all\n', 'CALL draw_all\ndrawn:\n')
+    for count, low, high in ((6, 40_000, 60_000), (12, 70_908, 110_000)):   # inside one frame, then over it
+        more = ('SHIPS EQU 6', f'SHIPS EQU {count}')
+        erase = time_between('g27_budget', 'erase_all', 'move_all', mark, more)
+        draw = time_between('g27_budget', 'draw_all', 'drawn', mark, more)
+        print(f'    {count} ships: erase {erase} T, draw {draw} T')
+        assert low < erase + draw < high, (count, erase, draw)
+
+@tries('g27_page_bank')
+def _():
+    s = variant('g27_page_bank', ('LD A, 1', 'LD A, 0'), ('LD A, 1', 'LD A, 0'))
+    assert s.text(range(1)) == ['BB'], s.text()
+
+@tries('g27_show_shadow')
+def _():
+    s = variant('g27_show_shadow', ('OR 8 ', 'OR 0 '), frames=150)
+    assert s.screen_bank == 5 and s.text(range(1)) == ['THE FIRST SCREEN']
+
+@tries('g27_flip')
+def _():
+    s = variant('g27_flip', ('LD B, 50', 'LD B, 5'), frames=10)
+    assert set(run_lengths(watch(s, 60, lambda s: s.screen_bank))[1:-1]) == {5}
+
+@tries('g27_draw_hidden')
+def _():
+    s = variant('g27_draw_hidden', ('CALL flip ', '; '), frames=250)
+    assert s.screen_bank == 5 and not shown(s)
+
+@tries('g27_erase_trail')
+def _():
+    with_erase = start('g27_erase_trail', frames=150)
+    without = variant('g27_erase_trail', ('CALL erase_sprite', ''), frames=150)
+    assert shown(without) > shown(with_erase) > ships((120, 176))
+
+@tries('g27_erase_two')
+def _():
+    s = variant('g27_erase_two', ('INC HL', ''), frames=150)
+    assert len(shown(s) - ships((120, 176))) > 100
+
+@tries('g27_main_loop')
+def _():
+    flips = check_fleet('g27_main_loop', 8, 100, ('SHIPS EQU 4', 'SHIPS EQU 8'))
+    assert set(b - a for a, b in zip(flips, flips[1:])) == {1}, flips[:10]
+
+@tries('g27_budget')
+def _():
+    flips = check_fleet('g27_budget', 12, 120, ('SHIPS EQU 6', 'SHIPS EQU 12'))
+    assert set(b - a for a, b in zip(flips, flips[1:])) == {2}, flips[:10]
 
 @test
 def every_try_exercise_has_a_test():

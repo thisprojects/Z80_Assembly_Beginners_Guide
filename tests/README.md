@@ -35,8 +35,10 @@ lines within fragment listings. `lib/ship_data.asm`, `lib/ship_sprite.asm` and `
     tests/fuse/run_fuse.sh /path/to/scratch_dir              # everything
     tests/fuse/run_fuse.sh /path/to/scratch_dir first loops  # some programs
     tests/fuse/run_fuse.sh /path/to/scratch_dir --self-test  # wrong expectations must be caught
+    tests/fuse/run_fuse.sh /path/to/scratch_dir --skip-unchanged  # only what changed since it passed
 
 Runs each program in the real Fuse emulator and passes or fails by itself, comparing every pixel, colour and
 the border with what the emulator above produces. A full run also checks what the border does after a key
 press on a 128K (`tests/fuse/key_after_return.py`). It needs macOS and Fuse.app. It cannot press keys or move a
-joystick in the running programs, so controls are only tested on the emulator. Details are in `CLAUDE.md`.
+joystick in the running programs, so controls are only tested on the emulator. Details are in `CLAUDE.md`, and what
+makes it fast is in `fuse_tests.md`.

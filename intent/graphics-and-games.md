@@ -1,8 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
 Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C (chapters 17-26) are written, in `lib/g17_*` to
-`lib/g26_*`, `lib/comet_01.asm` and the book.
+0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapter 27 are written, in `lib/g17_*` to
+`lib/g27_*`, `lib/comet_01.asm` and the book.
 
 ## Goal
 
@@ -844,6 +844,8 @@ flip:
 ```
 
 ### 27.5 `g27_erase_trail`: the classic mistake, trails appear
+
+(Written with the ship moving down, 4 lines a step: moving sideways in small steps left no visible trail.)
 ```asm
         call erase_at_last_position   ; wrong: that was on the other screen
         call draw_sprite
