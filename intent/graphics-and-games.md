@@ -1,8 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
 Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 31 are written, in `lib/g17_*` to
-`lib/g31_*`, `lib/comet_01.asm` to `lib/comet_03.asm` and the book.
+0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 32 are written, in `lib/g17_*` to
+`lib/g32_*`, `lib/comet_01.asm` to `lib/comet_04.asm` and the book.
 
 ## Goal
 
@@ -1204,6 +1204,9 @@ loop:
 ```
 
 **Milestone 4:** `comet_04`, with effects and in-game music.
+
+(Measured in Fuse: with the music, 9 loops in 500 ran late using `masked.asm`, and none with `masked_fast.asm`,
+which writes the three bytes of a row out in line. Three aliens stay.)
 
 ## Part G: making it a game
 

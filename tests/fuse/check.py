@@ -195,8 +195,9 @@ MOVING_PICTURES = {'g21_move_bounce': 150, 'g24_erase': 400, 'g24_xor': 400, 'g2
                    'g28_star_one': 200, 'g28_star_table': 200, 'g28_random': 200, 'g28_parallax': 200, 'comet_02': 200,
                    'g29_enemy_one': 200, 'g29_enemy_table': 200, 'g29_enemy_zigzag': 200, 'g29_enemy_home': 200,
                    'g30_bullets_enemies': 200, 'g30_explode': 200,
-                   'g31_sfx_laser': 128, 'g31_sfx_boom': 128}
-STOP_AFTER = {'comet_03': 150}                    # never repeats: a copy that freezes after this many loops
+                   'g31_sfx_laser': 128, 'g31_sfx_boom': 128,
+                   'g32_tune_frame': 128, 'g32_zxe_play': 128, 'g32_music_sfx': 128, 'g32_drums': 128}
+STOP_AFTER = {'comet_03': 150, 'comet_04': 150}                    # never repeats: a copy that freezes after this many loops
 MAY_VANISH = {'g24_erase'}                          # it flickers: a shot may show it rubbed out
 SLOW = {'g23_fill_slow': 6400}                      # frames before the picture stops changing
 

@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check
 
 LIB = os.path.join(check.ROOT, 'lib')
-ON_TIME, SLOW = 'green', 'red'
+ON_TIME, SOMETIMES, SLOW = 'green', 'yellow', 'red'
 # case: (program, edits, what the book says happens)
 CASES = {
     'g27_main_loop': ('g27_main_loop', [], ON_TIME),
@@ -28,6 +28,8 @@ CASES = {
     'g30_bullets_enemies': ('g30_bullets_enemies', [], ON_TIME),
     'g30_explode': ('g30_explode', [], ON_TIME),
     'comet_03': ('comet_03', [], ON_TIME),
+    'comet_04': ('comet_04', [], ON_TIME),
+    'comet_04_old_draw': ('comet_04', [('"masked_fast.asm"', '"masked.asm"')], SOMETIMES),
     'comet_03_4_aliens': ('comet_03', [('ALIENS EQU 3', 'ALIENS EQU 4'),
                                        ('aliens:\n', 'aliens:\n    DEFB 1, 70, 60, 0, 255, 0, 255, 0\n')], SLOW),
 }

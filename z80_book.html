@@ -433,6 +433,16 @@ tr.highlight-row {
 <li><a href="#g31-sfx-laser">A Laser</a></li>
 <li><a href="#g31-sfx-boom">An Explosion</a></li>
 </ul></li>
+<li><a href="#32-music">32. Music</a>
+<ul>
+<li><a href="#g32-tune-table">A Tune in a Table</a></li>
+<li><a href="#g32-tune-frame">A Frame at a Time</a></li>
+<li><a href="#g32-zxe-compose">Compose in the Music Editor</a></li>
+<li><a href="#g32-zxe-play">Play Your Tune</a></li>
+<li><a href="#g32-music-sfx">Lend a Channel to a Sound Effect</a></li>
+<li><a href="#g32-drums">Drums</a></li>
+<li><a href="#comet-04">Milestone: Sound and Music</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -10870,6 +10880,687 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>Press Space for the explosion. <strong>Try:</strong> delete <code>CPL</code>, so that it starts deep and ends in a hiss.</p>
+</section>
+
+
+<section id="chapter-32">
+<h1 id="32-music">32. Music</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-32">In High-Level Languages</h2>
+<p>You load a music file and tell it to loop.</p>
+<h2 id="in-z80-assembly-32">In Z80 Assembly on the ZX Spectrum</h2>
+<p>Music is the sound effect idea carried further: a list of numbers, and a routine that does one frame of it at a time.</p>
+<h3 id="g32-tune-table">A Tune in a Table</h3>
+<p>A tune is a list of notes, each with a pitch and a length. A pitch of 0 marks the end.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 7
+    <span class="keyword">LD</span> E, %00111110
+    <span class="keyword">CALL</span> ay_write        <span class="comment">; tone on A</span>
+    <span class="keyword">LD</span> A, 8
+    <span class="keyword">LD</span> E, 12
+    <span class="keyword">CALL</span> ay_write        <span class="comment">; volume</span>
+    <span class="keyword">LD</span> HL, tune
+<span class="label">next_note:</span>
+    <span class="keyword">LD</span> E, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)           <span class="comment">; DE = pitch</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, D
+    <span class="keyword">OR</span> E
+    <span class="keyword">JR</span> Z, finished
+    <span class="keyword">LD</span> A, 0
+    <span class="keyword">CALL</span> ay_write        <span class="comment">; low byte</span>
+    <span class="keyword">LD</span> A, 1
+    <span class="keyword">LD</span> E, D
+    <span class="keyword">CALL</span> ay_write        <span class="comment">; high byte</span>
+    <span class="keyword">LD</span> B, (HL)           <span class="comment">; length</span>
+    <span class="keyword">INC</span> HL
+<span class="label">pause:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">DJNZ</span> pause
+    <span class="keyword">JR</span> next_note
+<span class="label">finished:</span>
+    <span class="keyword">LD</span> A, 8
+    <span class="keyword">LD</span> E, 0
+    <span class="keyword">CALL</span> ay_write
+    <span class="keyword">RET</span>
+
+<span class="label">tune:</span>                    <span class="comment">; pitch, then how many frames it lasts</span>
+    <span class="comment">; A C E C</span>
+    <span class="directive">DEFW</span> 252
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 212
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 168
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 212
+    <span class="directive">DEFB</span> 12
+    <span class="comment">; F A C A</span>
+    <span class="directive">DEFW</span> 317
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 252
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 212
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 252
+    <span class="directive">DEFB</span> 12
+    <span class="comment">; G B D B</span>
+    <span class="directive">DEFW</span> 283
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 224
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 189
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 224
+    <span class="directive">DEFB</span> 12
+    <span class="comment">; E D C B</span>
+    <span class="directive">DEFW</span> 168
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 189
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 212
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 224
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 0               <span class="comment">; the end</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;ay.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Sixteen notes, about four seconds, and then the program ends. It can do nothing else while it plays. <strong>Try:</strong> change the first <code>DEFW 252</code> to <code>DEFW 126</code>.</p>
+<h3 id="g32-tune-frame">A Frame at a Time</h3>
+<p>To play music while a game runs, call a routine once a frame. It counts down the current note and moves on when the count reaches 0, then returns at once. The thing that moves is in its own file, <code>square.asm</code>:</p>
+<pre><code><span class="comment">; A red square crossing row 12, from Chapter 32: something that must not stop for the music</span>
+<span class="label">move_square:</span>             <span class="comment">; call once a frame</span>
+    <span class="keyword">LD</span> HL, ticks
+    <span class="keyword">INC</span> (HL)
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">AND</span> 3
+    <span class="keyword">RET</span> NZ               <span class="comment">; it moves every 4th frame</span>
+    <span class="keyword">LD</span> HL, (square)
+    <span class="keyword">LD</span> (HL), 0x38        <span class="comment">; white again</span>
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, L
+    <span class="keyword">CP</span> 0xA0              <span class="comment">; past column 31?</span>
+    <span class="keyword">JR</span> NZ, on_row
+    <span class="keyword">LD</span> L, 0x80
+<span class="label">on_row:</span>
+    <span class="keyword">LD</span> (HL), 0x10        <span class="comment">; red</span>
+    <span class="keyword">LD</span> (square), HL
+    <span class="keyword">RET</span>
+
+<span class="label">ticks:</span>  <span class="directive">DEFB</span> 0
+<span class="label">square:</span> <span class="directive">DEFW</span> 0x5980      <span class="comment">; colour of row 12, column 0</span></code></pre>
+
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 7
+    <span class="keyword">LD</span> E, %00111110
+    <span class="keyword">CALL</span> ay_write        <span class="comment">; tone on A</span>
+    <span class="keyword">LD</span> A, 8
+    <span class="keyword">LD</span> E, 12
+    <span class="keyword">CALL</span> ay_write        <span class="comment">; volume</span>
+<span class="label">main:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> tune_tick
+    <span class="keyword">CALL</span> move_square
+    <span class="keyword">JR</span> main
+
+<span class="comment">; one frame of the tune</span>
+<span class="label">tune_tick:</span>
+    <span class="keyword">LD</span> HL, wait
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ               <span class="comment">; this note has not finished</span>
+    <span class="keyword">LD</span> HL, (place)
+<span class="label">read:</span>
+    <span class="keyword">LD</span> E, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, D
+    <span class="keyword">OR</span> E
+    <span class="keyword">JR</span> NZ, play
+    <span class="keyword">LD</span> HL, tune          <span class="comment">; the end: start again</span>
+    <span class="keyword">JR</span> read
+<span class="label">play:</span>
+    <span class="keyword">LD</span> A, 0
+    <span class="keyword">CALL</span> ay_write
+    <span class="keyword">LD</span> A, 1
+    <span class="keyword">LD</span> E, D
+    <span class="keyword">CALL</span> ay_write
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">LD</span> (wait), A
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (place), HL
+    <span class="keyword">RET</span>
+
+<span class="label">wait:</span>  <span class="directive">DEFB</span> 1            <span class="comment">; frames left of this note</span>
+<span class="label">place:</span> <span class="directive">DEFW</span> tune         <span class="comment">; the next note</span>
+
+<span class="label">tune:</span>                    <span class="comment">; pitch, then how many frames it lasts</span>
+    <span class="comment">; A C E C</span>
+    <span class="directive">DEFW</span> 252
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 212
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 168
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 212
+    <span class="directive">DEFB</span> 12
+    <span class="comment">; F A C A</span>
+    <span class="directive">DEFW</span> 317
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 252
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 212
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 252
+    <span class="directive">DEFB</span> 12
+    <span class="comment">; G B D B</span>
+    <span class="directive">DEFW</span> 283
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 224
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 189
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 224
+    <span class="directive">DEFB</span> 12
+    <span class="comment">; E D C B</span>
+    <span class="directive">DEFW</span> 168
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 189
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 212
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 224
+    <span class="directive">DEFB</span> 12
+    <span class="directive">DEFW</span> 0               <span class="comment">; the end</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;ay.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;square.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The tune goes round and the square never stops. <strong>Try:</strong> change the first <code>DEFB 12</code> to <code>DEFB 40</code>, to hold the first note.</p>
+<h3 id="g32-zxe-compose">Compose in the Music Editor</h3>
+<p>Tables of pitch numbers are hard work. The Music Editor in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a> is a tracker. Each of the three channels is a column, each row is a moment, and you type notes with your computer keyboard: <code>Z S X D C V G B H N J M</code> are one octave and <code>Q 2 W 3 E R 5 T 6 Y 7 U</code> the next. <code>1</code> ends a note.</p>
+<ul>
+<li>An <strong>instrument</strong> is a shape of 16 volume steps, optionally with noise. Draw it under <strong>Manage Instruments</strong>.</li>
+<li>A <strong>pattern</strong> is a block of rows. The <strong>Order List</strong> says which patterns play, in what order.</li>
+<li><strong>Ticks/row</strong> sets the speed: the number of frames each row lasts.</li>
+</ul>
+<p>Press <strong>Export Library</strong> to get the tune and its player as one file to <code>INCLUDE</code>. The programs below use a tune exported under the name <code>theme</code>, so the file is <code>theme_lib.asm</code>. It is in <code>lib/</code> with the book's other files, too long to print here. Yours will work the same way if you give it that name.</p>
+<h3 id="g32-zxe-play">Play Your Tune</h3>
+<p>The library gives your program two routines to start with: <code>music_init</code> once, and <code>music_tick</code> every frame. Include it after your own code.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> music_init
+<span class="label">main:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> music_tick      <span class="comment">; one frame of the tune</span>
+    <span class="keyword">CALL</span> move_square
+    <span class="keyword">JR</span> main
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;square.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;theme_lib.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A melody and a bass line on channels A and B, four parts of about four seconds each, round and round. <strong>Try:</strong> call <code>music_tick</code> twice in the loop for double speed.</p>
+<h3 id="g32-music-sfx">Lend a Channel to a Sound Effect</h3>
+<p>A game needs music and explosions at once. <code>music_lend</code> takes a channel away from the player, <code>music_sfx_mixer</code> says whether you want tone (1), noise (2) or both (3) on it, and <code>music_return</code> gives it back. While you have it, write its registers with <code>music_ay_write</code>, which is the library's own <code>ay_write</code>.</p>
+<pre><code>CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 0 = A, 1 = B, 2 = C</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> music_init
+<span class="label">main:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> music_tick
+    <span class="keyword">CALL</span> move_square
+    <span class="keyword">LD</span> A, 0x7F
+    <span class="keyword">IN</span> A, (0xFE)         <span class="comment">; the row with SPACE</span>
+    <span class="keyword">BIT</span> 0, A
+    <span class="keyword">CALL</span> Z, sfx_start
+    <span class="keyword">CALL</span> sfx_tick
+    <span class="keyword">JR</span> main
+
+<span class="label">sfx_start:</span>
+    <span class="keyword">LD</span> A, (sfx_time)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> NZ               <span class="comment">; one is already playing</span>
+    <span class="keyword">LD</span> A, 30
+    <span class="keyword">LD</span> (sfx_time), A
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">CALL</span> music_lend      <span class="comment">; the channel is ours until we give it back</span>
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">LD</span> E, 2              <span class="comment">; we want noise on it</span>
+    <span class="keyword">CALL</span> music_sfx_mixer
+    <span class="keyword">RET</span>
+
+<span class="comment">; the explosion of Chapter 31, on the borrowed channel</span>
+<span class="label">sfx_tick:</span>
+    <span class="keyword">LD</span> A, (sfx_time)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">DEC</span> A
+    <span class="keyword">LD</span> (sfx_time), A
+    <span class="keyword">JR</span> Z, give_back
+    <span class="keyword">SRL</span> A
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, 8 + CHANNEL    <span class="comment">; its volume</span>
+    <span class="keyword">CALL</span> music_ay_write
+    <span class="keyword">LD</span> A, (sfx_time)
+    <span class="keyword">CPL</span>
+    <span class="keyword">AND</span> 31
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, 6              <span class="comment">; noise pitch</span>
+    <span class="keyword">CALL</span> music_ay_write
+    <span class="keyword">RET</span>
+<span class="label">give_back:</span>
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">CALL</span> music_return
+    <span class="keyword">RET</span>
+
+<span class="label">sfx_time:</span> <span class="directive">DEFB</span> 0         <span class="comment">; frames of sound left</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;square.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;theme_lib.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Press Space for the explosion on channel C. The tune carries on. <strong>Try:</strong> <code>CHANNEL EQU 0</code>, which borrows the melody's channel instead.</p>
+<h3 id="g32-drums">Drums</h3>
+<p>A drum is an instrument with noise and a short, fast-falling volume. Three of them make a kit: a deep one for the kick, a middle one for the snare and a high, very short one for a hi-hat. Put them on channel C in the editor and export again, here as <code>beat_lib.asm</code>. The code does not change.</p>
+<pre><code>CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 0 = A, 1 = B, 2 = C</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> music_init
+<span class="label">main:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> music_tick
+    <span class="keyword">CALL</span> move_square
+    <span class="keyword">LD</span> A, 0x7F
+    <span class="keyword">IN</span> A, (0xFE)         <span class="comment">; the row with SPACE</span>
+    <span class="keyword">BIT</span> 0, A
+    <span class="keyword">CALL</span> Z, sfx_start
+    <span class="keyword">CALL</span> sfx_tick
+    <span class="keyword">JR</span> main
+
+<span class="label">sfx_start:</span>
+    <span class="keyword">LD</span> A, (sfx_time)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> NZ               <span class="comment">; one is already playing</span>
+    <span class="keyword">LD</span> A, 30
+    <span class="keyword">LD</span> (sfx_time), A
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">CALL</span> music_lend      <span class="comment">; the channel is ours until we give it back</span>
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">LD</span> E, 2              <span class="comment">; we want noise on it</span>
+    <span class="keyword">CALL</span> music_sfx_mixer
+    <span class="keyword">RET</span>
+
+<span class="comment">; the explosion of Chapter 31, on the borrowed channel</span>
+<span class="label">sfx_tick:</span>
+    <span class="keyword">LD</span> A, (sfx_time)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">DEC</span> A
+    <span class="keyword">LD</span> (sfx_time), A
+    <span class="keyword">JR</span> Z, give_back
+    <span class="keyword">SRL</span> A
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, 8 + CHANNEL    <span class="comment">; its volume</span>
+    <span class="keyword">CALL</span> music_ay_write
+    <span class="keyword">LD</span> A, (sfx_time)
+    <span class="keyword">CPL</span>
+    <span class="keyword">AND</span> 31
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, 6              <span class="comment">; noise pitch</span>
+    <span class="keyword">CALL</span> music_ay_write
+    <span class="keyword">RET</span>
+<span class="label">give_back:</span>
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">CALL</span> music_return
+    <span class="keyword">RET</span>
+
+<span class="label">sfx_time:</span> <span class="directive">DEFB</span> 0         <span class="comment">; frames of sound left</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;square.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;beat_lib.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The same tune with a beat. Press Space: the explosion takes the drums' channel, and they come back when it ends. That is why the drums go on the channel you lend. <strong>Try:</strong> include <code>theme_lib.asm</code> instead.</p>
+<h3 id="comet-04">Milestone: Sound and Music</h3>
+<p>Put the music and two effects into the game. Both effects borrow channel C from the drums, with one rule: a laser never cuts an explosion short. That is <code>sfx.asm</code>:</p>
+<pre><code><span class="comment">; The game&#x27;s two sound effects, from Chapter 32. Both borrow one channel from the music</span>
+CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; C, where the drums are</span>
+
+<span class="label">sfx_laser:</span>
+    <span class="keyword">LD</span> A, (sfx_kind)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">RET</span> Z                <span class="comment">; do not cut an explosion short</span>
+    <span class="keyword">LD</span> A, 1
+    <span class="keyword">LD</span> (sfx_kind), A
+    <span class="keyword">LD</span> A, 12             <span class="comment">; frames</span>
+    <span class="keyword">LD</span> (sfx_time), A
+    <span class="keyword">LD</span> E, 1              <span class="comment">; tone</span>
+    <span class="keyword">JR</span> borrow
+
+<span class="label">sfx_boom:</span>
+    <span class="keyword">LD</span> A, 2
+    <span class="keyword">LD</span> (sfx_kind), A
+    <span class="keyword">LD</span> A, 30
+    <span class="keyword">LD</span> (sfx_time), A
+    <span class="keyword">LD</span> E, 2              <span class="comment">; noise</span>
+<span class="label">borrow:</span>
+    <span class="keyword">PUSH</span> DE
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">CALL</span> music_lend
+    <span class="keyword">POP</span> DE
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">JP</span> music_sfx_mixer
+
+<span class="comment">; call once a frame, after music_tick</span>
+<span class="label">sfx_tick:</span>
+    <span class="keyword">LD</span> A, (sfx_time)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">DEC</span> A
+    <span class="keyword">LD</span> (sfx_time), A
+    <span class="keyword">JR</span> Z, sfx_over
+    <span class="keyword">LD</span> E, A              <span class="comment">; E = time left</span>
+    <span class="keyword">LD</span> A, (sfx_kind)
+    <span class="keyword">DEC</span> A
+    <span class="keyword">JR</span> NZ, boom_step
+    <span class="keyword">LD</span> A, 8 + CHANNEL    <span class="comment">; laser: volume = time left</span>
+    <span class="keyword">CALL</span> music_ay_write
+    <span class="keyword">LD</span> A, E
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">CPL</span>                  <span class="comment">; the pitch falls</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, 2 * CHANNEL
+    <span class="keyword">CALL</span> music_ay_write
+    <span class="keyword">LD</span> A, 2 * CHANNEL + 1
+    <span class="keyword">LD</span> E, 0
+    <span class="keyword">JP</span> music_ay_write
+<span class="label">boom_step:</span>
+    <span class="keyword">SRL</span> E                <span class="comment">; volume = half the time left</span>
+    <span class="keyword">LD</span> A, 8 + CHANNEL
+    <span class="keyword">CALL</span> music_ay_write
+    <span class="keyword">LD</span> A, (sfx_time)
+    <span class="keyword">CPL</span>
+    <span class="keyword">AND</span> 31               <span class="comment">; the noise gets deeper</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, 6
+    <span class="keyword">JP</span> music_ay_write
+<span class="label">sfx_over:</span>
+    <span class="keyword">LD</span> (sfx_kind), A     <span class="comment">; A = 0</span>
+    <span class="keyword">LD</span> A, CHANNEL
+    <span class="keyword">JP</span> music_return
+
+<span class="label">sfx_time:</span> <span class="directive">DEFB</span> 0         <span class="comment">; frames left</span>
+<span class="label">sfx_kind:</span> <span class="directive">DEFB</span> 0         <span class="comment">; 0 none, 1 laser, 2 explosion</span></code></pre>
+<p>There is a problem. <code>music_tick</code> takes about 2,600 T-states, sometimes over 5,000, and <code>comet_03</code> had almost none to spare. Something must get faster. The biggest job is drawing masked sprites, and the Chapter 26 routine does a <code>CALL</code>, a <code>PUSH</code>, a <code>POP</code> and a <code>RET</code> for every one of the 48 bytes of a sprite. Writing the three bytes of a row out in line saves about 2,000 T-states per sprite. It is longer and draws exactly the same picture, and it is called <code>masked_fast.asm</code>:</p>
+<pre><code><span class="comment">; masked.asm of Chapter 26, faster, from Chapter 32: include this one instead. The three</span>
+<span class="comment">; bytes of a row are written out, not CALLed. Needs screen128.asm and fighter_sprite.asm</span>
+
+<span class="comment">; draw a masked frame at any x.   in: A = frame, B = y, C = x (0-232)    changes A, B, DE, HL</span>
+<span class="label">draw_masked:</span>
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, A             <span class="comment">; each frame has a table of 16 bytes</span>
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7
+    <span class="keyword">ADD</span> A, A
+    <span class="keyword">ADD</span> A, E
+    <span class="keyword">LD</span> E, A
+    <span class="keyword">LD</span> D, 0
+    <span class="keyword">LD</span> HL, fighter_frame0_shifts
+    <span class="keyword">ADD</span> HL, DE
+    <span class="keyword">LD</span> E, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> D, (HL)           <span class="comment">; DE = this frame, shifted to suit x</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">masked_row:</span>
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; mask</span>
+    <span class="keyword">AND</span> (HL)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; picture</span>
+    <span class="keyword">OR</span> (HL)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; mask</span>
+    <span class="keyword">AND</span> (HL)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; picture</span>
+    <span class="keyword">OR</span> (HL)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; mask</span>
+    <span class="keyword">AND</span> (HL)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">LD</span> A, (DE)           <span class="comment">; picture</span>
+    <span class="keyword">OR</span> (HL)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> masked_row
+    <span class="keyword">RET</span>
+
+<span class="comment">; in: B = y, C = x    changes A, B, HL</span>
+<span class="label">erase_sprite:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> B, 16
+<span class="label">erase3:</span>
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">INC</span> L
+    <span class="keyword">LD</span> (HL), 0
+    <span class="keyword">DEC</span> L
+    <span class="keyword">DEC</span> L
+    <span class="keyword">CALL</span> next_line
+    <span class="keyword">DJNZ</span> erase3
+    <span class="keyword">RET</span></code></pre>
+
+<pre><code>FIRE_DELAY <span class="directive">EQU</span> 10
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">CALL</span> scatter
+    <span class="keyword">CALL</span> music_init
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship      <span class="comment">; rub everything out, on the hidden screen</span>
+    <span class="keyword">CALL</span> erase_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">rub_out:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> rub_out
+    <span class="keyword">CALL</span> erase_stars
+
+    <span class="keyword">CALL</span> move_stars      <span class="comment">; move everything</span>
+    <span class="keyword">CALL</span> player
+    <span class="keyword">CALL</span> move_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">update:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> update_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> update
+    <span class="keyword">CALL</span> check_hits      <span class="comment">; see what hit what</span>
+    <span class="keyword">CALL</span> check_ship
+    <span class="keyword">CALL</span> new_booms       <span class="comment">; anything just blown up?</span>
+    <span class="keyword">CALL</span> music_tick
+    <span class="keyword">CALL</span> sfx_tick
+
+    <span class="keyword">CALL</span> draw_stars      <span class="comment">; draw everything, the ship last</span>
+    <span class="keyword">CALL</span> show_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">show:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> show_alien_or_boom
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> show
+    <span class="keyword">CALL</span> show_ship
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; an alien whose explosion timer is still full was hit in this frame</span>
+<span class="label">new_booms:</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">each_boom:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JR</span> NZ, no_boom
+    <span class="keyword">LD</span> A, (IX+7)
+    <span class="keyword">CP</span> BOOM_TIME
+    <span class="keyword">JR</span> NZ, no_boom
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> sfx_boom
+    <span class="keyword">POP</span> BC
+<span class="label">no_boom:</span>
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> each_boom
+    <span class="keyword">RET</span>
+
+<span class="comment">; steer and fire, or count down the ship&#x27;s explosion</span>
+<span class="label">player:</span>
+    <span class="keyword">LD</span> HL, cooldown
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, cooled
+    <span class="keyword">DEC</span> (HL)
+<span class="label">cooled:</span>
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JR</span> Z, blown_up
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">CALL</span> NZ, fire
+    <span class="keyword">RET</span>
+<span class="label">blown_up:</span>
+    <span class="keyword">LD</span> HL, ship+7
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> HL, ship          <span class="comment">; a new ship, where the first one started</span>
+    <span class="keyword">LD</span> (HL), 1
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), 116
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), 160
+    <span class="keyword">RET</span>
+
+<span class="label">fire:</span>
+    <span class="keyword">LD</span> A, (cooldown)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+    <span class="keyword">LD</span> DE, OBJECT
+<span class="label">look:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, free
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> look
+    <span class="keyword">RET</span>
+<span class="label">free:</span>
+    <span class="keyword">LD</span> A, FIRE_DELAY
+    <span class="keyword">LD</span> (cooldown), A
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> (IX+1), A
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">SUB</span> 8
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">JP</span> sfx_laser
+
+<span class="comment">; move one alien. A dead one comes back at the top    in: IX</span>
+<span class="label">update_alien:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, new_alien
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JP</span> Z, tick_boom
+    <span class="keyword">INC</span> (IX+2)
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">CP</span> 177
+    <span class="keyword">RET</span> C
+<span class="label">new_alien:</span>
+    <span class="keyword">CALL</span> random
+    <span class="keyword">CP</span> 232
+    <span class="keyword">JR</span> C, place
+    <span class="keyword">SUB</span> 100              <span class="comment">; keep it on the screen</span>
+<span class="label">place:</span>
+    <span class="keyword">LD</span> (IX+1), A
+    <span class="keyword">LD</span> (IX+2), 0
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">RET</span>
+
+<span class="label">show_ship:</span>
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">CP</span> 1
+    <span class="keyword">JP</span> Z, draw_ship
+    <span class="keyword">LD</span> IX, ship
+    <span class="keyword">JP</span> show_alien_or_boom
+
+<span class="label">cooldown:</span> <span class="directive">DEFB</span> 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;shots.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;hits.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;boom.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;stars.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;random.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;plot.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked_fast.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;boom_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;sfx.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;beat_lib.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The game of <code>comet_03</code> with a tune, drums, a laser and explosions, still at 50 pictures a second. <strong>Try:</strong> include <code>masked.asm</code> instead of <code>masked_fast.asm</code>: the game now misses a frame now and then.</p>
 </section>
 
 

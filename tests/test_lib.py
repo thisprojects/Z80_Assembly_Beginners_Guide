@@ -293,11 +293,11 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
-            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02', 'g29_bullet_one', 'g29_bullet_move', 'g29_bullet_table', 'g29_fire_delay', 'g29_enemy_one', 'g29_enemy_table', 'g29_enemy_zigzag', 'g29_enemy_home', 'g30_hit_point', 'g30_hit_box', 'g30_hit_fair', 'g30_bullets_enemies', 'g30_explode', 'comet_03', 'g31_ay_note', 'g31_ay_write', 'g31_ay_off', 'g31_ay_pitch', 'g31_ay_channels', 'g31_ay_noise', 'g31_sfx_laser', 'g31_sfx_boom']
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02', 'g29_bullet_one', 'g29_bullet_move', 'g29_bullet_table', 'g29_fire_delay', 'g29_enemy_one', 'g29_enemy_table', 'g29_enemy_zigzag', 'g29_enemy_home', 'g30_hit_point', 'g30_hit_box', 'g30_hit_fair', 'g30_bullets_enemies', 'g30_explode', 'comet_03', 'g31_ay_note', 'g31_ay_write', 'g31_ay_off', 'g31_ay_pitch', 'g31_ay_channels', 'g31_ay_noise', 'g31_sfx_laser', 'g31_sfx_boom', 'g32_tune_table', 'g32_tune_frame', 'g32_zxe_play', 'g32_music_sfx', 'g32_drums', 'comet_04']
 ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': (), 'screen128': (), 'plot': ('screen',), 'random': (), 'objects': ('screen128',), 'bullet_sprite': (), 'alien_sprite': (),
             'player': ('objects', 'masked', 'screen128', 'fighter_sprite'), 'bullet': ('objects', 'screen128', 'bullet_sprite'),
             'shots': ('objects', 'screen128', 'bullet_sprite', 'bullet'), 'alien': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite'),
-            'boom_sprite': (), 'ay': (), 'boom': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite'), 'stars': ('screen128', 'plot', 'random'),
+            'boom_sprite': (), 'ay': (), 'square': (), 'theme_lib': (), 'beat_lib': (), 'masked_fast': ('screen128', 'fighter_sprite'), 'sfx': ('beat_lib',), 'boom': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite'), 'stars': ('screen128', 'plot', 'random'),
             'hits': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite', 'boom', 'player', 'bullet_sprite', 'bullet', 'shots')}
 
 
@@ -1016,7 +1016,7 @@ def g_listings_in_the_book_match_lib():
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
-    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom', 'stars', 'hits', 'ay'):
+    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom', 'stars', 'hits', 'ay', 'square', 'masked_fast', 'sfx'):
         assert code(open(f'{LIB}/{name}.asm').read()) in listings, f'{name}.asm is not shown in the book'
 
 
@@ -1062,7 +1062,7 @@ def fragment_programs_leave_out_only_the_recorded_lines():
     shown = {l for x in listings for l in x}
     wrong = {}
     for name in (*PROGRAMS, *ROUTINES):
-        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random', 'bullet_sprite', 'alien_sprite', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom_sprite', 'boom', 'stars', 'hits', 'ay'): continue   # tested with the game chapters
+        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random', 'bullet_sprite', 'alien_sprite', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom_sprite', 'boom', 'stars', 'hits', 'ay', 'square', 'theme_lib', 'beat_lib', 'masked_fast', 'sfx'): continue   # tested with the game chapters
         lines = lib_lines(name)
         missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
         if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
@@ -2559,6 +2559,168 @@ def _():
 def _():
     _, frames = effect('g31_sfx_boom', ('    CPL\n', ''))
     assert [f[6] for f in frames if 8 in f] == list(range(29, -1, -1))
+
+# ---- chapter 32: music ---------------------------------------------------------
+def period(note):
+    """The chip's pitch number for a note such as A4, as the editor's table has it."""
+    names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+    semitones = (int(note[-1]) - 4) * 12 + names.index(note[:-1]) - 9
+    return round(1773400 / (16 * 440 * 2 ** (semitones / 12)))
+
+LINE = [period(n) for n in 'A4 C5 E5 C5 F4 A4 C5 A4 G4 B4 D5 B4 E5 D5 C5 B4'.split()]
+
+def pitches(s, channel=0):
+    """(frame, pitch) for each time the channel's pitch was set."""
+    low, found = 0, []
+    for f, r, v in s.ay_log:
+        if r == 2 * channel: low = v
+        if r == 2 * channel + 1: found.append((f, low + 256 * v))
+    return found
+
+def steps(found): return {b[0] - a[0] for a, b in zip(found, found[1:])}
+
+@test
+def g32_tune_from_a_table():
+    s = variant('g32_tune_table')
+    assert [p for _, p in pitches(s)] == LINE
+    assert steps(pitches(s)) <= {11, 12, 13}
+    assert writes(s)[-1] == (8, 0)
+
+def square_moves(s, frames):
+    seen = []
+    for _ in range(frames):
+        s.run_frames(1); seen.append(square_column(s))
+    moves = [f for f, (a, b) in enumerate(zip(seen, seen[1:])) if a != b]
+    assert moves and all(b - a == 4 for a, b in zip(moves, moves[1:])), moves
+
+def tune_frame(*changes, length=12):
+    s = variant('g32_tune_frame', *changes, frames=4)
+    square_moves(s, 450)
+    found = pitches(s)
+    assert [p for _, p in found][:32] == (LINE * 3)[:32], 'round and round'
+    assert steps(found) == {length}, steps(found)
+
+@test
+def g32_tune_one_frame_at_a_time():
+    tune_frame()
+
+ROW_FRAMES = 6
+PART_A = {0: 'A4 . C5 . E5 . C5 . F4 . A4 . C5 . A4 . G4 . B4 . D5 . B4 . E5 . D5 . C5 . B4 .',
+          1: 'A2 . A3 . A2 . A3 . F2 . F3 . F2 . F3 . G2 . G3 . G2 . G3 . E2 . E3 . E2 . G#2 .'}
+
+def expected_notes(channel, patterns=2):
+    cells = PART_A[channel].split()
+    return [(32 * p + row, period(n)) for p in range(patterns) for row, n in enumerate(cells) if n != '.']
+
+@test
+def g32_library_plays_the_tune():
+    s = variant('g32_zxe_play', frames=4)
+    square_moves(s, 390)
+    for channel in (0, 1):
+        found = pitches(s, channel)[:32]
+        start = found[0][0]
+        assert [(round((f - start) / ROW_FRAMES), p) for f, p in found] == expected_notes(channel), channel
+    assert 10 not in {r for r, v in writes(s) if v}, 'channel C is free'
+
+def boom_run(name, press, *changes, frames=80):
+    s = variant(name, *changes, frames=20)
+    done, per_frame = len(s.ay_log), []
+    for f in range(frames):
+        s.key = 'space' if press and f == 0 else None
+        s.run_frames(1)
+        per_frame.append([(r, v) for _, r, v in s.ay_log[done:]]); done = len(s.ay_log)
+    return per_frame
+
+def last(frame, register):
+    found = [v for r, v in frame if r == register]
+    return found[-1] if found else None
+
+def check_boom(name, channel=2, *changes):
+    """The effect has the channel for 30 frames; the tune's other channels never notice; then it is given back."""
+    quiet, loud = boom_run(name, False, *changes), boom_run(name, True, *changes)
+    others = [c for c in range(3) if c != channel]
+    registers = {r for c in others for r in (2 * c, 2 * c + 1, 8 + c)}
+    for f, (a, b) in enumerate(zip(quiet, loud)):
+        assert [w for w in a if w[0] in registers] == [w for w in b if w[0] in registers], ('the tune goes on', f)
+    noise_bit = 8 << channel
+    assert [last(f, 8 + channel) for f in loud[:29]] == [t // 2 for t in range(29, 0, -1)]
+    assert [last(f, 6) for f in loud[1:29]] == [31 - t for t in range(28, 0, -1)]
+    assert all(not last(f, 7) & noise_bit for f in loud[1:29]), 'noise on for the effect'
+    assert [[w for w in f if w[0] == 8 + channel] for f in loud[34:]] == [[w for w in f if w[0] == 8 + channel] for f in quiet[34:]]
+    return quiet, loud
+
+@test
+def g32_effect_borrows_a_channel():
+    quiet, loud = check_boom('g32_music_sfx')
+    assert all(last(f, 7) & 32 for f in loud[34:]), 'noise off again'
+
+@test
+def g32_drums_return_after_the_effect():
+    quiet, loud = check_boom('g32_drums')
+    assert any(not last(f, 7) & 32 and last(f, 10) for f in quiet), 'drums are noise on C'
+
+@tries('g32_tune_table')
+def _():
+    s = variant('g32_tune_table', ('DEFW 252', 'DEFW 126'))
+    assert pitches(s)[0][1] == 126
+
+@tries('g32_tune_frame')
+def _():
+    s = variant('g32_tune_frame', ('DEFB 12', 'DEFB 40'), frames=4)
+    s.run_frames(120)
+    found = pitches(s)
+    assert found[1][0] - found[0][0] == 40
+
+@tries('g32_zxe_play')
+def _():
+    change = ('CALL music_tick      ; one frame of the tune', 'CALL music_tick\n    CALL music_tick')
+    s = variant('g32_zxe_play', change, frames=4)
+    s.run_frames(100)
+    found = pitches(s)
+    assert found[1][0] - found[0][0] == ROW_FRAMES, 'twice as fast'
+
+@tries('g32_music_sfx')
+def _():
+    check_boom('g32_music_sfx', 0, ('CHANNEL EQU 2', 'CHANNEL EQU 0'))
+
+@tries('g32_drums')
+def _():
+    s = variant('g32_drums', ('"beat_lib.asm"', '"theme_lib.asm"'), frames=4)
+    s.run_frames(200)
+    assert not any(v for r, v in writes(s) if r == 10), 'no drums'
+
+def comet_04_run(frames, drive, *changes):
+    """Play, checking the picture as for comet_03 and collecting the sound chip writes of each frame."""
+    log = []
+    def recording(f, s, sym):
+        log.append([(r, v) for _, r, v in s.ay_log]); s.ay_log.clear()
+        return drive(f, s, sym)
+    s, sym, seen = battle('comet_04', frames, recording, *changes, stars=12)
+    return s, sym, seen, log[1:]
+
+@test
+def comet_04_with_music_and_effects():
+    s, sym, seen, log = comet_04_run(700, sweep())
+    melody = [f for f in log if any(r == 1 for r, v in f)]
+    assert len(melody) > 40, 'the tune plays'
+    assert changes_of(seen, 1, 2) >= 3, 'aliens shot'
+    assert any((6, 31 - 29) in f for f in log), 'an explosion starts'
+    assert any((5, 0) in f for f in log), 'a laser plays'
+
+@test
+def comet_04_fire_and_explosions_share_the_channel():
+    s, sym, seen, log = comet_04_run(1200, lambda f, s, sym: ['space'] if f < 3 else [])
+    lasers = [last(f, 4) for f in log[:20] if last(f, 4) is not None and (5, 0) in f]
+    # that first bullet hits an alien a few frames later, and the explosion takes the laser's place
+    assert len(lasers) >= 5 and lasers == [255 - 16 * t for t in range(11, 0, -1)][:len(lasers)], lasers
+    assert any((6, 2) in f for f in log[:20]), 'an explosion cuts the laser short'
+    hit = next(i for i, (a, x, ship) in enumerate(seen) if ship[0] == 2)
+    assert [last(f, 6) for f in log[hit + 2:hit + 25]] == [31 - t for t in range(27, 4, -1)], 'the ship explodes, loudly'
+
+@tries('comet_04')
+def _():
+    _, _, seen, log = comet_04_run(300, sweep(), ('"masked_fast.asm"', '"masked.asm"'))
+    assert changes_of(seen, 1, 2) >= 1, 'the same game, drawn by the older routine'
 
 @test
 def every_try_exercise_has_a_test():
