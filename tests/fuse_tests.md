@@ -78,7 +78,7 @@ minutes) and `g26_anim_delay` (13 s). 33 programs needed more than one launch.
 
 ## Frame rate
 
-A full run also runs `fuse/frame_rate.py`: sixteen copies of the game loops, at normal speed, each counting
+A full run also runs `fuse/frame_rate.py`: nineteen copies of the game loops, at normal speed, each counting
 the loops out of 500 that took more than one frame. Only Fuse can show this, because the test emulator does
 not model memory contention. A full run of 147 screens and these cases took about 6 minutes on 2026-12-30. The figures above are from before
 chapters 28-30 and this check.

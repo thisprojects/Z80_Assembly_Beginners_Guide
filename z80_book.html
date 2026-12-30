@@ -455,6 +455,15 @@ tr.highlight-row {
 <li><a href="#g33-states">Title, Play, Game Over</a></li>
 <li><a href="#g33-hiscore">Best Score</a></li>
 </ul></li>
+<li><a href="#34-waves-and-difficulty">34. Waves and Difficulty</a>
+<ul>
+<li><a href="#g34-wave-timer">An Enemy Every So Often</a></li>
+<li><a href="#g34-wave-script">Levels as Data</a></li>
+<li><a href="#g34-formation">A Formation</a></li>
+<li><a href="#g34-harder">Harder Each Time</a></li>
+<li><a href="#g34-tuning">All the Numbers in One Place</a></li>
+<li><a href="#comet-05">Milestone: Comet Run</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -12204,6 +12213,794 @@ NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; 
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>The panel now shows <code>BEST</code>, which lasts until you switch off. <strong>Try:</strong> <code>best:      DEFM "005000"</code>, a score to beat.</p>
+</section>
+
+
+<section id="chapter-34">
+<h1 id="34-waves-and-difficulty">34. Waves and Difficulty</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-34">In High-Level Languages</h2>
+<p>You load a level file and spawn objects from it.</p>
+<h2 id="in-z80-assembly-34">In Z80 Assembly on the ZX Spectrum</h2>
+<p>A level is a list of bytes, and a routine that reads three of them when a timer runs out.</p>
+<h3 id="g34-wave-timer">An Enemy Every So Often</h3>
+<p>So far the aliens have all been there from the start. Now keep a few places for them, all empty, and let a timer fill one every 50 frames. An alien that leaves the bottom of the screen frees its place for another.</p>
+<pre><code>ALIENS  <span class="directive">EQU</span> 4            <span class="comment">; how many can be on screen</span>
+WAVEGAP <span class="directive">EQU</span> 50           <span class="comment">; frames between arrivals</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">main:</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">rub_out:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> rub_out
+
+    <span class="keyword">CALL</span> arrive          <span class="comment">; is it time for another?</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">update:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> fall
+    <span class="keyword">CALL</span> show_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> update
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; every WAVEGAP frames, wake a free alien</span>
+<span class="label">arrive:</span>
+    <span class="keyword">LD</span> HL, timer
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> (HL), WAVEGAP
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+    <span class="keyword">LD</span> DE, OBJECT
+<span class="label">find:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, found
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> find
+    <span class="keyword">RET</span>                  <span class="comment">; all are busy</span>
+<span class="label">found:</span>
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">CALL</span> random
+    <span class="keyword">AND</span> 127
+    <span class="keyword">ADD</span> A, 32
+    <span class="keyword">LD</span> (IX+1), A         <span class="comment">; somewhere across</span>
+    <span class="keyword">LD</span> (IX+2), 0         <span class="comment">; at the top</span>
+    <span class="keyword">RET</span>
+
+<span class="comment">; move the alien at IX down. At the bottom it is free again</span>
+<span class="label">fall:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">INC</span> (IX+2)
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">CP</span> 177
+    <span class="keyword">RET</span> C
+    <span class="keyword">LD</span> (IX+0), 0
+    <span class="keyword">RET</span>
+
+<span class="label">timer:</span>  <span class="directive">DEFB</span> 1
+<span class="label">aliens:</span> <span class="directive">DEFS</span> ALIENS * 8
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;random.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Aliens keep arriving at random places. <strong>Try:</strong> <code>WAVEGAP EQU 80</code>.</p>
+<h3 id="g34-wave-script">Levels as Data</h3>
+<p>Random arrivals feel shapeless. A level designer decides what comes when. Write that down as a table of three bytes for each arrival: how many frames to wait, what kind of enemy, and where. A delay of 0 ends the level, which starts again. The code that reads the table is <code>waves.asm</code>:</p>
+<pre><code><span class="comment">; Enemies from a level table, from Chapter 34. Needs objects.asm and alien.asm, and from your</span>
+<span class="comment">; program: ALIENS, aliens, level, FORMATION, FIRSTSPEED and TOPSPEED</span>
+SPACING <span class="directive">EQU</span> 32           <span class="comment">; pixels between the ships of a formation</span>
+
+<span class="comment">; go to the top of the level</span>
+<span class="label">start_waves:</span>
+    <span class="keyword">LD</span> HL, level
+    <span class="keyword">LD</span> (wave_at), HL
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">LD</span> (wave_wait), A
+    <span class="keyword">LD</span> A, FIRSTSPEED
+    <span class="keyword">LD</span> (speed), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; once a frame: count down, then bring on the next entry</span>
+<span class="label">wave_tick:</span>
+    <span class="keyword">LD</span> HL, wave_wait
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> HL, (wave_at)
+    <span class="keyword">INC</span> HL               <span class="comment">; past the delay</span>
+    <span class="keyword">LD</span> A, (HL)           <span class="comment">; type of enemy</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> C, (HL)           <span class="comment">; where across</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">PUSH</span> HL
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, placed         <span class="comment">; type 0 is only a pause</span>
+    <span class="keyword">BIT</span> 7, A             <span class="comment">; bit 7: a whole formation</span>
+    <span class="keyword">JR</span> NZ, formation
+    <span class="keyword">CALL</span> add_enemy
+    <span class="keyword">JR</span> placed
+<span class="label">formation:</span>
+    <span class="keyword">AND</span> 0x7F
+    <span class="keyword">LD</span> B, FORMATION
+<span class="label">one_of:</span>
+    <span class="keyword">PUSH</span> AF
+    <span class="keyword">CALL</span> add_enemy
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">ADD</span> A, SPACING
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">POP</span> AF
+    <span class="keyword">DJNZ</span> one_of
+<span class="label">placed:</span>
+    <span class="keyword">POP</span> HL
+    <span class="keyword">LD</span> A, (HL)           <span class="comment">; the next delay</span>
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> NZ, more
+    <span class="keyword">CALL</span> harder          <span class="comment">; 0: the level is over. Start it again</span>
+    <span class="keyword">LD</span> HL, level
+    <span class="keyword">LD</span> A, (HL)
+<span class="label">more:</span>
+    <span class="keyword">LD</span> (wave_wait), A
+    <span class="keyword">LD</span> (wave_at), HL
+    <span class="keyword">RET</span>
+
+<span class="label">harder:</span>
+    <span class="keyword">LD</span> HL, speed
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CP</span> TOPSPEED
+    <span class="keyword">RET</span> NC
+    <span class="keyword">INC</span> (HL)
+    <span class="keyword">RET</span>
+
+<span class="comment">; an enemy of type A at x = C, if a place is free. Keeps BC</span>
+<span class="label">add_enemy:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> L, A
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+    <span class="keyword">LD</span> DE, OBJECT
+<span class="label">find_place:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, place_it
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> find_place
+    <span class="keyword">POP</span> BC
+    <span class="keyword">RET</span>
+<span class="label">place_it:</span>
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">LD</span> (IX+1), C
+    <span class="keyword">LD</span> (IX+2), 0
+    <span class="keyword">LD</span> (IX+7), L         <span class="comment">; its type</span>
+    <span class="keyword">POP</span> BC
+    <span class="keyword">RET</span>
+
+<span class="comment">; move every living enemy. Type 1 comes straight down, type 2 weaves</span>
+<span class="label">move_enemies:</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">move_one:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 1
+    <span class="keyword">JR</span> NZ, moved_one
+    <span class="keyword">LD</span> A, (IX+2)
+    <span class="keyword">LD</span> HL, speed
+    <span class="keyword">ADD</span> A, (HL)
+    <span class="keyword">CP</span> 177
+    <span class="keyword">JR</span> C, still_on
+    <span class="keyword">LD</span> (IX+0), 0         <span class="comment">; gone off the bottom</span>
+    <span class="keyword">JR</span> moved_one
+<span class="label">still_on:</span>
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">LD</span> A, (IX+7)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JR</span> NZ, moved_one
+    <span class="keyword">BIT</span> 5, (IX+2)        <span class="comment">; 32 lines one way, 32 the other</span>
+    <span class="keyword">JR</span> NZ, weave_left
+    <span class="keyword">INC</span> (IX+1)
+    <span class="keyword">JR</span> moved_one
+<span class="label">weave_left:</span>
+    <span class="keyword">DEC</span> (IX+1)
+<span class="label">moved_one:</span>
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> move_one
+    <span class="keyword">RET</span>
+
+<span class="label">erase_enemies:</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">erase_one:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> erase_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> erase_one
+    <span class="keyword">RET</span>
+
+<span class="label">show_enemies:</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">show_one:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> show_alien
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> show_one
+    <span class="keyword">RET</span>
+
+<span class="label">wave_at:</span>   <span class="directive">DEFW</span> 0        <span class="comment">; the next entry</span>
+<span class="label">wave_wait:</span> <span class="directive">DEFB</span> 0        <span class="comment">; frames until it comes</span>
+<span class="label">speed:</span>     <span class="directive">DEFB</span> 1        <span class="comment">; lines a frame</span></code></pre>
+
+<pre><code>ALIENS     <span class="directive">EQU</span> 4
+FORMATION  <span class="directive">EQU</span> 1
+FIRSTSPEED <span class="directive">EQU</span> 1
+TOPSPEED   <span class="directive">EQU</span> 1
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">CALL</span> start_waves
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_enemies
+    <span class="keyword">CALL</span> wave_tick
+    <span class="keyword">CALL</span> move_enemies
+    <span class="keyword">CALL</span> show_enemies
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; delay, type, x</span>
+<span class="label">level:</span>
+    <span class="directive">DEFB</span> 50, 1, 32
+    <span class="directive">DEFB</span> 25, 1, 64
+    <span class="directive">DEFB</span> 75, 2, 120
+    <span class="directive">DEFB</span> 25, 2, 80
+    <span class="directive">DEFB</span> 0
+
+<span class="label">aliens:</span> <span class="directive">DEFS</span> ALIENS * 8
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;waves.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Two aliens that fall straight and two that weave, in the same order every time. <strong>Try:</strong> change <code>DEFB 25, 1, 64</code> to <code>DEFB 25, 1, 150</code>.</p>
+<h3 id="g34-formation">A Formation</h3>
+<p>One entry can bring a whole line of ships: bit 7 of the type says so, and <code>FORMATION</code> says how many.</p>
+<pre><code>ALIENS     <span class="directive">EQU</span> 5
+FORMATION  <span class="directive">EQU</span> 5
+FIRSTSPEED <span class="directive">EQU</span> 1
+TOPSPEED   <span class="directive">EQU</span> 1
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">CALL</span> start_waves
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_enemies
+    <span class="keyword">CALL</span> wave_tick
+    <span class="keyword">CALL</span> move_enemies
+    <span class="keyword">CALL</span> show_enemies
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="label">level:</span>
+    <span class="directive">DEFB</span> 30, 129, 40     <span class="comment">; a formation of straight ones</span>
+    <span class="directive">DEFB</span> 200, 130, 40    <span class="comment">; then of weaving ones</span>
+    <span class="directive">DEFB</span> 200, 0, 0       <span class="comment">; a pause</span>
+    <span class="directive">DEFB</span> 0
+
+<span class="label">aliens:</span> <span class="directive">DEFS</span> ALIENS * 8
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;waves.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Five abreast, then five that weave together. <strong>Try:</strong> <code>FORMATION  EQU 3</code>.</p>
+<h3 id="g34-harder">Harder Each Time</h3>
+<p>When the level ends, <code>harder</code> adds 1 to the speed, up to <code>TOPSPEED</code>. The level itself is now a file, <code>level.asm</code>:</p>
+<pre><code><span class="comment">; The level: delay in frames, type, x. A delay of 0 ends it. Type 0 nothing, 1 falls, 2 weaves, +128 formation</span>
+<span class="label">level:</span>
+    <span class="directive">DEFB</span> 30, 1, 24
+    <span class="directive">DEFB</span> 30, 1, 80
+    <span class="directive">DEFB</span> 30, 1, 136
+    <span class="directive">DEFB</span> 90, 2, 60
+    <span class="directive">DEFB</span> 40, 2, 110
+    <span class="directive">DEFB</span> 100, 129, 40
+    <span class="directive">DEFB</span> 80, 1, 150
+    <span class="directive">DEFB</span> 20, 1, 10
+    <span class="directive">DEFB</span> 90, 130, 36
+    <span class="directive">DEFB</span> 120, 0, 0       <span class="comment">; a pause before it starts again</span>
+    <span class="directive">DEFB</span> 0</code></pre>
+
+<pre><code>ALIENS     <span class="directive">EQU</span> 5
+FORMATION  <span class="directive">EQU</span> 3
+FIRSTSPEED <span class="directive">EQU</span> 1
+TOPSPEED   <span class="directive">EQU</span> 3
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">CALL</span> start_waves
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_enemies
+    <span class="keyword">CALL</span> wave_tick
+    <span class="keyword">CALL</span> move_enemies
+    <span class="keyword">CALL</span> show_enemies
+    <span class="keyword">LD</span> A, (speed)
+    <span class="keyword">OUT</span> (254), A         <span class="comment">; 1 blue, 2 red, 3 magenta</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="label">aliens:</span> <span class="directive">DEFS</span> ALIENS * 8
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;waves.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;level.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The border shows the speed: blue, then red, then magenta. <strong>Try:</strong> <code>TOPSPEED   EQU 2</code>.</p>
+<h3 id="g34-tuning">All the Numbers in One Place</h3>
+<p>You will change how the game plays many times. Keep every number you might change in one file, <code>tuning.asm</code>, with a name and a comment:</p>
+<pre><code><span class="comment">; All the game&#x27;s numbers in one place, from Chapter 34</span>
+FORMATION   <span class="directive">EQU</span> 3        <span class="comment">; ships in a formation</span>
+FIRSTSPEED  <span class="directive">EQU</span> 1        <span class="comment">; lines a frame at the start</span>
+TOPSPEED    <span class="directive">EQU</span> 3        <span class="comment">; and at most</span>
+FIRE_DELAY  <span class="directive">EQU</span> 10       <span class="comment">; frames between shots</span>
+START_LIVES <span class="directive">EQU</span> 3
+SAFETIME    <span class="directive">EQU</span> 100      <span class="comment">; frames of safety after losing a life</span>
+POINTS      <span class="directive">EQU</span> 5        <span class="comment">; tens of points for each alien</span></code></pre>
+
+<pre><code>ALIENS <span class="directive">EQU</span> 5
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">CALL</span> start_waves
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_enemies
+    <span class="keyword">CALL</span> wave_tick
+    <span class="keyword">CALL</span> move_enemies
+    <span class="keyword">CALL</span> show_enemies
+    <span class="keyword">LD</span> A, (speed)
+    <span class="keyword">OUT</span> (254), A         <span class="comment">; 1 blue, 2 red, 3 magenta</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="label">aliens:</span> <span class="directive">DEFS</span> ALIENS * 8
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;tuning.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;waves.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;level.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>The same as before, now tuned from one place. <strong>Try:</strong> <code>FIRSTSPEED  EQU 2</code> in <code>tuning.asm</code>.</p>
+<h3 id="comet-05">Milestone: Comet Run</h3>
+<p>Everything comes together: the title, the waves, shooting, lives, the panel, the best score, the music and the effects.</p>
+<p>One thing does not fit. A program here has the 16K from <code>0x8000</code> to <code>0xBFFF</code>, and the game with a title picture of 6,912 bytes would be over. The 128K has more memory, in banks that appear at <code>0xC000</code>. <code>DEFS 0xC000 - $</code> pads the program up to there, and the tape loads the picture into bank 0. To show it, page bank 0 in, copy it to the screen at <code>0x4000</code>, and put bank 7 back. This is <code>title_bank.asm</code>:</p>
+<pre><code><span class="comment">; The title screen, from Chapter 34, with the picture kept in RAM bank 0 at 0xC000.</span>
+<span class="comment">; Needs screen128.asm and input.asm. Your program must put title.scr at 0xC000</span>
+title_scr <span class="directive">EQU</span> 0xC000
+
+<span class="label">title_screen:</span>
+    <span class="keyword">XOR</span> A
+    <span class="keyword">OUT</span> (254), A
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">CALL</span> C, flip         <span class="comment">; make the screen at 0x4000 the hidden one</span>
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> set_bank        <span class="comment">; bank 0, where the picture is</span>
+    <span class="keyword">LD</span> HL, title_scr
+    <span class="keyword">LD</span> DE, 0x4000
+    <span class="keyword">LD</span> BC, 6912
+    <span class="keyword">LDIR</span>
+    <span class="keyword">LD</span> A, 7
+    <span class="keyword">CALL</span> set_bank        <span class="comment">; bank 7 again, the other screen</span>
+    <span class="keyword">CALL</span> flip
+<span class="label">release:</span>
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">JR</span> NZ, release
+<span class="label">press:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">JR</span> Z, press
+    <span class="keyword">RET</span></code></pre>
+
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+<span class="label">start:</span>
+    <span class="keyword">CALL</span> title_screen
+    <span class="keyword">CALL</span> new_game
+<span class="label">main:</span>
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JP</span> Z, game_over      <span class="comment">; the last ship has finished exploding</span>
+    <span class="keyword">CALL</span> erase_ship      <span class="comment">; rub everything out, on the hidden screen</span>
+    <span class="keyword">CALL</span> erase_shots
+    <span class="keyword">CALL</span> erase_enemies
+    <span class="keyword">CALL</span> erase_stars
+
+    <span class="keyword">CALL</span> move_stars      <span class="comment">; move everything</span>
+    <span class="keyword">CALL</span> player
+    <span class="keyword">CALL</span> clamp_ship
+    <span class="keyword">CALL</span> move_shots
+    <span class="keyword">CALL</span> wave_tick
+    <span class="keyword">LD</span> HL, half          <span class="comment">; the enemies move on every other frame only</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">XOR</span> 1
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">CALL</span> NZ, move_enemies
+    <span class="keyword">CALL</span> burn            <span class="comment">; count down the explosions</span>
+    <span class="keyword">CALL</span> check_hits      <span class="comment">; see what hit what</span>
+    <span class="keyword">LD</span> A, (safe)
+    <span class="keyword">OR</span> A
+    <span class="keyword">CALL</span> Z, check_ship
+    <span class="keyword">CALL</span> new_booms
+    <span class="keyword">CALL</span> music_tick
+    <span class="keyword">CALL</span> sfx_tick
+
+    <span class="keyword">CALL</span> draw_stars      <span class="comment">; draw everything, the ship last</span>
+    <span class="keyword">CALL</span> show_shots
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">show:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> show_alien_or_boom
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> show
+    <span class="keyword">CALL</span> show_ship
+    <span class="keyword">CALL</span> update_panel
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="label">game_over:</span>
+    <span class="keyword">CALL</span> music_init      <span class="comment">; silence</span>
+    <span class="keyword">CALL</span> check_best
+    <span class="keyword">CALL</span> draw_panel      <span class="comment">; bring every number up to date</span>
+    <span class="keyword">CALL</span> draw_best
+    <span class="keyword">LD</span> BC, 11 * 256 + 7
+    <span class="keyword">LD</span> HL, over_words
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">LD</span> B, 150            <span class="comment">; three seconds</span>
+<span class="label">linger:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">DJNZ</span> linger
+    <span class="keyword">JP</span> start
+
+<span class="comment">; put everything back as it was before the first game</span>
+<span class="label">new_game:</span>
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">LD</span> HL, score
+    <span class="keyword">LD</span> B, 6
+<span class="label">zero:</span>
+    <span class="keyword">LD</span> (HL), <span class="string">&#x27;0&#x27;</span>
+    <span class="keyword">INC</span> HL
+    <span class="keyword">DJNZ</span> zero
+    <span class="keyword">LD</span> A, START_LIVES
+    <span class="keyword">LD</span> (lives), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">LD</span> (safe), A
+    <span class="keyword">LD</span> (cooldown), A
+    <span class="keyword">LD</span> (sfx_time), A
+    <span class="keyword">LD</span> (sfx_kind), A
+    <span class="keyword">LD</span> IX, ship
+    <span class="keyword">LD</span> B, 1
+    <span class="keyword">CALL</span> empty
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+    <span class="keyword">CALL</span> empty
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+    <span class="keyword">CALL</span> empty
+    <span class="keyword">CALL</span> new_ship
+    <span class="keyword">CALL</span> scatter
+    <span class="keyword">CALL</span> confine_stars
+    <span class="keyword">CALL</span> start_waves
+    <span class="keyword">CALL</span> draw_panel      <span class="comment">; on one screen</span>
+    <span class="keyword">CALL</span> draw_best
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">CALL</span> draw_panel      <span class="comment">; and on the other</span>
+    <span class="keyword">CALL</span> draw_best
+    <span class="keyword">JP</span> music_init
+
+<span class="comment">; B objects from IX: not in use, and not drawn on either screen</span>
+<span class="label">empty:</span>
+    <span class="keyword">LD</span> (IX+0), 0
+    <span class="keyword">LD</span> (IX+4), 255
+    <span class="keyword">LD</span> (IX+6), 255
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> empty
+    <span class="keyword">RET</span>
+
+<span class="comment">; a ship, where the first one starts</span>
+<span class="label">new_ship:</span>
+    <span class="keyword">LD</span> HL, ship
+    <span class="keyword">LD</span> (HL), 1
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), 84
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> (HL), 160
+    <span class="keyword">RET</span>
+
+<span class="comment">; keep the stars out of the panel</span>
+<span class="label">confine_stars:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+    <span class="keyword">LD</span> DE, STARSIZE
+<span class="label">confine:</span>
+    <span class="keyword">LD</span> A, (IX+1)
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, inside
+    <span class="keyword">SUB</span> 64
+    <span class="keyword">LD</span> (IX+1), A
+<span class="label">inside:</span>
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> confine
+    <span class="keyword">RET</span>
+
+<span class="comment">; steer and fire, or count down the ship&#x27;s explosion</span>
+<span class="label">player:</span>
+    <span class="keyword">LD</span> HL, safe
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, not_safe
+    <span class="keyword">DEC</span> (HL)
+<span class="label">not_safe:</span>
+    <span class="keyword">LD</span> HL, cooldown
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, cooled
+    <span class="keyword">DEC</span> (HL)
+<span class="label">cooled:</span>
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JR</span> Z, blown_up
+    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">CALL</span> move_ship
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 4, A
+    <span class="keyword">CALL</span> NZ, fire
+    <span class="keyword">RET</span>
+<span class="label">blown_up:</span>
+    <span class="keyword">LD</span> HL, ship+7
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> A, (lives)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, no_more
+    <span class="keyword">LD</span> A, SAFETIME
+    <span class="keyword">LD</span> (safe), A
+    <span class="keyword">JP</span> new_ship
+<span class="label">no_more:</span>
+    <span class="keyword">LD</span> (ship), A         <span class="comment">; A = 0: the game is over</span>
+    <span class="keyword">RET</span>
+
+<span class="label">fire:</span>
+    <span class="keyword">LD</span> A, (cooldown)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> IX, shots
+    <span class="keyword">LD</span> B, BULLETS
+    <span class="keyword">LD</span> DE, OBJECT
+<span class="label">look:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, free
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> look
+    <span class="keyword">RET</span>
+<span class="label">free:</span>
+    <span class="keyword">LD</span> A, FIRE_DELAY
+    <span class="keyword">LD</span> (cooldown), A
+    <span class="keyword">LD</span> (IX+0), 1
+    <span class="keyword">LD</span> A, (ship+1)
+    <span class="keyword">ADD</span> A, 4
+    <span class="keyword">LD</span> (IX+1), A
+    <span class="keyword">LD</span> A, (ship+2)
+    <span class="keyword">SUB</span> 8
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">JP</span> sfx_laser
+
+<span class="label">burn:</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">burn_one:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">CALL</span> Z, tick_boom
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> burn_one
+    <span class="keyword">RET</span>
+
+<span class="comment">; whatever blew up in this frame still has a full timer: sound, score and lives</span>
+<span class="label">new_booms:</span>
+    <span class="keyword">LD</span> IX, aliens
+    <span class="keyword">LD</span> B, ALIENS
+<span class="label">each_boom:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JR</span> NZ, no_boom
+    <span class="keyword">LD</span> A, (IX+7)
+    <span class="keyword">CP</span> BOOM_TIME
+    <span class="keyword">JR</span> NZ, no_boom
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> sfx_boom
+    <span class="keyword">LD</span> HL, score + 4     <span class="comment">; the tens digit</span>
+    <span class="keyword">LD</span> B, POINTS
+    <span class="keyword">CALL</span> add_digit
+    <span class="keyword">POP</span> BC
+<span class="label">no_boom:</span>
+    <span class="keyword">LD</span> DE, OBJECT
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> each_boom
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">CP</span> 2
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> A, (ship+7)
+    <span class="keyword">CP</span> BOOM_TIME
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> HL, lives
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span>
+
+<span class="label">show_ship:</span>
+    <span class="keyword">LD</span> A, (ship)
+    <span class="keyword">OR</span> A
+    <span class="keyword">RET</span> Z
+    <span class="keyword">CP</span> 2
+    <span class="keyword">JR</span> Z, ship_boom
+    <span class="keyword">LD</span> A, (safe)
+    <span class="keyword">AND</span> 4                <span class="comment">; while safe, four frames off and four on</span>
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">JP</span> draw_ship
+<span class="label">ship_boom:</span>
+    <span class="keyword">LD</span> IX, ship
+    <span class="keyword">JP</span> show_alien_or_boom
+
+<span class="comment">; add B (0 to 9) to the digit at HL, carrying to the left</span>
+<span class="label">add_digit:</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">ADD</span> A, B
+    <span class="keyword">CP</span> <span class="string">&#x27;9&#x27;</span> + 1
+    <span class="keyword">JR</span> C, store
+    <span class="keyword">SUB</span> 10
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">DEC</span> HL
+    <span class="keyword">LD</span> B, 1
+    <span class="keyword">JR</span> add_digit
+<span class="label">store:</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="label">check_best:</span>
+    <span class="keyword">LD</span> HL, score
+    <span class="keyword">LD</span> DE, best
+    <span class="keyword">LD</span> B, 6
+<span class="label">compare:</span>
+    <span class="keyword">LD</span> A, (DE)
+    <span class="keyword">CP</span> (HL)
+    <span class="keyword">JR</span> C, new_best
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">INC</span> HL
+    <span class="keyword">INC</span> DE
+    <span class="keyword">DJNZ</span> compare
+    <span class="keyword">RET</span>
+<span class="label">new_best:</span>
+    <span class="keyword">LD</span> HL, score
+    <span class="keyword">LD</span> DE, best
+    <span class="keyword">LD</span> BC, 6
+    <span class="keyword">LDIR</span>
+    <span class="keyword">RET</span>
+
+<span class="label">draw_best:</span>
+    <span class="keyword">LD</span> BC, 9 * 256 + PANEL + 1
+    <span class="keyword">LD</span> HL, word_best
+    <span class="keyword">CALL</span> draw_text
+    <span class="keyword">LD</span> BC, 10 * 256 + PANEL + 1
+    <span class="keyword">LD</span> HL, best
+    <span class="keyword">JP</span> draw_text
+
+<span class="label">cooldown:</span>   <span class="directive">DEFB</span> 0
+<span class="label">half:</span>       <span class="directive">DEFB</span> 0
+<span class="label">safe:</span>       <span class="directive">DEFB</span> 0
+<span class="label">word_best:</span>  DEFM <span class="string">&quot;BEST&quot;</span>
+            <span class="directive">DEFB</span> 0
+<span class="label">best:</span>       DEFM <span class="string">&quot;000000&quot;</span>
+            <span class="directive">DEFB</span> 0
+<span class="label">over_words:</span> DEFM <span class="string">&quot;GAME OVER&quot;</span>
+            <span class="directive">DEFB</span> 0
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;tuning.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;waves.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;level.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;title_bank.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;panel.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;font.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;player.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;shots.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;hits.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;boom.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;stars.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;random.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;plot.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;objects.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked_fast.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;alien_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;bullet_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;boom_sprite.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;sfx.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;beat_lib.asm&quot;</span>
+
+    <span class="directive">DEFS</span> 0xC000 - $      <span class="comment">; the picture goes in RAM bank 0, out of the code&#x27;s way</span>
+    INCBIN <span class="string">&quot;title.scr&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Press Space to start. The enemies move on every other frame, which gives you time to aim. You have three ships, and each alien you destroy is worth 50 points. The level repeats, faster each time, until it reaches <code>TOPSPEED</code>.</p>
+<p>This is a whole game, in under 16K of code and data, at 50 pictures a second. <strong>Try:</strong> <code>START_LIVES EQU 5</code> in <code>tuning.asm</code>. Then draw your own aliens, write your own level and compose your own tune: it is your game now.</p>
 </section>
 
 

@@ -6,7 +6,7 @@ Only Fuse can answer: the test emulator does not slow down for memory contention
 program with a counter added after CALL flip: it counts the loops, out of 500, that took more than one frame,
 then turns the border green (none), red (most of them) or yellow (some).  Programs that fly the player's ship
 have their keys replaced by a script that fires all the time and flies from side to side."""
-import os, subprocess, sys, time
+import os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check
@@ -29,6 +29,10 @@ CASES = {
     'g30_explode': ('g30_explode', [], ON_TIME),
     'comet_03': ('comet_03', [], ON_TIME),
     'comet_04': ('comet_04', [], ON_TIME),
+    'g34_formation': ('g34_formation', [], ON_TIME),
+    'g34_tuning': ('g34_tuning', [], ON_TIME),
+    # without the title screen, and with ships enough to last the run
+    'comet_05': ('comet_05', [('    CALL title_screen\n', ''), ('START_LIVES EQU 3', 'START_LIVES EQU 9')], ON_TIME),
     'comet_04_old_draw': ('comet_04', [('"masked_fast.asm"', '"masked.asm"')], SOMETIMES),
     'comet_03_4_aliens': ('comet_03', [('ALIENS EQU 3', 'ALIENS EQU 4'),
                                        ('aliens:\n', 'aliens:\n    DEFB 1, 70, 60, 0, 255, 0, 255, 0\n')], SLOW),
@@ -99,8 +103,12 @@ def build(case, out):
     src = open(f'{LIB}/{name}.asm').read()
     def sub(a, b):
         nonlocal src
-        if a not in src:                                # it is in the file of aliens: bring that in
-            src = src.replace('    INCLUDE "hits.asm"\n', open(f'{LIB}/hits.asm').read())
+        if a not in src:                                # it is in an included file: bring that one in
+            for file in re.findall(r'INCLUDE "(\w+)\.asm"', src):
+                text = open(f'{LIB}/{file}.asm').read()
+                if a in text:
+                    src = src.replace(f'    INCLUDE "{file}.asm"\n', text)
+                    break
         assert a in src, (case, a)
         src = src.replace(a, b, 1)
     for a, b in edits: sub(a, b)
