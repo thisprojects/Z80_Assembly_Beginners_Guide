@@ -293,8 +293,8 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
-            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget']
-ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': (), 'screen128': ()}
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02']
+ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': (), 'screen128': (), 'plot': ('screen',), 'random': ()}
 
 
 # ---- assembly ---------------------------------------------------------------
@@ -1012,7 +1012,7 @@ def g_listings_in_the_book_match_lib():
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
-    for name in ('input', 'screen', 'screen128', 'masked'):
+    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random'):
         assert code(open(f'{LIB}/{name}.asm').read()) in listings, f'{name}.asm is not shown in the book'
 
 
@@ -1058,7 +1058,7 @@ def fragment_programs_leave_out_only_the_recorded_lines():
     shown = {l for x in listings for l in x}
     wrong = {}
     for name in (*PROGRAMS, *ROUTINES):
-        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite'): continue   # tested with the game chapters
+        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random'): continue   # tested with the game chapters
         lines = lib_lines(name)
         missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
         if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
@@ -1954,6 +1954,133 @@ def _():
 def _():
     flips = check_fleet('g27_budget', 12, 120, ('SHIPS EQU 6', 'SHIPS EQU 12'))
     assert set(b - a for a, b in zip(flips, flips[1:])) == {2}, flips[:10]
+
+# ---- chapter 28: a starfield ------------------------------------------------------
+TABLE = [(3, 20), (15, 200), (24, 96), (33, 150), (47, 7), (52, 240), (64, 121), (71, 61), (83, 180), (96, 33),
+         (101, 222), (110, 88), (122, 140), (131, 12), (139, 252), (150, 75), (158, 196), (167, 108), (176, 44), (187, 163)]
+
+def scattered(count, seed=0x5A3C):
+    """What g28's scatter routine does: (y, x, speed) for each star."""
+    def rnd():
+        nonlocal seed
+        seed = (seed * 5 + 1) & 0xFFFF
+        return seed >> 8
+    stars = []
+    for i in range(count):
+        x = rnd(); rnd(); y = rnd()
+        stars.append((y - 64 if y >= 192 else y, x, ((count - i) & 1) + 1))
+    return stars
+
+def sky(stars, moves, speed=None):
+    """The pixels of the stars after `moves` frames. Two on one spot cancel (XOR)."""
+    found = set()
+    for y, x, own in stars: found ^= {(x, (y + moves * (speed or own)) % 192)}
+    return found
+
+def falling(s, stars, speed=None, frames=260, background=None):
+    """Each frame shows the stars one step further on than the last: returns the steps seen."""
+    states = {frozenset(sky(stars, n, speed)): n for n in range(192)}
+    seen = []
+    for _ in range(frames):
+        s.run_frames(1)
+        picture_now = frozenset(lit(s, 192))
+        assert picture_now in states, f'not a picture of the stars: {sorted(picture_now)[:6]}'
+        seen.append(states[picture_now])
+    assert all((b - a) % 192 == 1 for a, b in zip(seen, seen[1:])), seen[:12]
+    return seen
+
+@test
+def g28_one_star_falls_and_returns():
+    falling(start('g28_star_one', frames=5), [(0, 128, 1)])
+
+@test
+def g28_twenty_from_a_table():
+    falling(start('g28_star_table', frames=5), [(y, x, 1) for y, x in TABLE])
+
+@test
+def g28_scattered_at_random():
+    stars = scattered(20)
+    assert len({y for y, _, _ in stars}) > 15 and len({x for _, x, _ in stars}) > 15, stars
+    assert min(y for y, _, _ in stars) < 40 and max(y for y, _, _ in stars) > 150, 'spread down the screen'
+    falling(start('g28_random', frames=5), stars, speed=1)
+
+@test
+def g28_two_speeds():
+    stars = scattered(20)
+    assert {v for _, _, v in stars} == {1, 2}
+    falling(start('g28_parallax', frames=5), stars)
+
+def comet_frames(s, stars, frames, x=116, y=150):
+    """Each frame shows the whole game picture, one step further on. Returns (step, ship frame) for each."""
+    skies = [sky(stars, n) for n in range(192)]
+    states = {frozenset(masked(skies[n], f, x, y)): (n, f) for n in range(192) for f in (0, 1)}
+    seen = []
+    for _ in range(frames):
+        s.run_frames(1)
+        picture_now = frozenset(shown(s))
+        assert picture_now in states, f'not the ship over the stars ({len(picture_now)} pixels)'
+        seen.append(states[picture_now])
+    assert all((b[0] - a[0]) % 192 == 1 for a, b in zip(seen, seen[1:])), seen[:12]
+    return seen
+
+@test
+def comet_02_flies_over_the_stars():
+    seen = comet_frames(start('comet_02', frames=8), scattered(20), 220)
+    assert set(run_lengths([f for _, f in seen])[1:-1]) == {6}, 'the flame changes every 6 frames'
+    s = start('comet_02', frames=8)
+    flips = watch_the_display(s, 60)
+    assert set(b - a for a, b in zip(flips, flips[1:])) == {1}
+
+def ship_at(s, frame, x, y):
+    found = shown(s)
+    return picture(FRAMES[frame], 16, x, y) <= found and not (outline(FRAMES[frame], 16, x, y) - picture(FRAMES[frame], 16, x, y)) & found
+
+@test
+def comet_02_controls():
+    for key, stick, frames, (dx, dy) in (('o', 2, (2,), (-2, 0)), ('p', 1, (3,), (2, 0)),
+                                         ('q', 8, (0, 1), (0, -2)), ('a', 4, (0, 1), (0, 2))):
+        for held, value in ((key, 0), (None, stick)):
+            s = start('comet_02', frames=8)
+            assert any(ship_at(s, f, 116, 150) for f in (0, 1))
+            s.key, s.kempston = held, value
+            s.run_frames(10)
+            moved = [n for n in range(7, 12) if any(ship_at(s, f, 116 + n * dx, 150 + n * dy) for f in frames)]
+            assert moved, ('2 pixels a frame', key, value)
+    for key, frames, want in (('o', (2, 0, 1), (0, 150)), ('p', (3, 0, 1), (232, 150)),
+                              ('q', (0, 1), (116, 0)), ('a', (0, 1), (116, 176))):
+        s = start('comet_02', frames=8); s.key = key; s.run_frames(130)
+        assert any(ship_at(s, f, *want) for f in frames), ('stops at the edge', key)
+
+@tries('g28_star_one')
+def _():
+    s = variant('g28_star_one', ('    INC (HL)             ; one line down\n', '    INC (HL)\n    INC (HL)\n'), frames=5)
+    ys = [next(iter(lit(s, 192)))[1] for _ in range(20) if not s.run_frames(1)]
+    assert all(b - a == 2 for a, b in zip(ys, ys[1:])), ys
+
+@tries('g28_star_table')
+def _():
+    falling(variant('g28_star_table', ('STARS EQU 20', 'STARS EQU 5'), frames=5), [(y, x, 1) for y, x in TABLE[:5]], frames=30)
+
+@tries('g28_random')
+def _():
+    other = scattered(20, 0x1234)
+    assert sky(other, 0) != sky(scattered(20), 0)
+    falling(variant('g28_random', ('DEFW 0x5A3C', 'DEFW 0x1234'), frames=5), other, speed=1, frames=30)
+
+@tries('g28_parallax')
+def _():
+    stars = [(y, x, ((20 - i) & 3) + 1) for i, (y, x, _) in enumerate(scattered(20))]
+    s = variant('g28_parallax', ('AND 1\n', 'AND 3\n'), frames=5)
+    states = [sky(stars, n) for n in range(192)]
+    for _ in range(30):
+        s.run_frames(1); assert lit(s, 192) in states
+
+@tries('comet_02')
+def _():
+    s = variant('comet_02', ('STARS EQU 20', 'STARS EQU 40'), frames=8)
+    flips = watch_the_display(s, 60)
+    assert set(b - a for a, b in zip(flips, flips[1:])) == {1}, 'still 50 pictures a second'
+    comet_frames(s, scattered(40), 30)
 
 @test
 def every_try_exercise_has_a_test():

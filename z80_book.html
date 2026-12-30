@@ -394,6 +394,14 @@ tr.highlight-row {
 <li><a href="#g27-main-loop">The Game Loop</a></li>
 <li><a href="#g27-budget">How Much Fits in a Frame</a></li>
 </ul></li>
+<li><a href="#28-a-scrolling-starfield">28. A Scrolling Starfield</a>
+<ul>
+<li><a href="#g28-star-one">One Falling Star</a></li>
+<li><a href="#g28-star-table">Twenty Stars</a></li>
+<li><a href="#g28-random">Scatter Them</a></li>
+<li><a href="#g28-parallax">Two Speeds</a></li>
+<li><a href="#comet-02">Milestone: Flying Through Space</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -7573,7 +7581,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 
 <span class="comment">; page RAM bank A (0-7) in at 0xC000    changes A, E, BC</span>
 <span class="label">set_bank:</span>
-    DI                   <span class="comment">; keep the copy and the port in step</span>
+    <span class="keyword">DI</span>                   <span class="comment">; keep the copy and the port in step</span>
     <span class="keyword">LD</span> E, A
     <span class="keyword">LD</span> A, (BANKM)
     <span class="keyword">AND</span> 0xF8             <span class="comment">; keep the other bits</span>
@@ -7581,7 +7589,7 @@ SHIP_Y <span class="directive">EQU</span> 96
     <span class="keyword">LD</span> (BANKM), A
     <span class="keyword">LD</span> BC, 0x7FFD
     <span class="keyword">OUT</span> (C), A
-    EI
+    <span class="keyword">EI</span>
     <span class="keyword">RET</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
@@ -7644,7 +7652,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 
 <span class="comment">; page RAM bank A (0-7) in at 0xC000    changes A, E, BC</span>
 <span class="label">set_bank:</span>
-    DI                   <span class="comment">; keep the copy and the port in step</span>
+    <span class="keyword">DI</span>                   <span class="comment">; keep the copy and the port in step</span>
     <span class="keyword">LD</span> E, A
     <span class="keyword">LD</span> A, (BANKM)
     <span class="keyword">AND</span> 0xF8             <span class="comment">; keep the other bits</span>
@@ -7652,7 +7660,7 @@ SHIP_Y <span class="directive">EQU</span> 96
     <span class="keyword">LD</span> (BANKM), A
     <span class="keyword">LD</span> BC, 0x7FFD
     <span class="keyword">OUT</span> (C), A
-    EI
+    <span class="keyword">EI</span>
     <span class="keyword">RET</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
@@ -7707,7 +7715,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 
 <span class="comment">; page RAM bank A (0-7) in at 0xC000    changes A, E, BC</span>
 <span class="label">set_bank:</span>
-    DI                   <span class="comment">; keep the copy and the port in step</span>
+    <span class="keyword">DI</span>                   <span class="comment">; keep the copy and the port in step</span>
     <span class="keyword">LD</span> E, A
     <span class="keyword">LD</span> A, (BANKM)
     <span class="keyword">AND</span> 0xF8             <span class="comment">; keep the other bits</span>
@@ -7715,7 +7723,7 @@ SHIP_Y <span class="directive">EQU</span> 96
     <span class="keyword">LD</span> (BANKM), A
     <span class="keyword">LD</span> BC, 0x7FFD
     <span class="keyword">OUT</span> (C), A
-    EI
+    <span class="keyword">EI</span>
     <span class="keyword">RET</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
@@ -7757,7 +7765,7 @@ BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">;
 
 <span class="comment">; page RAM bank A (0-7) in at 0xC000    changes A, E, BC</span>
 <span class="label">set_bank:</span>
-    DI                   <span class="comment">; keep the copy and the port in step</span>
+    <span class="keyword">DI</span>                   <span class="comment">; keep the copy and the port in step</span>
     <span class="keyword">LD</span> E, A
     <span class="keyword">LD</span> A, (BANKM)
     <span class="keyword">AND</span> 0xF8             <span class="comment">; keep the other bits</span>
@@ -7765,7 +7773,7 @@ BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">;
     <span class="keyword">LD</span> (BANKM), A
     <span class="keyword">LD</span> BC, 0x7FFD
     <span class="keyword">OUT</span> (C), A
-    EI
+    <span class="keyword">EI</span>
     <span class="keyword">RET</span>
 
 <span class="comment">; move HL down one pixel line    changes A</span>
@@ -8143,6 +8151,572 @@ RECORD <span class="directive">EQU</span> 5              <span class="comment">;
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>For six ships, erasing takes about 12,000 T-states and drawing about 37,500, some 50,000 of the 70,908 in a 128K frame. Only the end of the red shows, because a frame starts above the top of the visible border. <strong>Try:</strong> <code>SHIPS EQU 12</code>. The work now takes more than a frame, so the picture changes every second frame: the ships move at half speed, but they still do not flicker.</p>
+</section>
+
+
+<section id="chapter-28">
+<h1 id="28-a-scrolling-starfield">28. A Scrolling Starfield</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<h2 id="in-high-level-languages-28">In High-Level Languages</h2>
+<p>A starfield is a list of points, moved and drawn each frame, with <code>random()</code> to place them.</p>
+<h2 id="in-z80-assembly-28">In Z80 Assembly on the ZX Spectrum</h2>
+<p>There is no <code>random()</code> and no list: we write both. The pay-off is a ship that looks as if it is flying.</p>
+<h3 id="g28-star-one">One Falling Star</h3>
+<p>A star is a single pixel. <code>scr_addr</code> finds its byte, and <code>x AND 7</code> says which bit: start with <code>0x80</code>, the leftmost, and rotate it right that many times. <code>XOR</code> puts it on the screen, and <code>XOR</code> again takes it off, leaving its neighbours alone, as in Chapter 24.</p>
+<pre><code>    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">CALL</span> draw_star
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> draw_star       <span class="comment">; XOR again: rubs it out</span>
+    <span class="keyword">LD</span> HL, star_y
+    <span class="keyword">INC</span> (HL)             <span class="comment">; one line down</span>
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, on_screen
+    <span class="keyword">LD</span> (HL), 0           <span class="comment">; off the bottom: back to the top</span>
+<span class="label">on_screen:</span>
+    <span class="keyword">CALL</span> draw_star
+    <span class="keyword">JR</span> loop
+
+<span class="label">draw_star:</span>
+    <span class="keyword">LD</span> A, (star_y)
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> C, 128            <span class="comment">; x</span>
+    <span class="keyword">JP</span> plot              <span class="comment">; its RET returns for us</span>
+
+<span class="label">star_y:</span> <span class="directive">DEFB</span> 0
+
+<span class="comment">; flip the pixel at B = y, C = x    changes A, B, HL</span>
+<span class="label">plot:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7                <span class="comment">; how far into the byte</span>
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> A, 0x80           <span class="comment">; the leftmost pixel</span>
+    <span class="keyword">JR</span> Z, plot_it
+<span class="label">plot_shift:</span>
+    <span class="keyword">RRCA</span>                 <span class="comment">; one pixel right</span>
+    <span class="keyword">DJNZ</span> plot_shift
+<span class="label">plot_it:</span>
+    <span class="keyword">XOR</span> (HL)             <span class="comment">; a second time puts it back</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A dot falls down the middle of the screen and comes back at the top, taking about four seconds. <code>draw_star</code> ends with <code>JP plot</code> instead of <code>CALL</code> and <code>RET</code>: <code>plot</code>'s own <code>RET</code> goes straight back to our caller. <strong>Try:</strong> a second <code>INC (HL)</code> under the first, and it falls twice as fast.</p>
+<h3 id="g28-star-table">Twenty Stars</h3>
+<p><code>plot</code> is finished, so it moves into <code>plot.asm</code>:</p>
+<pre><code><span class="comment">; One pixel, from Chapter 28. Needs screen.asm or screen128.asm</span>
+
+<span class="comment">; flip the pixel at B = y, C = x    changes A, B, HL</span>
+<span class="label">plot:</span>
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> A, C
+    <span class="keyword">AND</span> 7                <span class="comment">; how far into the byte</span>
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> A, 0x80           <span class="comment">; the leftmost pixel</span>
+    <span class="keyword">JR</span> Z, plot_it
+<span class="label">plot_shift:</span>
+    <span class="keyword">RRCA</span>                 <span class="comment">; one pixel right</span>
+    <span class="keyword">DJNZ</span> plot_shift
+<span class="label">plot_it:</span>
+    <span class="keyword">XOR</span> (HL)             <span class="comment">; a second time puts it back</span>
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span></code></pre>
+<p>Each star is two bytes, y and x, in a table. <code>IX</code> points at one, and the same routine moves whichever it is.</p>
+<pre><code>STARS <span class="directive">EQU</span> 20
+RECORD <span class="directive">EQU</span> 2              <span class="comment">; bytes for each star: y, x</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">LD</span> IX, stars         <span class="comment">; draw them all once</span>
+    <span class="keyword">LD</span> B, STARS
+<span class="label">first:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> draw_star
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> first
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">each:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> move_star
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> each
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; move the star at IX</span>
+<span class="label">move_star:</span>
+    <span class="keyword">CALL</span> draw_star       <span class="comment">; XOR again: rubs it out</span>
+    <span class="keyword">INC</span> (IX+0)           <span class="comment">; one line down</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, draw_star
+    <span class="keyword">LD</span> (IX+0), 0         <span class="comment">; back to the top</span>
+<span class="label">draw_star:</span>
+    <span class="keyword">LD</span> B, (IX+0)         <span class="comment">; y</span>
+    <span class="keyword">LD</span> C, (IX+1)         <span class="comment">; x</span>
+    <span class="keyword">JP</span> plot
+
+<span class="comment">; y, x for each star</span>
+<span class="label">stars:</span>
+    <span class="directive">DEFB</span> 3, 20
+    <span class="directive">DEFB</span> 15, 200
+    <span class="directive">DEFB</span> 24, 96
+    <span class="directive">DEFB</span> 33, 150
+    <span class="directive">DEFB</span> 47, 7
+    <span class="directive">DEFB</span> 52, 240
+    <span class="directive">DEFB</span> 64, 121
+    <span class="directive">DEFB</span> 71, 61
+    <span class="directive">DEFB</span> 83, 180
+    <span class="directive">DEFB</span> 96, 33
+    <span class="directive">DEFB</span> 101, 222
+    <span class="directive">DEFB</span> 110, 88
+    <span class="directive">DEFB</span> 122, 140
+    <span class="directive">DEFB</span> 131, 12
+    <span class="directive">DEFB</span> 139, 252
+    <span class="directive">DEFB</span> 150, 75
+    <span class="directive">DEFB</span> 158, 196
+    <span class="directive">DEFB</span> 167, 108
+    <span class="directive">DEFB</span> 176, 44
+    <span class="directive">DEFB</span> 187, 163
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;plot.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A sky of stars slides down. All twenty are rubbed out and redrawn just after <code>HALT</code>, before the television reaches the picture, so there is no flicker to see. <strong>Try:</strong> <code>STARS EQU 5</code>.</p>
+<h3 id="g28-random">Scatter Them</h3>
+<p>Typing in positions is dull. A <strong>pseudo-random</strong> generator keeps a 16-bit number, the <em>seed</em>, and each time multiplies it by 5 and adds 1. <code>ADD HL, HL</code> twice makes four of it, and one more <code>ADD</code> makes five. The high byte jumps about well enough for stars. The same seed always gives the same sky.</p>
+<pre><code>STARS <span class="directive">EQU</span> 20
+RECORD <span class="directive">EQU</span> 2              <span class="comment">; bytes for each star: y, x</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">CALL</span> scatter
+    <span class="keyword">LD</span> IX, stars         <span class="comment">; draw them all once</span>
+    <span class="keyword">LD</span> B, STARS
+<span class="label">first:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> draw_star
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> first
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">each:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> move_star
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> each
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; move the star at IX</span>
+<span class="label">move_star:</span>
+    <span class="keyword">CALL</span> draw_star       <span class="comment">; XOR again: rubs it out</span>
+    <span class="keyword">INC</span> (IX+0)           <span class="comment">; one line down</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, draw_star
+    <span class="keyword">LD</span> (IX+0), 0         <span class="comment">; back to the top</span>
+<span class="label">draw_star:</span>
+    <span class="keyword">LD</span> B, (IX+0)         <span class="comment">; y</span>
+    <span class="keyword">LD</span> C, (IX+1)         <span class="comment">; x</span>
+    <span class="keyword">JP</span> plot
+
+<span class="comment">; give every star a random place</span>
+<span class="label">scatter:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">scatter_one:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> random
+    <span class="keyword">LD</span> (IX+1), A         <span class="comment">; x</span>
+    <span class="keyword">CALL</span> random          <span class="comment">; throw one away: neighbours are too alike</span>
+    <span class="keyword">CALL</span> random
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, keep
+    <span class="keyword">SUB</span> 64               <span class="comment">; y has to be on the screen</span>
+<span class="label">keep:</span>
+    <span class="keyword">LD</span> (IX+0), A         <span class="comment">; y</span>
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> scatter_one
+    <span class="keyword">RET</span>
+
+<span class="comment">; out: A = a number from 0 to 255    changes DE, HL</span>
+<span class="label">random:</span>
+    <span class="keyword">LD</span> HL, (seed)
+    <span class="keyword">LD</span> D, H
+    <span class="keyword">LD</span> E, L
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, DE           <span class="comment">; seed * 5</span>
+    <span class="keyword">INC</span> HL               <span class="comment">; + 1</span>
+    <span class="keyword">LD</span> (seed), HL
+    <span class="keyword">LD</span> A, H              <span class="comment">; the high byte is the more random one</span>
+    <span class="keyword">RET</span>
+
+<span class="label">seed:</span> <span class="directive">DEFW</span> 0x5A3C
+
+<span class="label">stars:</span> <span class="directive">DEFS</span> STARS * RECORD
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;plot.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>A different, less tidy sky. Neighbouring numbers from such a simple sequence are related, so one is thrown away between x and y. <strong>Try:</strong> <code>seed: DEFW 0x1234</code> for another sky.</p>
+<h3 id="g28-parallax">Two Speeds</h3>
+<p><code>random</code> moves into <code>random.asm</code>:</p>
+<pre><code><span class="comment">; Pseudo-random numbers, from Chapter 28</span>
+
+<span class="comment">; out: A = a number from 0 to 255    changes DE, HL</span>
+<span class="label">random:</span>
+    <span class="keyword">LD</span> HL, (seed)
+    <span class="keyword">LD</span> D, H
+    <span class="keyword">LD</span> E, L
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, HL
+    <span class="keyword">ADD</span> HL, DE           <span class="comment">; seed * 5</span>
+    <span class="keyword">INC</span> HL               <span class="comment">; + 1</span>
+    <span class="keyword">LD</span> (seed), HL
+    <span class="keyword">LD</span> A, H              <span class="comment">; the high byte is the more random one</span>
+    <span class="keyword">RET</span>
+
+<span class="label">seed:</span> <span class="directive">DEFW</span> 0x5A3C</code></pre>
+<p>Give each star a third byte, its speed.</p>
+<pre><code>STARS <span class="directive">EQU</span> 20
+RECORD <span class="directive">EQU</span> 3              <span class="comment">; bytes for each star: y, x, speed</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
+    <span class="keyword">LD</span> (0x5C8D), A
+    <span class="keyword">XOR</span> A
+    <span class="keyword">CALL</span> 0x229B          <span class="comment">; ROM: black border</span>
+    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
+    <span class="keyword">CALL</span> scatter
+    <span class="keyword">LD</span> IX, stars         <span class="comment">; draw them all once</span>
+    <span class="keyword">LD</span> B, STARS
+<span class="label">first:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> draw_star
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> first
+
+<span class="label">loop:</span>
+    <span class="keyword">HALT</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">each:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> move_star
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> each
+    <span class="keyword">JR</span> loop
+
+<span class="comment">; move the star at IX</span>
+<span class="label">move_star:</span>
+    <span class="keyword">CALL</span> draw_star       <span class="comment">; XOR again: rubs it out</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">ADD</span> A, (IX+2)        <span class="comment">; speed 1 or 2</span>
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, on_screen
+    <span class="keyword">SUB</span> 192              <span class="comment">; back to the top</span>
+<span class="label">on_screen:</span>
+    <span class="keyword">LD</span> (IX+0), A
+<span class="label">draw_star:</span>
+    <span class="keyword">LD</span> B, (IX+0)         <span class="comment">; y</span>
+    <span class="keyword">LD</span> C, (IX+1)         <span class="comment">; x</span>
+    <span class="keyword">JP</span> plot
+
+<span class="comment">; give every star a random place and a speed</span>
+<span class="label">scatter:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">scatter_one:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> random
+    <span class="keyword">LD</span> (IX+1), A         <span class="comment">; x</span>
+    <span class="keyword">CALL</span> random          <span class="comment">; throw one away: neighbours are too alike</span>
+    <span class="keyword">CALL</span> random
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, keep
+    <span class="keyword">SUB</span> 64               <span class="comment">; y has to be on the screen</span>
+<span class="label">keep:</span>
+    <span class="keyword">LD</span> (IX+0), A         <span class="comment">; y</span>
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">AND</span> 1
+    <span class="keyword">INC</span> A                <span class="comment">; every other star is twice as fast</span>
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> scatter_one
+    <span class="keyword">RET</span>
+
+<span class="label">stars:</span> <span class="directive">DEFS</span> STARS * RECORD
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;random.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;plot.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Half the stars move twice as fast as the rest, and they seem to be nearer. This is <strong>parallax</strong>. <strong>Try:</strong> <code>AND 3</code> instead of <code>AND 1</code>, for four speeds.</p>
+<h3 id="comet-02">Milestone: Flying Through Space</h3>
+<p>Now put the pieces together: the keys from Chapter 22, the masked and animated ship from Chapter 26, the two screens from Chapter 27 and the stars. Each frame, on the hidden screen: rub out the ship and the stars, move everything, draw the stars, then draw the ship on top. Each thing remembers where it was on each screen.</p>
+<pre><code>STARS <span class="directive">EQU</span> 20
+RECORD <span class="directive">EQU</span> 5              <span class="comment">; bytes for each star: y, x, speed, old y on each screen</span>
+
+    <span class="directive">ORG</span> 0x8000
+
+    <span class="keyword">CALL</span> double_init
+    <span class="keyword">CALL</span> scatter
+<span class="label">main:</span>
+    <span class="keyword">CALL</span> erase_ship      <span class="comment">; rub out, on the hidden screen</span>
+    <span class="keyword">CALL</span> erase_stars
+    <span class="keyword">CALL</span> move_stars
+    <span class="keyword">CALL</span> steer
+    <span class="keyword">CALL</span> animate
+    <span class="keyword">CALL</span> draw_stars      <span class="comment">; stars first, so the ship is on top</span>
+    <span class="keyword">CALL</span> draw_ship
+    <span class="keyword">HALT</span>
+    <span class="keyword">CALL</span> flip
+    <span class="keyword">JR</span> main
+
+<span class="comment">; ---- the ship ----------------------------------------------------------</span>
+<span class="comment">; out: HL = where this screen&#x27;s old ship x, y is kept    changes A</span>
+<span class="label">ship_place:</span>
+    <span class="keyword">LD</span> HL, old_ship
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>                  <span class="comment">; carry set for 0xC0</span>
+    <span class="keyword">RET</span> NC
+    <span class="keyword">INC</span> HL
+    <span class="keyword">INC</span> HL
+    <span class="keyword">RET</span>
+
+<span class="label">erase_ship:</span>
+    <span class="keyword">CALL</span> ship_place
+    <span class="keyword">LD</span> C, (HL)
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> B, (HL)
+    <span class="keyword">JP</span> erase_sprite
+
+<span class="label">draw_ship:</span>
+    <span class="keyword">CALL</span> ship_place
+    <span class="keyword">LD</span> A, (ship_x)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">LD</span> C, A
+    <span class="keyword">INC</span> HL
+    <span class="keyword">LD</span> A, (ship_y)
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">LD</span> B, A
+    <span class="keyword">LD</span> A, (shown)
+    <span class="keyword">JP</span> draw_masked
+
+<span class="comment">; move the ship, and choose its frame: tilted, or level with its flame</span>
+<span class="label">steer:</span>
+    <span class="keyword">CALL</span> read_input      <span class="comment">; A = what is held</span>
+    <span class="keyword">LD</span> (held), A
+    <span class="keyword">LD</span> A, (frame)        <span class="comment">; 0 or 1, the level ship</span>
+    <span class="keyword">LD</span> (shown), A
+
+    <span class="keyword">LD</span> HL, ship_x
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 0, A             <span class="comment">; left</span>
+    <span class="keyword">JR</span> Z, not_west
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, not_west
+    <span class="keyword">SUB</span> 2
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">LD</span> A, 2              <span class="comment">; the left tilt</span>
+    <span class="keyword">LD</span> (shown), A
+<span class="label">not_west:</span>
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 1, A             <span class="comment">; right</span>
+    <span class="keyword">JR</span> Z, not_east
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CP</span> 232
+    <span class="keyword">JR</span> Z, not_east
+    <span class="keyword">ADD</span> A, 2
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">LD</span> A, 3              <span class="comment">; the right tilt</span>
+    <span class="keyword">LD</span> (shown), A
+<span class="label">not_east:</span>
+    <span class="keyword">LD</span> HL, ship_y
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 2, A             <span class="comment">; up</span>
+    <span class="keyword">JR</span> Z, not_north
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">OR</span> A
+    <span class="keyword">JR</span> Z, not_north
+    <span class="keyword">SUB</span> 2
+    <span class="keyword">LD</span> (HL), A
+<span class="label">not_north:</span>
+    <span class="keyword">LD</span> A, (held)
+    <span class="keyword">BIT</span> 3, A             <span class="comment">; down</span>
+    <span class="keyword">RET</span> Z
+    <span class="keyword">LD</span> A, (HL)
+    <span class="keyword">CP</span> 176
+    <span class="keyword">RET</span> Z
+    <span class="keyword">ADD</span> A, 2
+    <span class="keyword">LD</span> (HL), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; count down, and swap flame frames when the count reaches zero</span>
+<span class="label">animate:</span>
+    <span class="keyword">LD</span> HL, anim_timer
+    <span class="keyword">DEC</span> (HL)
+    <span class="keyword">RET</span> NZ
+    <span class="keyword">LD</span> (HL), 6
+    <span class="keyword">LD</span> A, (frame)
+    <span class="keyword">XOR</span> 1
+    <span class="keyword">LD</span> (frame), A
+    <span class="keyword">RET</span>
+
+<span class="comment">; ---- the stars ---------------------------------------------------------</span>
+<span class="label">erase_stars:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">erase_star:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> B, (IX+3)         <span class="comment">; old y on the screen at 0x4000</span>
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">JR</span> NC, erase_byte
+    <span class="keyword">LD</span> B, (IX+4)         <span class="comment">; old y on the screen at 0xC000</span>
+<span class="label">erase_byte:</span>
+    <span class="keyword">LD</span> C, (IX+1)
+    <span class="keyword">CALL</span> scr_addr
+    <span class="keyword">LD</span> (HL), 0           <span class="comment">; safe: nothing is drawn until all is erased</span>
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> erase_star
+    <span class="keyword">RET</span>
+
+<span class="label">move_stars:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+    <span class="keyword">LD</span> DE, RECORD
+<span class="label">move_star:</span>
+    <span class="keyword">LD</span> A, (IX+0)
+    <span class="keyword">ADD</span> A, (IX+2)        <span class="comment">; speed 1 or 2</span>
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, moved
+    <span class="keyword">SUB</span> 192
+<span class="label">moved:</span>
+    <span class="keyword">LD</span> (IX+0), A
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> move_star
+    <span class="keyword">RET</span>
+
+<span class="label">draw_stars:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">draw_star:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">LD</span> B, (IX+0)
+    <span class="keyword">LD</span> C, (IX+1)
+    <span class="keyword">CALL</span> plot
+    <span class="keyword">LD</span> A, (screen_base)
+    <span class="keyword">RLA</span>
+    <span class="keyword">LD</span> A, (IX+0)         <span class="comment">; remember y for this screen</span>
+    <span class="keyword">JR</span> C, drew_hidden
+    <span class="keyword">LD</span> (IX+3), A
+    <span class="keyword">JR</span> drew_one
+<span class="label">drew_hidden:</span>
+    <span class="keyword">LD</span> (IX+4), A
+<span class="label">drew_one:</span>
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">POP</span> BC
+    <span class="keyword">DJNZ</span> draw_star
+    <span class="keyword">RET</span>
+
+<span class="comment">; give every star a random place and a speed</span>
+<span class="label">scatter:</span>
+    <span class="keyword">LD</span> IX, stars
+    <span class="keyword">LD</span> B, STARS
+<span class="label">scatter_one:</span>
+    <span class="keyword">PUSH</span> BC
+    <span class="keyword">CALL</span> random
+    <span class="keyword">LD</span> (IX+1), A         <span class="comment">; x</span>
+    <span class="keyword">CALL</span> random          <span class="comment">; throw one away: neighbours are too alike</span>
+    <span class="keyword">CALL</span> random
+    <span class="keyword">CP</span> 192
+    <span class="keyword">JR</span> C, keep
+    <span class="keyword">SUB</span> 64               <span class="comment">; y has to be on the screen</span>
+<span class="label">keep:</span>
+    <span class="keyword">LD</span> (IX+0), A         <span class="comment">; y</span>
+    <span class="keyword">LD</span> (IX+3), A         <span class="comment">; nothing drawn yet on either screen</span>
+    <span class="keyword">LD</span> (IX+4), A
+    <span class="keyword">POP</span> BC
+    <span class="keyword">LD</span> A, B
+    <span class="keyword">AND</span> 1
+    <span class="keyword">INC</span> A                <span class="comment">; every other star is twice as fast</span>
+    <span class="keyword">LD</span> (IX+2), A
+    <span class="keyword">LD</span> DE, RECORD
+    <span class="keyword">ADD</span> IX, DE
+    <span class="keyword">DJNZ</span> scatter_one
+    <span class="keyword">RET</span>
+
+<span class="label">ship_x:</span>     <span class="directive">DEFB</span> 116
+<span class="label">ship_y:</span>     <span class="directive">DEFB</span> 150
+<span class="label">old_ship:</span>   <span class="directive">DEFB</span> 116, 150, 116, 150
+<span class="label">held:</span>       <span class="directive">DEFB</span> 0
+<span class="label">shown:</span>      <span class="directive">DEFB</span> 0
+<span class="label">frame:</span>      <span class="directive">DEFB</span> 0
+<span class="label">anim_timer:</span> <span class="directive">DEFB</span> 6
+<span class="label">stars:</span>      <span class="directive">DEFS</span> STARS * RECORD
+
+    <span class="directive">INCLUDE</span> <span class="string">&quot;input.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;random.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;plot.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;masked.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;screen128.asm&quot;</span>
+    <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
+
+    <span class="directive">END</span> 0x8000</code></pre>
+<p>Your ship, engine flickering, flies through a moving starfield. Steer it with O, P, Q and A or a Kempston joystick. It leans as it turns, stops at the edges, and never flickers. The mask keeps a black edge between it and any star behind. <strong>Try:</strong> <code>STARS EQU 40</code>. There is still time to spare.</p>
 </section>
 
 

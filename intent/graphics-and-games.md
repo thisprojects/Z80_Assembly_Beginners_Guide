@@ -1,8 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
 Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapter 27 are written, in `lib/g17_*` to
-`lib/g27_*`, `lib/comet_01.asm` and the book.
+0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 and 28 are written, in `lib/g17_*` to
+`lib/g28_*`, `lib/comet_01.asm`, `lib/comet_02.asm` and the book.
 
 ## Goal
 
@@ -934,6 +934,8 @@ seed:   defw 1
 ```
 
 **Milestone 2:** `comet_02`, the animated ship over a moving starfield, double buffered.
+
+(As written, stars are drawn with `XOR`, so that drawing one again removes it.)
 
 ## Chapter 29: Bullets and enemies
 
