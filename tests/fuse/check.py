@@ -16,6 +16,10 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 FUSE = os.environ.get('FUSE', '/Applications/Fuse.app/Contents/MacOS/Fuse')
+# Fuse starts with the settings the user last saved. Set everything that changes the picture or the timing,
+# and do not let these runs save anything back.
+OPTIONS = ['--graphics-filter', 'normal', '--no-bw-tv', '--no-full-screen', '--rate', '1', '--speed=100',
+           '--no-autosave-settings']
 PROBE = 'g00_probe128'                              # lives in tests/, not lib/
 BLACK = (0, 0, 0)
 LAUNCHES = 8
@@ -190,7 +194,8 @@ MOVING_PICTURES = {'g21_move_bounce': 150, 'g24_erase': 400, 'g24_xor': 400, 'g2
                    'g27_flip': 120, 'g27_main_loop': 240, 'g27_budget': 240,
                    'g28_star_one': 200, 'g28_star_table': 200, 'g28_random': 200, 'g28_parallax': 200, 'comet_02': 200,
                    'g29_enemy_one': 200, 'g29_enemy_table': 200, 'g29_enemy_zigzag': 200, 'g29_enemy_home': 200,
-                   'g30_bullets_enemies': 200, 'g30_explode': 200}
+                   'g30_bullets_enemies': 200, 'g30_explode': 200,
+                   'g31_sfx_laser': 128, 'g31_sfx_boom': 128}
 STOP_AFTER = {'comet_03': 150}                    # never repeats: a copy that freezes after this many loops
 MAY_VANISH = {'g24_erase'}                          # it flickers: a shot may show it rubbed out
 SLOW = {'g23_fill_slow': 6400}                      # frames before the picture stops changing
@@ -289,7 +294,7 @@ def run_case(case, out, winid, timeout=45):
 
     for launch in range(1, LAUNCHES + 1):           # Fuse 1.5.6 sometimes crashes at start-up
         speed = [] if case.moving else [f'--speed={SPEED}']
-        fuse = subprocess.Popen([FUSE, '--machine', case.machine, '--no-sound', *speed, '--tape', case.tap],
+        fuse = subprocess.Popen([FUSE, *OPTIONS, '--machine', case.machine, '--no-sound', *speed, '--tape', case.tap],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             started, matches, reason, borders = time.time(), 0, 'no screenshot', set()

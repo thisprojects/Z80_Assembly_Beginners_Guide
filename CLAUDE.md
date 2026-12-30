@@ -4,7 +4,7 @@ A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the 
 
 - The zx-editor (the sibling `zx-editor` repo, which makes the book's graphics and music) is online at https://zx-editor.vercel.app/. Point readers there, not at a local server.
 - `z80_book.html`: the book. Code listings are `<pre><code>` blocks with syntax-highlight `<span>`s.
-- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`. `ship_data.asm` is a zx-editor UDG export ("data only"), included by `g19_zxe_udg`; do not edit it by hand. `zx-editor`'s `__tests__/asm/guide.test.ts` checks it against the exporter. `input.asm` (keys and Kempston, chapter 22), `screen.asm` (screen addresses, chapter 24), `screen128.asm` (the same for two screens, replacing it from chapter 27) `masked.asm` (masked sprites, chapter 26), `plot.asm` (one pixel) and `random.asm` (both chapter 28), and `objects.asm`, `player.asm`, `bullet.asm`, `shots.asm` and `alien.asm` (chapter 29), and `boom.asm`, `stars.asm` and `hits.asm` (chapter 30) are the same kind of file, shown whole in the book for programs to `INCLUDE`. `ship_sprite.asm`, `fighter_sprite.asm`, `bullet_sprite.asm`, `alien_sprite.asm` and `boom_sprite.asm` are zx-editor Player Sprite exports; do not edit them by hand (the same `guide.test.ts` checks them).
+- `lib/*.asm`: a complete, runnable version of every program in the book (the book's intro says so). Files with no `ORG`/entry point of their own (`debug_output`, `divide`, `assert_a_equals`, `fatal`, `debug_hex`) are routine listings that other programs `INCLUDE`. `ship_data.asm` is a zx-editor UDG export ("data only"), included by `g19_zxe_udg`; do not edit it by hand. `zx-editor`'s `__tests__/asm/guide.test.ts` checks it against the exporter. `input.asm` (keys and Kempston, chapter 22), `screen.asm` (screen addresses, chapter 24), `screen128.asm` (the same for two screens, replacing it from chapter 27) `masked.asm` (masked sprites, chapter 26), `plot.asm` (one pixel) and `random.asm` (both chapter 28), and `objects.asm`, `player.asm`, `bullet.asm`, `shots.asm` and `alien.asm` (chapter 29), `boom.asm`, `stars.asm` and `hits.asm` (chapter 30), and `ay.asm` (chapter 31) are the same kind of file, shown whole in the book for programs to `INCLUDE`. `ship_sprite.asm`, `fighter_sprite.asm`, `bullet_sprite.asm`, `alien_sprite.asm` and `boom_sprite.asm` are zx-editor Player Sprite exports; do not edit them by hand (the same `guide.test.ts` checks them).
 - `examples/`: early example files.
 - `tests/test_lib.py`: automated tests (emulated Z80 + real Spectrum ROM). See `tests/README.md`.
 - `tests/fuse/`: the Fuse check described below.
@@ -51,6 +51,8 @@ It passes or fails by itself (exit code 0 or 1); nothing needs comparing by eye.
 
 `--skip-unchanged` leaves out Fuse for a program whose tape, expected screens, `check.py` and Fuse are all as they were when it last passed (recorded in `tests/fuse/.passed.json`, not in git). Use it while working; run without it before saying all the programs work. Each run writes `timing.tsv` (seconds to prepare and to run each program, and launches) to the output folder.
 
+Fuse starts with whatever settings were last saved in it, and a graphics filter such as 2xSaI makes every screen fail. So every launch passes `OPTIONS` (in `check.py`), which sets the display and speed and stops the run saving anything.
+
  Do not add `--auto-load` to the Fuse command (this build rejects it), and `--help` prints nothing on this build.
 
 - Fuse smooths the picture at its window size, so a pixel only has to be nearer to its own colour than to the other colour of its square; a colour filling at least 2x2 pixels of a square must also appear exactly, brightness included (thinner strokes never reach full colour, so their brightness is not checked).
@@ -92,7 +94,7 @@ Fuse 1.5.6's Mac front end intermittently crashes while creating its window. The
 
 ### Last full result
 
-On 2026-12-30 all 147 screens (146 programs in `lib/` and the 128K probe), both key press checks and all 14 frame-rate cases passed. 30 programs needed more than one launch. The run took about 6 minutes. That is a snapshot, not a rule; re-run after any change.
+On 2026-12-30 all 155 screens (154 programs in `lib/` and the 128K probe), both key press checks and all 14 frame-rate cases passed. 38 programs needed more than one launch. The run took about 6 minutes. That is a snapshot, not a rule; re-run after any change.
 
 The programs of chapters 1-27 were also run once with `--machine plus2`, `plus2a` and `plus3` (screens only, no key presses). All matched except `wait_key`, which works but leaves the loader's `LOAD ""` line showing. `check.py` has no option for this.
 

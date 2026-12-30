@@ -9,6 +9,7 @@ import os, struct, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, '..', '..', 'lib')
 FUSE = os.environ.get('FUSE', '/Applications/Fuse.app/Contents/MacOS/Fuse')
+from check import OPTIONS        # the display settings every run uses
 BORDER = {'g17_border_return': 'white', 'g17_border_rom': 'green'}   # what the menu should be framed in
 
 
@@ -47,7 +48,7 @@ def screenshot(name, out, winid):
     subprocess.run(['pasmo', src, f'{out}/{name}.bin'], check=True, capture_output=True, cwd=LIB)
     ret = 0x8000 + len(open(f'{out}/{name}.bin', 'rb').read()) - 1
     for attempt in range(8):                       # Fuse sometimes crashes at start-up
-        fuse = subprocess.Popen([FUSE, '--machine', '128', '--no-sound', '--tape', f'{out}/{name}.tap',
+        fuse = subprocess.Popen([FUSE, *OPTIONS, '--machine', '128', '--no-sound', '--tape', f'{out}/{name}.tap',
                                  '--debugger-command', debugger_commands(ret)],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:

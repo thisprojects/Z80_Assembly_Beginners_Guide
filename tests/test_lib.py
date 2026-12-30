@@ -293,11 +293,11 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
-            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02', 'g29_bullet_one', 'g29_bullet_move', 'g29_bullet_table', 'g29_fire_delay', 'g29_enemy_one', 'g29_enemy_table', 'g29_enemy_zigzag', 'g29_enemy_home', 'g30_hit_point', 'g30_hit_box', 'g30_hit_fair', 'g30_bullets_enemies', 'g30_explode', 'comet_03']
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02', 'g29_bullet_one', 'g29_bullet_move', 'g29_bullet_table', 'g29_fire_delay', 'g29_enemy_one', 'g29_enemy_table', 'g29_enemy_zigzag', 'g29_enemy_home', 'g30_hit_point', 'g30_hit_box', 'g30_hit_fair', 'g30_bullets_enemies', 'g30_explode', 'comet_03', 'g31_ay_note', 'g31_ay_write', 'g31_ay_off', 'g31_ay_pitch', 'g31_ay_channels', 'g31_ay_noise', 'g31_sfx_laser', 'g31_sfx_boom']
 ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': (), 'screen128': (), 'plot': ('screen',), 'random': (), 'objects': ('screen128',), 'bullet_sprite': (), 'alien_sprite': (),
             'player': ('objects', 'masked', 'screen128', 'fighter_sprite'), 'bullet': ('objects', 'screen128', 'bullet_sprite'),
             'shots': ('objects', 'screen128', 'bullet_sprite', 'bullet'), 'alien': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite'),
-            'boom_sprite': (), 'boom': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite'), 'stars': ('screen128', 'plot', 'random'),
+            'boom_sprite': (), 'ay': (), 'boom': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite'), 'stars': ('screen128', 'plot', 'random'),
             'hits': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite', 'alien', 'boom_sprite', 'boom', 'player', 'bullet_sprite', 'bullet', 'shots')}
 
 
@@ -1016,7 +1016,7 @@ def g_listings_in_the_book_match_lib():
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
-    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom', 'stars', 'hits'):
+    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom', 'stars', 'hits', 'ay'):
         assert code(open(f'{LIB}/{name}.asm').read()) in listings, f'{name}.asm is not shown in the book'
 
 
@@ -1062,7 +1062,7 @@ def fragment_programs_leave_out_only_the_recorded_lines():
     shown = {l for x in listings for l in x}
     wrong = {}
     for name in (*PROGRAMS, *ROUTINES):
-        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random', 'bullet_sprite', 'alien_sprite', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom_sprite', 'boom', 'stars', 'hits'): continue   # tested with the game chapters
+        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random', 'bullet_sprite', 'alien_sprite', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom_sprite', 'boom', 'stars', 'hits', 'ay'): continue   # tested with the game chapters
         lines = lib_lines(name)
         missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
         if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
@@ -2442,6 +2442,123 @@ def _():
 def _():
     _, _, seen = battle('comet_03', 200, sweep(), ('FIRE_DELAY EQU 10', 'FIRE_DELAY EQU 20'), stars=12)
     assert max(sum(shot[0] for shot in f[1]) for f in seen) <= 2, 'at most two shots in the air'
+
+# ---- chapter 31: sound on the AY chip ------------------------------------------
+def writes(s): return [(r, v) for _, r, v in s.ay_log]
+def values(s, register): return [v for r, v in writes(s) if r == register]
+TONE_A = [(0, 252), (1, 0), (7, 0b00111110), (8, 15)]
+
+@test
+def g31_one_tone():
+    for name in ('g31_ay_note', 'g31_ay_write'):
+        assert writes(variant(name)) == TONE_A, (name, writes(variant(name)))
+
+def silenced_after(s, frames, registers=(8,)):
+    """The last writes are the volumes going to 0, `frames` frames after the sound began."""
+    assert writes(s)[-len(registers):] == [(r, 0) for r in registers], writes(s)
+    took = s.ay_log[-1][0] - s.ay_log[0][0]
+    assert frames - 1 <= took <= frames + 1, took
+
+@test
+def g31_tone_stops():
+    s = variant('g31_ay_off')
+    assert writes(s) == TONE_A + [(8, 0)]
+    silenced_after(s, 50)
+
+SCALE = [424, 377, 336, 317, 283, 252, 224, 212]
+
+@test
+def g31_scale():
+    s = variant('g31_ay_pitch')
+    assert [lo + 256 * hi for lo, hi in zip(values(s, 0), values(s, 1))] == SCALE
+    starts = [f for f, r, _ in s.ay_log if r == 0]
+    assert all(11 <= b - a <= 13 for a, b in zip(starts, starts[1:])), starts
+    silenced_after(s, 96)
+
+@test
+def g31_chord():
+    s = variant('g31_ay_channels')
+    assert [s.ay[2 * c] + 256 * s.ay[2 * c + 1] for c in range(3)] == [424, 336, 283]
+    assert (7, 0b00111000) in writes(s) and values(s, 9) == [12, 0] and values(s, 10) == [12, 0]
+    silenced_after(s, 100, (8, 9, 10))
+
+@test
+def g31_noise():
+    s = variant('g31_ay_noise')
+    assert writes(s) == [(6, 16), (7, 0b00110111), (8, 15), (8, 0)]
+    silenced_after(s, 50)
+
+def square_column(s):
+    red = [c for c in range(32) if s.rd(0x5980 + c) == 0x10]
+    assert len(red) <= 1
+    return red[0] if red else None
+
+def effect(name, *changes):
+    """Press SPACE once. Returns the sound chip writes made in each frame after it."""
+    s = variant(name, *changes, frames=20)
+    assert not s.ay_log, 'silent until SPACE'
+    frames, columns = [], []
+    for f in range(60):
+        s.key = 'space' if f == 0 else None
+        done = len(s.ay_log)
+        s.run_frames(1)
+        frames.append(dict((r, v) for _, r, v in s.ay_log[done:]))
+        columns.append(square_column(s))
+    moves = [f for f, (a, b) in enumerate(zip(columns, columns[1:])) if a != b]
+    assert all(b - a == 4 for a, b in zip(moves, moves[1:])) and len(moves) >= 14, ('the square never pauses', moves)
+    return s, frames
+
+@test
+def g31_laser():
+    s, frames = effect('g31_sfx_laser')
+    steps = [f for f in frames if 8 in f]
+    assert [f[8] for f in steps] == list(range(14, -1, -1)), 'one step a frame, fading'
+    assert [f[0] for f in steps] == [255 - 16 * t for t in range(14, -1, -1)]
+    assert not any(frames[20:]), 'then quiet'
+
+@test
+def g31_boom():
+    s, frames = effect('g31_sfx_boom')
+    steps = [f for f in frames if 8 in f]
+    assert [f[8] for f in steps] == [t // 2 for t in range(29, -1, -1)]
+    assert [f[6] for f in steps] == [31 - t for t in range(29, -1, -1)]
+    assert steps[-1][8] == 0 and not any(frames[40:])
+
+@tries('g31_ay_note')
+def _():
+    assert values(variant('g31_ay_note', ('LD A, 252', 'LD A, 126')), 0) == [126]
+
+@tries('g31_ay_write')
+def _():
+    assert values(variant('g31_ay_write', ('LD E, 15', 'LD E, 8')), 8) == [8]
+
+@tries('g31_ay_off')
+def _():
+    silenced_after(variant('g31_ay_off', ('LD B, 50', 'LD B, 150')), 150)
+
+@tries('g31_ay_pitch')
+def _():
+    silenced_after(variant('g31_ay_pitch', ('LD B, 12', 'LD B, 6')), 48)
+
+@tries('g31_ay_channels')
+def _():
+    s = variant('g31_ay_channels', ('DEFB 2, 80, 3, 1', 'DEFB 2, 100, 3, 1'))
+    assert s.ay[2] + 256 * s.ay[3] == 356
+
+@tries('g31_ay_noise')
+def _():
+    assert values(variant('g31_ay_noise', ('LD E, 16', 'LD E, 2')), 6) == [2]
+
+@tries('g31_sfx_laser')
+def _():
+    _, frames = effect('g31_sfx_laser', ('    CPL ', '    NOP '))
+    pitches = [f[0] for f in frames if 8 in f]
+    assert pitches == [16 * t for t in range(14, -1, -1)], 'the number falls, so the pitch rises'
+
+@tries('g31_sfx_boom')
+def _():
+    _, frames = effect('g31_sfx_boom', ('    CPL\n', ''))
+    assert [f[6] for f in frames if 8 in f] == list(range(29, -1, -1))
 
 @test
 def every_try_exercise_has_a_test():

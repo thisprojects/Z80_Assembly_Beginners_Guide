@@ -116,7 +116,7 @@ def verdict(case, out, winid, tap, timeout=60):
     png = f'{out}/{case}.png'
     colours = {check.rgb(4, False): 'green', check.rgb(2, False): 'red', check.rgb(6, False): 'yellow'}
     for launch in range(check.LAUNCHES):
-        fuse = subprocess.Popen([check.FUSE, '--machine', '128', '--no-sound', '--tape', tap],   # at normal speed
+        fuse = subprocess.Popen([check.FUSE, *check.OPTIONS, '--machine', '128', '--no-sound', '--tape', tap],   # at normal speed
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             started, seen = time.time(), []
