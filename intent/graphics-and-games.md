@@ -1,7 +1,7 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
-Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 34 are written: the game is complete, in `lib/g17_*` to
+Status: **done**. Phase 0.1 (`zx-editor`) and
+0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 34 are written: the game is complete. Chapter 35, "Where to go next", is written too. The section is finished, in `lib/g17_*` to
 `lib/g34_*`, `lib/comet_01.asm` to `lib/comet_05.asm` and the book.
 
 ## Goal
@@ -23,7 +23,7 @@ We follow the teaching approach only. All text, code, art, music and the game it
 | Topic | Decision |
 |---|---|
 | Machine | ZX Spectrum **128K** |
-| Scrolling | Starfield first, tiled terrain later |
+| Scrolling | Starfield only. Tiled terrain was left out |
 | Existing graphics guide | Not used. Everything is written fresh |
 | Game size | Complete small game: ship, bullets, enemy waves, collisions, explosions, score, lives, title and game over screens |
 | Sound | AY chip effects and music |
@@ -33,7 +33,7 @@ We follow the teaching approach only. All text, code, art, music and the game it
 
 The game is called **Comet Run**.
 
-**The finished game is complete at chapter 34.** Scrolling terrain (chapter 35) is an optional extra.
+**The finished game is complete at chapter 34.** Scrolling terrain was left out.
 
 ## Rules for every example
 
@@ -1073,7 +1073,7 @@ bul_loop:
 **Milestone 3:** `comet_03`, you can shoot enemies and they can hit you.
 
 (Measured in Fuse: the loop holds 50 pictures a second with the ship, 3 aliens, 12 stars and the bullets. A fourth
-alien made three frames in four late. Sound and scrolling will need time found for them, probably by making
+alien made three frames in four late. Sound will need time found for it, probably by making
 `draw_masked` faster.)
 
 ## Part F: sound and music
@@ -1347,94 +1347,14 @@ FIRE_DELAY   equ 8
 
 **Milestone 5:** `comet_05`, the complete game on the starfield.
 
-## Part H: scrolling scenery (advanced)
+## Part H: scrolling scenery (left out)
 
-## Chapter 35: Tiled terrain
+Tiled terrain was planned as chapter 35, with a `comet_06` milestone. **Decided on 2026-12-30 to leave it out.** The
+book ends at chapter 35, "Where to go next". The measurements in 0.3 are kept in case it is picked up again.
 
-**Optional.** This part is harder. The reader already has a finished game if they stop here.
+---
 
-### 35.1 `g35_scroll_one`: move one column of bytes down a line
-```asm
-        ld hl,buffer+190
-        ld de,buffer+191
-        ld bc,191
-        lddr
-```
-
-### 35.2 `g35_scroll_window`: scroll the whole window, and measure it (too slow)
-```asm
-        ld bc,24*191
-        lddr
-```
-
-### 35.3 `g35_buffer_copy`: unroll with LDI and compare
-```asm
-        ldi
-        ldi
-        ldi
-        ldi                 ; 24 per line
-```
-
-### 35.4 `g35_ring`: do not move the picture, move the start point
-```asm
-        ld hl,top_line
-        ld a,(hl)
-        sub 2
-        jr nc,keep
-        add a,192
-keep:
-        ld (hl),a
-```
-
-### 35.5 `g35_tile_draw`: draw one tile from the Tile Editor
-```asm
-        ld hl,rock_tile     ; 8 bytes per square
-        ld b,8
-```
-
-### 35.6 `g35_tile_row`: only draw the new line that is about to appear
-```asm
-        ld a,(map_line)
-        and 7               ; line inside the tile
-```
-
-### 35.7 `g35_map`: a map from the Level Editor scrolls past
-```asm
-        ld hl,(map_ptr)
-        ld a,(hl)           ; tile number, 255 = empty
-```
-
-### 35.8 `g35_sprites_over`: terrain first, sprites on top, then flip
-```asm
-        call draw_terrain
-        call draw_all_masked
-        halt
-        call flip
-```
-Nothing needs erasing, because the whole window is redrawn each time.
-
-### 35.9 `g35_frame_lock`: hold a steady 25 frames per second
-```asm
-wait:
-        ld a,(23672)        ; frame counter
-        ld hl,last_frame
-        sub (hl)
-        cp 2
-        jr c,wait
-        ld a,(23672)
-        ld (hl),a
-```
-
-### 35.10 `g35_crash`: flying into rock
-```asm
-        ld a,(hl)           ; look up the tile under the ship
-        cp ROCK_TILE
-        jp z,lose_life
-```
-
-**Optional milestone:** `comet_06`, the game with terrain.
-
-## Chapter 36: Where to go next
+## Chapter 35: Where to go next
 
 No new programs. Short notes on interrupt-driven music, unrolled and stack-based drawing,
 bosses and power-ups, keys the player can redefine, and AY features not covered.
@@ -1459,7 +1379,6 @@ bosses and power-ups, keys the player can redefine, and AY features not covered.
 
 | Risk | Plan |
 |---|---|
-| Terrain is too slow even at 25 fps | Fall back to narrow scrolling canyon walls at the edges, with stars between |
 | Sprite data does not fit | 8 shifts for the ship only, 4 for the rest (see 0.3) |
 | Screen 1 and a paged data bank cannot both sit at `$C000` | Keep sprites and the terrain buffer below `$C000`; put music and title art in bank 0 |
 | About 120 programs is a lot of writing and testing | Ship Parts A to C first and review the level of difficulty |

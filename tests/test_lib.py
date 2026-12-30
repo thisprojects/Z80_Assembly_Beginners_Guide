@@ -3096,6 +3096,24 @@ def comet_05_enemies_fall_one_line_in_two_frames():
     assert heights[-1] - heights[0] in (19, 20), heights
     assert set(b - a for a, b in zip(heights, heights[1:])) == {0, 1}, heights
 
+@test
+def comet_05_keys_and_joystick_steer_and_fire():
+    for key, stick, dx, dy in (('o', 0, -1, 0), ('p', 0, 1, 0), ('q', 0, 0, -1), ('a', 0, 0, 1),
+                               (None, 2, -1, 0), (None, 1, 1, 0), (None, 8, 0, -1), (None, 4, 0, 1)):
+        s, sym = comet_05()
+        press_fire(s); s.run_frames(2)
+        at = lambda: (s.rd(sym['ship'] + 1), s.rd(sym['ship'] + 2))
+        x, y = at()
+        s.key, s.kempston = key, stick; s.run_frames(4); s.key, s.kempston = None, 0
+        moved = (at()[0] - x, at()[1] - y)
+        assert [(v > 0) - (v < 0) for v in moved] == [dx, dy], (key, stick, moved)
+    for key, stick in (('space', 0), (None, 16)):
+        s, sym = comet_05()
+        press_fire(s); s.run_frames(20)
+        assert not any(s.rd(sym['shots'] + 8 * i) for i in range(6))
+        s.key, s.kempston = key, stick; s.run_frames(3)
+        assert any(s.rd(sym['shots'] + 8 * i) for i in range(6)), (key, stick)
+
 @tries('g34_wave_timer')
 def _():
     _, _, arrivals = swarm('g34_wave_timer', 4, 300, ('WAVEGAP EQU 50', 'WAVEGAP EQU 80'))

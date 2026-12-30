@@ -464,6 +464,15 @@ tr.highlight-row {
 <li><a href="#g34-tuning">All the Numbers in One Place</a></li>
 <li><a href="#comet-05">Milestone: Comet Run</a></li>
 </ul></li>
+<li><a href="#35-where-to-go-next">35. Where to Go Next</a>
+<ul>
+<li><a href="#next-music-interrupt">Music on an Interrupt</a></li>
+<li><a href="#next-faster-drawing">Faster Drawing</a></li>
+<li><a href="#next-bosses">Bosses and Power-Ups</a></li>
+<li><a href="#next-keys">Keys the Player Chooses</a></li>
+<li><a href="#next-ay">More from the Sound Chip</a></li>
+<li><a href="#next-your-game">Make It Yours</a></li>
+</ul></li>
 <li><a href="#conclusion-what-you-gain">Conclusion: What You Gain</a>
 <ul>
 <li><a href="#further-resources">Further Resources</a></li>
@@ -485,6 +494,7 @@ tr.highlight-row {
 <li><a href="#summary-system">System and I/O</a></li>
 <li><a href="#summary-directives">Assembler Directives</a></li>
 <li><a href="#summary-flags">Flags at a Glance</a></li>
+<li><a href="#summary-ports">Ports Used in This Guide</a></li>
 <li><a href="#summary-other">Not Used in This Guide</a></li>
 </ul></li>
 <li><a href="#appendix-assembler-tips">Appendix 3: Assembler Tips</a>
@@ -13000,7 +13010,27 @@ title_scr <span class="directive">EQU</span> 0xC000
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>Press Space to start. The enemies move on every other frame, which gives you time to aim. You have three ships, and each alien you destroy is worth 50 points. The level repeats, faster each time, until it reaches <code>TOPSPEED</code>.</p>
-<p>This is a whole game, in under 16K of code and data, at 50 pictures a second. <strong>Try:</strong> <code>START_LIVES EQU 5</code> in <code>tuning.asm</code>. Then draw your own aliens, write your own level and compose your own tune: it is your game now.</p>
+<p>This is a whole game at 50 pictures a second: under 16K of program, graphics and music, plus the title picture. <strong>Try:</strong> <code>START_LIVES EQU 5</code> in <code>tuning.asm</code>. Then draw your own aliens, write your own level and compose your own tune: it is your game now.</p>
+</section>
+
+
+<section id="chapter-35">
+<h1 id="35-where-to-go-next">35. Where to Go Next</h1>
+<a href="#toc" class="back-to-top">[Back to Contents]</a>
+
+<p>You have a complete game. Here are some directions to take it, each a step beyond what this book has built.</p>
+<h3 id="next-music-interrupt">Music on an Interrupt</h3>
+<p><code>comet_05</code> calls <code>music_tick</code> from its main loop, so a loop that runs late slows the tune. Chapter 13's interrupt mode 2 can call it instead, exactly 50 times a second, whatever the game is doing. Two things to watch: the handler must save every register it changes, including <code>IX</code>; and writing to the sound chip takes two steps (choose a register, then write it), so disable interrupts around any write the main program makes, or the handler can step in between them.</p>
+<h3 id="next-faster-drawing">Faster Drawing</h3>
+<p>Drawing is where the time goes. You have already met one cure: <code>masked_fast.asm</code> writes a row out in line instead of looping or calling. You can go further and unroll all 16 rows, at the cost of memory. The fastest tricks point the stack at the screen and use <code>PUSH</code> and <code>POP</code> to move two bytes at a time. An interrupt would then write into your picture, so interrupts must be off while you do it. Measure before and after with the border, as in Chapter 27, and check on a real 128K or in Fuse, because some emulators do not slow the Z80 down when it writes to the screen.</p>
+<h3 id="next-bosses">Bosses and Power-Ups</h3>
+<p>Both fit the tables you already have. A boss is an enemy with a hit count instead of dying at once, and bigger art from the Player Sprite Editor. A power-up is an object that falls like an enemy, but when it touches the ship it changes a number in <code>tuning.asm</code>'s list, such as the fire delay, which you would move from an <code>EQU</code> to a byte in memory. Watch the frame budget: a bigger sprite costs more to draw, so a boss may need to arrive alone.</p>
+<h3 id="next-keys">Keys the Player Chooses</h3>
+<p><code>input.asm</code> reads fixed keys. To let the player choose, keep a port and a bit mask for each control in a table, and have the title screen ask for each one in turn: read the eight keyboard rows until a bit goes to 0, then store that row and bit.</p>
+<h3 id="next-ay">More from the Sound Chip</h3>
+<p>The AY chip can shape a volume by itself. Registers 11 and 12 set how fast, register 13 picks the shape, such as a single fade or a repeating saw, and setting bit 4 of a volume register hands that channel over to it. There is one shape generator for all three channels. Run very fast, it becomes a tone of its own, which is where many of the rich bass sounds in Spectrum music come from.</p>
+<h3 id="next-your-game">Make It Yours</h3>
+<p>The quickest way to learn more is to change <em>Comet Run</em>. Draw new art, write a second level, give each kind of enemy its own movement. When that works, start a game of your own: a maze, a platform game or a puzzle uses most of the same routines, for input, objects, collisions, sound and screens.</p>
 </section>
 
 
@@ -13289,6 +13319,8 @@ title_scr <span class="directive">EQU</span> 0xC000
 <tr><td><code>DEFB, DEFW, DEFS</code></td><td>Define byte, define word, define space</td><td>Other names for <code>DB</code>, <code>DW</code> and <code>DS</code></td><td>Appendix 3</td></tr>
 <tr><td><code>MACRO, ENDM</code></td><td>Macro, end macro</td><td>Define a block of source lines that can be pasted in by name</td><td>Appendix 3</td></tr>
 <tr><td><code>IF, ELSE, ENDIF</code></td><td>If, else, end if</td><td>Assemble some lines only if a condition holds</td><td>Appendix 3</td></tr>
+<tr><td><code>DEFM</code></td><td>Define message</td><td>Put the characters of a string in memory, one byte each</td><td>Appendix 1</td></tr>
+<tr><td><code>INCBIN</code></td><td>Include binary</td><td>Put the bytes of a file, such as a font or a picture, into the program</td><td>33</td></tr>
 <tr><td><code>DEFL</code></td><td>Define label</td><td>Like <code>EQU</code>, but the value can be changed later in the source</td><td>Appendix 3</td></tr>
 </tbody>
 </table>
@@ -13315,6 +13347,17 @@ title_scr <span class="directive">EQU</span> 0xC000
 <tr><td><code>LDI</code>, <code>LDIR</code>, <code>LDD</code>, <code>LDDR</code></td><td>P/V (set while BC is not 0). S, Z and C are left alone</td></tr>
 <tr><td><code>IN r, (C)</code></td><td>S, Z, P/V (parity). C is left alone. <code>IN A, (n)</code> changes none</td></tr>
 <tr><td><code>LD A, I</code>, <code>LD A, R</code></td><td>S, Z, P/V (the interrupt-enable state for <code>LD A, I</code>). C is left alone</td></tr>
+</tbody>
+</table>
+<h2 id="summary-ports">Ports Used in This Guide</h2>
+<table>
+<thead><tr><th>Port</th><th>What it does</th><th>Chapter</th></tr></thead>
+<tbody>
+<tr><td><code>0xFE</code> (254)</td><td>Write: bits 0-2 the border, bit 4 the beeper. Read: the keyboard, one half-row chosen by the high byte</td><td>17, 22</td></tr>
+<tr><td><code>0x1F</code> (31)</td><td>Read the Kempston joystick</td><td>22</td></tr>
+<tr><td><code>0x7FFD</code></td><td>128K only. Which bank is at <code>0xC000</code> (bits 0-2), which screen shows (bit 3), which ROM (bit 4). Never set bit 5</td><td>27</td></tr>
+<tr><td><code>0xFFFD</code></td><td>128K only. Choose a register of the AY sound chip</td><td>31</td></tr>
+<tr><td><code>0xBFFD</code></td><td>128K only. Write to the chosen AY register</td><td>31</td></tr>
 </tbody>
 </table>
 <h2 id="summary-other">Not Used in This Guide</h2>

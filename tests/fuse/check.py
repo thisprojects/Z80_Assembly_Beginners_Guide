@@ -199,6 +199,8 @@ MOVING_PICTURES = {'g21_move_bounce': 150, 'g24_erase': 400, 'g24_xor': 400, 'g2
                    'g32_tune_frame': 128, 'g32_zxe_play': 128, 'g32_music_sfx': 128, 'g32_drums': 128}
 STOP_AFTER = {'comet_03': 150, 'comet_04': 150, 'g34_wave_timer': 400, 'g34_wave_script': 400,
               'g34_formation': 150, 'g34_harder': 400, 'g34_tuning': 400}                    # never repeats: a copy that freezes after this many loops
+VARIANTS = {'comet_05_playing': ('comet_05', '    CALL title_screen\n')}   # the same program less one line
+STOP_AFTER['comet_05_playing'] = 300
 MAY_VANISH = {'g24_erase'}                          # it flickers: a shot may show it rubbed out
 SLOW = {'g23_fill_slow': 6400, 'g33_lives': 2400}                      # frames before the picture stops changing
 
@@ -231,6 +233,12 @@ class Case:
         self.name, folder = name, os.path.join(ROOT, 'tests') if name == PROBE else T.LIB
         self.tap = f'{out}/taps/{name}.tap'
         source = f'{folder}/{name}.asm'
+        if name in VARIANTS:
+            base, line = VARIANTS[name]
+            text = open(f'{T.LIB}/{base}.asm').read()
+            assert text.count(line) == 1, (name, line)
+            source = f'{out}/taps/{name}_source.asm'
+            open(source, 'w').write(text.replace(line, ''))
         if name in STOP_AFTER:
             source = stopping_copy(source, STOP_AFTER[name], f'{out}/taps/{name}.asm')
         subprocess.run(['pasmo', '-I', T.LIB, '--tapbas', source, self.tap], check=True, capture_output=True, cwd=T.LIB)
@@ -362,7 +370,7 @@ def main():
     out, names = os.path.abspath(args[0]), [os.path.basename(n).removesuffix('.asm') for n in args[1:]]
     everything = not names and not testing_itself
     T = load_test_lib()
-    names = names or (['first', 'colour', 'g18_colour_bits', 'g19_zxe_udg', 'g20_plot_one'] if testing_itself else [*T.PROGRAMS, PROBE])
+    names = names or (['first', 'colour', 'g18_colour_bits', 'g19_zxe_udg', 'g20_plot_one'] if testing_itself else [*T.PROGRAMS, *VARIANTS, PROBE])
     for sub in ('taps', 'shots'): os.makedirs(f'{out}/{sub}', exist_ok=True)
     winid = f'{out}/winid'
     subprocess.run(['swiftc', '-O', f'{HERE}/winid.swift', '-o', winid], check=True)

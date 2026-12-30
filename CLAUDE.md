@@ -62,6 +62,7 @@ Fuse starts with whatever settings were last saved in it, and a graphics filter 
 - Flashing squares are accepted in either phase.
 - A picture that never stops changing is listed in `MOVING_PICTURES`, with the number of frames it takes to pass through every state: each shot must be a state the emulator passed through, and two must differ. `MAY_VANISH` allows the flickering one to be caught rubbed out, and `SLOW` gives a program more frames before its picture settles.
 - A program that never repeats, or repeats too slowly (`comet_03`, `comet_04`, the `g34_*`) is listed in `STOP_AFTER`: the check builds a copy that freezes after that many turns of its main loop and compares that screen exactly. The copy relies on the loop ending `CALL flip` / `JR main`.
+- `VARIANTS` adds a case made from a program with one line removed: `comet_05_playing` skips the title screen, so the game itself is compared and not only its title.
 - Borders that keep changing have their own rules in `MOVING_BORDERS`: `g17_border_cycle` (all eight colours), `g17_border_slow` (one colour, seen to change), `g20_plot_slow` (red over black), `g24_compare` (red, a thin green band, black), `g27_budget` (red, blue, black). A new program like that needs a rule there.
 - Only the pictures at the end are checked. What `wait_key` and `key_scan` do after a key, and anything about sound, is not.
 - A failing program's last screenshot is in `OUT/shots/`, and the line says what differed.
@@ -96,9 +97,9 @@ Fuse 1.5.6's Mac front end intermittently crashes while creating its window. The
 
 ### Last full result
 
-On 2026-12-30 all 176 screens (175 programs in `lib/` and the 128K probe), both key press checks and all 19 frame-rate cases passed. 26 programs needed more than one launch. The run took about 8 minutes. That is a snapshot, not a rule; re-run after any change.
+On 2026-12-30 all 177 screens (175 programs in `lib/`, `comet_05` in play and the 128K probe), both key press checks and all 19 frame-rate cases passed. 41 programs needed more than one launch. The run took about 7 minutes. That is a snapshot, not a rule; re-run after any change.
 
-The programs of chapters 1-27 were also run once with `--machine plus2`, `plus2a` and `plus3` (screens only, no key presses). All matched except `wait_key`, which works but leaves the loader's `LOAD ""` line showing. `check.py` has no option for this.
+The programs of chapters 1-27 were also run once with `--machine plus2`, `plus2a` and `plus3` (screens only, no key presses). All matched except `wait_key`, which works but leaves the loader's `LOAD ""` line showing. On 2026-12-30 the programs from chapter 28 on, and `comet_05` in play, were run on all three too: all 49 screens matched on each. `check.py` has no option for this.
 
 Each Fuse launch on this Mac leaves a graphics object in the kernel (`ioclasscount IOGPUGLDrawableUserClient`) that only a restart frees; after thousands of launches they held a large share of wired memory.
 
