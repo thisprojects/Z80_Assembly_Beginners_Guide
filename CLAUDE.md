@@ -29,6 +29,7 @@ A book (`z80_book.html`) that teaches Z80 assembly on the ZX Spectrum, plus the 
 - A listing in the book that has both `ORG` and `END` must match its `lib/` file line for line (comments and whitespace aside). A program the book shows in several pieces (e.g. `string_tools`: the first piece has `ORG`, the last has `END`) is one `lib/` file made of all the pieces in order.
 - When you add a runnable example: put the complete file in `lib/`, make the book listing match it, add its name to `PROGRAMS` in `tests/test_lib.py` with a test that checks its screen output, then run both test layers below. A "Try" exercise in chapters 17 onwards needs its own `@tries(...)` test.
 - A program shown only in fragments has its unshown lines listed in `NOT_SHOWN` in `test_lib.py`.
+- From chapter 17 on, a listing that is a whole file has `<p class="filename">name.asm</p>` above it. A program there shown only as changes to the one before (most of chapter 22) is listed in `CHANGES_ONLY`.
 
 ## Two layers of testing
 

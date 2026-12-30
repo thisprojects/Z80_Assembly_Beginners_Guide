@@ -1015,20 +1015,24 @@ def g20_one_ship_takes_over_a_third_of_a_frame():
     assert 25_000 < taken < 27_000 and 3 * taken > s.TSTATES, taken
 
 
+# Programs the book shows only as changes to the one before
+CHANGES_ONLY = {'g22_key_edges': 'g22_key_move', 'g22_key_four': 'g22_key_edges', 'g22_read_input': 'g22_key_four',
+                'g22_kempston': 'g22_read_input'}
+
 @test
 def g_listings_in_the_book_match_lib():
     book = open(os.path.join(ROOT, 'z80_book.html')).read()
     pres = [html.unescape(re.sub(r'<[^>]+>', '', x)) for x in re.findall(r'<pre><code>(.*?)</code></pre>', book, re.S)]
     def code(text): return [' '.join(l.split(';')[0].split()) for l in text.split('\n') if l.split(';')[0].strip()]
     listings = [code(x) for x in pres]
-    wrong = [n for n in PROGRAMS if machine_for(n) is Spectrum128 and code(open(f'{LIB}/{n}.asm').read()) not in listings]
+    wrong = [n for n in PROGRAMS if machine_for(n) is Spectrum128 and n not in CHANGES_ONLY
+             and code(open(f'{LIB}/{n}.asm').read()) not in listings]
     assert not wrong, f'no matching listing: {wrong}'
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
     for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random', 'objects', 'player', 'bullet', 'shots', 'alien', 'boom', 'stars', 'hits', 'ay', 'square', 'masked_fast', 'sfx', 'font', 'panel', 'game', 'title', 'waves', 'level', 'tuning', 'title_bank'):
         assert code(open(f'{LIB}/{name}.asm').read()) in listings, f'{name}.asm is not shown in the book'
-
 
 # ---- the book and lib/, chapters 1-16 ------------------------------------------
 def book_listings():
@@ -1041,6 +1045,36 @@ def code_lines(text):
 
 def lib_lines(name):
     return code_lines(open(f'{LIB}/{name}.asm').read())
+
+@test
+def g_changes_in_the_book_make_the_next_program():
+    """Every listing in such a section is in the program, and every line new since the last one is in a listing."""
+    book = open(os.path.join(ROOT, 'z80_book.html')).read()
+    for name, base in CHANGES_ONLY.items():
+        section = book.split(f'<h3 id="{name.replace("_", "-")}">')[1].split('<h3 ')[0]
+        new, old = lib_lines(name), lib_lines(base)
+        covered = set()
+        for pre in re.findall(r'<pre><code>(.*?)</code></pre>', section, re.S):
+            part = code_lines(html.unescape(re.sub(r'<[^>]+>', '', pre)))
+            at = [i for i in range(len(new)) if new[i:i + len(part)] == part]
+            assert at, (name, 'this is not in the program', part)
+            covered.update(range(at[0], at[0] + len(part)))
+        rest = iter(old)                                   # the other lines must be the old ones, in order
+        for k, l in enumerate(new):
+            assert k in covered or l in rest, (name, 'the book does not show', new[k:k + 4])
+
+@test
+def g_listings_in_the_book_are_named():
+    """The file name above each listing from chapter 17 on, and every file that is shown whole has one."""
+    book = open(os.path.join(ROOT, 'z80_book.html')).read()
+    book = book[book.index('<h1 id="17-'):]
+    named = set()
+    for name, pre in re.findall(r'<p class="filename">(\w+)\.asm</p>\n<pre><code>(.*?)</code></pre>', book, re.S):
+        assert code_lines(html.unescape(re.sub(r'<[^>]+>', '', pre))) == lib_lines(name), name
+        named.add(name)
+    wanted = {n for n in PROGRAMS if machine_for(n) is Spectrum128 and n not in CHANGES_ONLY}
+    assert wanted <= named, wanted - named
+
 
 SCAFFOLD = {'ORG 0x8000', 'CALL debug_init', 'RET', 'INCLUDE "debug_output.asm"', 'END 0x8000'}
 

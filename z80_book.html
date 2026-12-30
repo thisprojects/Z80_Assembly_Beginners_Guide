@@ -60,6 +60,13 @@ nav#toc ul ul { padding-left: 1.5rem; }
 nav#toc ul ul li { margin-bottom: 0.2rem; }
 nav#toc a { color: var(--link); text-decoration: none; }
 nav#toc a:hover { text-decoration: underline; }
+.filename {
+    font-family: monospace;
+    font-size: 0.8rem;
+    margin: 0 0 0.25rem;
+    opacity: 0.75;
+}
+
 pre {
     background: var(--code-bg);
     border: 1px solid var(--code-border);
@@ -345,7 +352,7 @@ tr.highlight-row {
 <li><a href="#g22-key-four">Up and Down</a></li>
 <li><a href="#g22-read-input">All the Controls in One Byte</a></li>
 <li><a href="#g22-kempston">A Joystick Too</a></li>
-<li><a href="#comet-01">Milestone: Comet Run, Part One</a></li>
+<li><a href="#comet-01">Milestone: First Flight</a></li>
 </ul></li>
 <li><a href="#23-screen-memory">23. Screen Memory</a>
 <ul>
@@ -461,7 +468,7 @@ tr.highlight-row {
 <li><a href="#g34-wave-script">Levels as Data</a></li>
 <li><a href="#g34-formation">A Formation</a></li>
 <li><a href="#g34-harder">Harder Each Time</a></li>
-<li><a href="#g34-tuning">All the Numbers in One Place</a></li>
+<li><a href="#g34-tuning">Tuning in One Place</a></li>
 <li><a href="#comet-05">Milestone: Comet Run</a></li>
 </ul></li>
 <li><a href="#35-where-to-go-next">35. Where to Go Next</a>
@@ -4244,12 +4251,13 @@ text_len     EQU original_len - 1
 <h2 id="in-high-level-languages-17">In High-Level Languages</h2>
 <p>To put something on screen you call a drawing library, and it hides which hardware it is talking to. A game loop is something the framework runs for you.</p>
 <h2 id="in-z80-assembly-17">In Z80 Assembly on the ZX Spectrum</h2>
-<p>Chapters 17 onwards build towards a game, a vertically scrolling space shooter called <em>Comet Run</em>. These chapters target the <strong>ZX Spectrum 128K</strong>, which has the sound chip and the second screen the game will need. The programs are assembled as before, and each file is named after its chapter:</p>
+<p>Chapters 17 onwards build towards a game, a vertically scrolling space shooter called <em>Comet Run</em>. These chapters target the <strong>ZX Spectrum 128K</strong>, which has the sound chip and the second screen the game will need. The programs are assembled as before, and the file name is shown above each listing:</p>
 <pre><code>pasmo --tapbas g17_border_red.asm g17_border_red.tap
 fuse --machine 128 g17_border_red.tap</code></pre>
 <p>They have no debug routines: what they draw is the output. The line starting <code>Bytes:</code> that you may see is printed by the loader, not by the program. To stop a program that loops for ever, reset the machine from Fuse's Machine menu.</p>
 <p>We start with the easiest thing to change on a Spectrum: the <strong>border</strong>, the frame around the screen. One <code>OUT</code> to port <code>0xFE</code> sets it, using the colour numbers from Chapter 12: 0 black, 1 blue, 2 red, 3 magenta, 4 green, 5 cyan, 6 yellow, 7 white.</p>
 <h3 id="g17-border-red">One Instruction, One Colour</h3>
+<p class="filename">g17_border_red.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 2              <span class="comment">; 2 = red</span>
@@ -4261,6 +4269,7 @@ fuse --machine 128 g17_border_red.tap</code></pre>
 <p>The border turns red and stays red. The new idea is <code>OUT (0xFE), A</code>, which sends A to the hardware. <strong>Try:</strong> change the 2 to another colour number.</p>
 <h3 id="g17-border-return">Returning to BASIC</h3>
 <p>Now let the program finish instead of looping. A bare <code>0xFE</code> says little to a reader, so we also give the port a name with <code>EQU</code> and use the name from now on.</p>
+<p class="filename">g17_border_return.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
 BORDER_PORT <span class="directive">EQU</span> 0xFE     <span class="comment">; a name for the port that sets the border</span>
@@ -4273,6 +4282,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE     <span class="comment">; 
 <p>The border turns red and BASIC reports <code>0 OK</code>. BASIC keeps its own note of the border colour and knows nothing of your <code>OUT</code>, so the next time it redraws, it puts its own colour back. <strong>Try:</strong> press a key. A 128K returns to its menu and the border is white again.</p>
 <h3 id="g17-border-rom">A Border That Stays</h3>
 <p>The ROM has a routine at <code>0x229B</code> that sets the border to the colour in A <em>and</em> updates the note BASIC keeps.</p>
+<p class="filename">g17_border_rom.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 4              <span class="comment">; 4 = green</span>
@@ -4283,6 +4293,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE     <span class="comment">; 
 <p>The border turns green, and BASIC now agrees that it is green. The new idea is calling a ROM routine to do a job properly. <strong>Try:</strong> a different colour, then press a key. The 128K menu keeps your border.</p>
 <h3 id="g17-border-cycle">All Eight Colours</h3>
 <p>Count through the colours as fast as the machine can.</p>
+<p class="filename">g17_border_cycle.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
 BORDER_PORT <span class="directive">EQU</span> 0xFE
@@ -4298,6 +4309,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>The border breaks into flickering stripes. The colour changes many times while the screen is being drawn, so each stripe is a moment in time. <code>AND 7</code> keeps A between 0 and 7. <strong>Try:</strong> put two <code>INC A</code> instructions in the loop.</p>
 <h3 id="g17-border-slow">Slowing Down with HALT</h3>
 <p>Chapter 13 showed that <code>HALT</code> waits for the next frame, 1/50 of a second.</p>
+<p class="filename">g17_border_slow.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
 BORDER_PORT <span class="directive">EQU</span> 0xFE
@@ -4329,9 +4341,9 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>You set a background colour for a window or a canvas with one property, and every pixel can have any colour.</p>
 <h2 id="in-z80-assembly-18">In Z80 Assembly on the ZX Spectrum</h2>
 <p>The Spectrum colours the screen in 8&times;8 squares, 32 across and 24 down. Chapter 12 described the byte that colours each square: ink in bits 0&ndash;2, paper in bits 3&ndash;5, then bright and flash. The 768 bytes start at <code>0x5800</code>.</p>
-<p>You do not have to work out a whole screen of colours by hand. The <strong>Scene Editor</strong> in <strong>zx-editor</strong>, the set of browser-based editors that goes with this book, lets you paint a full screen, pixels and colours together. Its <strong>Export SCR</strong> button saves the 6912 bytes exactly as screen memory holds them, ready for your program to copy to <code>0x4000</code>. The game uses this for its title picture in a later chapter. The editors are online at <a href="https://zx-editor.vercel.app/" target="_blank">https://zx-editor.vercel.app/</a>, so there is nothing to install. Save your project as you work, because the editors do not keep it between visits.</p>
 <h3 id="g18-cls-blue">Colouring the Whole Screen</h3>
 <p>The ROM keeps the current colours at address <code>0x5C8D</code>, and its clear-screen routine is at <code>0x0DAF</code>.</p>
+<p class="filename">g18_cls_blue.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x0F           <span class="comment">; blue paper, white ink</span>
@@ -4343,6 +4355,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>The screen turns blue. The new idea is setting the ROM's colours and then asking it to clear. <strong>Try:</strong> <code>0x17</code> for red paper with white ink.</p>
 <h3 id="g18-attr-byte">One Byte, One Square</h3>
 <p>Now write to colour memory yourself.</p>
+<p class="filename">g18_attr_byte.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x10           <span class="comment">; red paper, black ink</span>
@@ -4353,6 +4366,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>One red square appears at the top left. <strong>Try:</strong> change the address to <code>0x581F</code>, the end of the top row.</p>
 <h3 id="g18-attr-row">One Row</h3>
 <p>A loop colours 32 squares in a line.</p>
+<p class="filename">g18_attr_row.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> HL, 0x5800        <span class="comment">; first square of the top row</span>
@@ -4367,6 +4381,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>A green bar fills the top row. <strong>Try:</strong> a count of 64 for two rows.</p>
 <h3 id="g18-attr-fill">Every Square without the ROM</h3>
 <p><code>LDIR</code> (Chapter 10) copies from HL to DE. If DE is one byte ahead of HL, each byte copied becomes the source of the next, so one value spreads through memory.</p>
+<p class="filename">g18_attr_fill.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> HL, 0x5800        <span class="comment">; first square</span>
@@ -4380,6 +4395,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>The whole screen turns blue. The last two rows are where BASIC writes its report, so they may change when the program returns. <strong>Try:</strong> fill from row 1 by starting one row later and filling fewer squares.</p>
 <h3 id="g18-attr-xy">Finding a Square</h3>
 <p>A game thinks in rows and columns. The address is <code>0x5800 + row &times; 32 + column</code>, and five <code>ADD HL, HL</code> instructions multiply by 32.</p>
+<p class="filename">g18_attr_xy.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> B, 10             <span class="comment">; row</span>
@@ -4409,6 +4425,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>A yellow square appears at row 10, column 12. You now have a routine that turns a position into an address. <strong>Try:</strong> colour a second square.</p>
 <h3 id="g18-colour-bits">Bright and Flash</h3>
 <p>Written in binary, the parts of the byte are easy to see: flash, bright, three paper bits, three ink bits.</p>
+<p class="filename">g18_colour_bits.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, %01000110      <span class="comment">; bright, black paper, yellow ink</span>
@@ -4432,9 +4449,10 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>You draw text with a library call, and a picture is an image file that you load and draw at a position.</p>
 <h2 id="in-z80-assembly-19">In Z80 Assembly on the ZX Spectrum</h2>
 <p>The ROM can print for us. It also lets us redefine some characters as our own 8&times;8 pictures, called <strong>user-defined graphics</strong> (UDGs), and print them like letters. That is the quickest way to get a ship on screen.</p>
-<p>You can draw UDGs in the <strong>UDG Editor</strong> of zx-editor instead of working out the numbers on squared paper. (If you want your own lettering too, its <strong>Charset Editor</strong> makes a whole font, which a later chapter uses.)</p>
+<p>You do not have to work out the numbers on squared paper. <strong>zx-editor</strong>, the set of browser-based editors that goes with this book, has a UDG Editor where you draw with the mouse. It is online at <a href="https://zx-editor.vercel.app/" target="_blank">https://zx-editor.vercel.app/</a>, so there is nothing to install. Save your project as you work, because the editors do not keep it between visits.</p>
 <h3 id="g19-print-char">Printing One Character</h3>
 <p>Routine <code>0x1601</code> chooses where printing goes: 2 means the upper screen. Then <code>RST 0x10</code> prints A.</p>
+<p class="filename">g19_print_char.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF            <span class="comment">; ROM: clear the screen</span>
@@ -4449,6 +4467,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>An <code>A</code> appears at the top left. <strong>Try:</strong> print your initials.</p>
 <h3 id="g19-print-at">Printing at a Position</h3>
 <p>Some codes are instructions to the printer. Code 22 means AT and takes a row and a column.</p>
+<p class="filename">g19_print_at.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF            <span class="comment">; ROM: clear the screen</span>
@@ -4469,6 +4488,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>A star appears in the middle of the screen. <strong>Try:</strong> rows go from 0 to 21 and columns from 0 to 31; find the corners.</p>
 <h3 id="g19-print-ink">Printing in Colour</h3>
 <p>Code 16 means INK and takes a colour number.</p>
+<p class="filename">g19_print_ink.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x07           <span class="comment">; black paper, white ink</span>
@@ -4489,6 +4509,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>A yellow star appears on a black screen. <strong>Try:</strong> code 17 is PAPER and works the same way.</p>
 <h3 id="g19-udg-one">Our First Picture</h3>
 <p>A UDG is eight bytes, one for each row, with a 1 bit for each ink pixel. Written in binary you can see the picture. The ROM looks up the address of the UDG data at <code>0x5C7B</code>, and character 144 is the first one.</p>
+<p class="filename">g19_udg_one.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF            <span class="comment">; ROM: clear the screen</span>
@@ -4515,6 +4536,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>A small ship appears at the top left. In the UDG Editor you can draw the same shape with the mouse on a single 8&times;8 square, and <strong>Export ASM</strong> gives you these eight bytes. <strong>Try:</strong> change some bits and give the ship wider wings.</p>
 <h3 id="g19-udg-xy">A Routine to Draw It Anywhere</h3>
 <p>Put AT and the UDG together in a subroutine. From here on the bytes are written in hexadecimal on one line.</p>
+<p class="filename">g19_udg_xy.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF            <span class="comment">; ROM: clear the screen</span>
@@ -4553,6 +4575,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>Three ships appear. <strong>Try:</strong> draw a row of five with a loop.</p>
 <h3 id="g19-udg-big">A Bigger Ship from Four UDGs</h3>
 <p>Characters 144 to 147 sit in a 2&times;2 block to make a 16&times;16 picture.</p>
+<p class="filename">g19_udg_big.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF            <span class="comment">; ROM: clear the screen</span>
@@ -4606,6 +4629,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <li>Put that file next to your program and <code>INCLUDE</code> it after your code.</li>
 </ol>
 <p>This is the data part of the file for the ship in this book (a copy is in <code>lib</code>). Yours will hold your own numbers:</p>
+<p class="filename">ship_data.asm (the data part)</p>
 <pre><code><span class="label">ship_sprite_udg_data:</span>
         <span class="directive">defb</span> $01,$01,$03,$02,$06,$07,$0F,$1B  <span class="comment">; char 0 (row 0, col 0)</span>
         <span class="directive">defb</span> $80,$80,$C0,$40,$60,$E0,$F0,$D8  <span class="comment">; char 1 (row 0, col 1)</span>
@@ -4614,6 +4638,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <span class="label">ship_sprite_attr_data:</span>
         <span class="directive">defb</span> $45,$45  <span class="comment">; row 0</span>
         <span class="directive">defb</span> $45,$45  <span class="comment">; row 1</span></code></pre>
+<p class="filename">g19_zxe_udg.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, (ship_sprite_attr_data)   <span class="comment">; the colour chosen in the editor</span>
@@ -4654,6 +4679,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <h2 id="in-z80-assembly-20">In Z80 Assembly on the ZX Spectrum</h2>
 <p>UDGs can only move a whole square at a time. To put a picture anywhere we need to set single pixels. The ROM routine at <code>0x22E5</code> is BASIC's <code>PLOT</code>: give it x in C (0&ndash;255) and y in B (0&ndash;175). It counts y <em>upwards from the bottom</em> of the upper screen, and it changes BC.</p>
 <h3 id="g20-plot-one">One Dot</h3>
+<p class="filename">g20_plot_one.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF            <span class="comment">; ROM: clear the screen</span>
@@ -4666,6 +4692,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>A single dot appears near the middle. <strong>Try:</strong> x = 0 and y = 0 to find the origin.</p>
 <h3 id="g20-plot-line">A Row of Dots</h3>
 <p>Call it 256 times, saving BC around the call.</p>
+<p class="filename">g20_plot_line.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -4683,6 +4710,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>A line crosses the screen. <strong>Try:</strong> for a diagonal, replace <code>LD B, 88</code> with <code>LD B, C</code> and end the loop when C reaches 176, using <code>CP 176</code>.</p>
 <h3 id="g20-plot-sprite-row">Eight Bits, Eight Pixels</h3>
 <p>A picture is bytes, as with UDGs. <code>RLCA</code> moves each bit in turn into the carry flag, and a 1 means plot.</p>
+<p class="filename">g20_plot_sprite_row.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -4711,7 +4739,8 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
     <span class="directive">END</span> 0x8000</code></pre>
 <p>A short broken line appears: the pattern of <code>%10110101</code>. <strong>Try:</strong> change the pattern.</p>
 <h3 id="g20-plot-sprite">A Sprite at Any Position</h3>
-<p>Do that for eight bytes, one line below another. A small picture that the program draws itself like this is called a <strong>sprite</strong>. The bytes are the 8&times;8 ship again, so you can draw your own in the UDG Editor and copy its eight numbers here. When the game needs bigger, animated sprites, zx-editor has a <strong>Player Sprite Editor</strong> for them, used in a later chapter.</p>
+<p>Do that for eight bytes, one line below another. A small picture that the program draws itself like this is called a <strong>sprite</strong>. The bytes are the 8&times;8 ship again, so you can draw your own in the UDG Editor and copy its eight numbers here.</p>
+<p class="filename">g20_plot_sprite.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -4770,6 +4799,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>The ship appears, and unlike a UDG it can be at any x and y: here it does not line up with the colour squares. <strong>Try:</strong> change the 124 to 125 and the ship moves one pixel.</p>
 <h3 id="g20-plot-slow">How Long Does Drawing Take?</h3>
 <p>Turn the border red before drawing and black afterwards. The screen is drawn from top to bottom at a steady rate, so the height of the red band shows how long the drawing took.</p>
+<p class="filename">g20_plot_slow.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -4845,6 +4875,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>Nothing on a Spectrum moves. The screen only shows what is in memory, so to move the ship we have to rub it out in one place and draw it in another. These programs use the 8&times;8 ship from Chapter 19, which you can redraw in the <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a> UDG Editor.</p>
 <h3 id="g21-move-smear">Move and Leave a Trail</h3>
 <p>Draw the ship, add one to the column, and draw it again.</p>
+<p class="filename">g21_move_smear.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
@@ -4882,6 +4913,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>A row of 32 ships appears. Drawing in a new place does not remove the old drawing. <strong>Try:</strong> change the row from 10.</p>
 <h3 id="g21-move-erase">Rub Out Before Moving</h3>
 <p>Print a space over the old ship first. The routine now has two entry points, one for the ship and one for the space.</p>
+<p class="filename">g21_move_erase.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
@@ -4926,6 +4958,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>You see only one ship, at the right. It did cross the screen, but far too fast to watch. <strong>Try:</strong> remove the <code>CALL erase_udg</code> and the trail comes back.</p>
 <h3 id="g21-move-halt">One Step per Frame</h3>
 <p>A <code>HALT</code> before each step ties the speed to the screen: 50 steps a second.</p>
+<p class="filename">g21_move_halt.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
@@ -4971,6 +5004,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>The ship glides across in under a second. Rubbing out and drawing straight after <code>HALT</code> also means it usually happens before the screen is drawn that far down. <strong>Try:</strong> add a second <code>HALT</code> to halve the speed.</p>
 <h3 id="g21-move-vars">Keep the Position in Memory</h3>
 <p>A game has too many things to keep in registers. The ship's row and column now live in two bytes, and moving means changing those bytes.</p>
+<p class="filename">g21_move_vars.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
@@ -5033,6 +5067,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>The ship crosses near the bottom. <code>draw_ship</code> needs no arguments, because it reads the position itself. <strong>Try:</strong> start at column 31 and move left with <code>DEC (HL)</code>, stopping at 0.</p>
 <h3 id="g21-move-bounce">Turn Round at the Edges</h3>
 <p>Keep the direction in memory too: 1 for right, &minus;1 for left. <code>NEG</code> swaps one for the other.</p>
+<p class="filename">g21_move_bounce.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
@@ -5114,6 +5149,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <h2 id="in-z80-assembly-22">In Z80 Assembly on the ZX Spectrum</h2>
 <p>The game is played with <strong>O</strong> (left), <strong>P</strong> (right), <strong>Q</strong> (up), <strong>A</strong> (down) and <strong>SPACE</strong> (fire). Chapter 12 showed how the keyboard is read as half-rows through port <code>0xFE</code>, with a 0 for a key that is down. <code>IN A, (C)</code> takes the whole port number from BC.</p>
 <h3 id="g22-key-one">Is P Pressed?</h3>
+<p class="filename">g22_key_one.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
 <span class="label">loop:</span>
@@ -5132,6 +5168,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <p>The border is black, and red while you hold P. <strong>Try:</strong> test bit 1 to use O instead.</p>
 <h3 id="g22-key-move">O and P Move the Ship</h3>
 <p>Each frame: rub out, move according to the keys, draw. The half-row is read afresh for each key, because A is changed by the call in between.</p>
+<p class="filename">g22_key_move.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
@@ -5205,31 +5242,8 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
     <span class="directive">END</span> 0x8000</code></pre>
 <p>You can steer the ship. Nothing stops it at the sides, though. <strong>Try:</strong> hold a key until it leaves the screen. The ROM cannot print there, and BASIC stops the program with <code>B Integer out of range</code>.</p>
 <h3 id="g22-key-edges">Stop at the Edges</h3>
-<p>Look before moving.</p>
-<pre><code>    <span class="directive">ORG</span> 0x8000
-
-    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
-    <span class="keyword">LD</span> A, 2
-    <span class="keyword">CALL</span> 0x1601          <span class="comment">; ROM: print to the upper screen</span>
-    <span class="keyword">LD</span> HL, ship_udg
-    <span class="keyword">LD</span> (0x5C7B), HL      <span class="comment">; our UDG</span>
-
-    <span class="keyword">CALL</span> draw_ship
-<span class="label">loop:</span>
-    <span class="keyword">HALT</span>
-    <span class="keyword">CALL</span> erase_ship
-    <span class="keyword">LD</span> BC, 0xDFFE        <span class="comment">; P O I U Y</span>
-    <span class="keyword">IN</span> A, (C)
-    <span class="keyword">BIT</span> 1, A             <span class="comment">; O</span>
-    <span class="keyword">CALL</span> Z, move_left
-    <span class="keyword">LD</span> BC, 0xDFFE
-    <span class="keyword">IN</span> A, (C)
-    <span class="keyword">BIT</span> 0, A             <span class="comment">; P</span>
-    <span class="keyword">CALL</span> Z, move_right
-    <span class="keyword">CALL</span> draw_ship
-    <span class="keyword">JR</span> loop
-
-<span class="label">move_left:</span>
+<p>Look before moving. Only <code>move_left</code> and <code>move_right</code> change:</p>
+<pre><code><span class="label">move_left:</span>
     <span class="keyword">LD</span> HL, ship_col
     <span class="keyword">LD</span> A, (HL)
     <span class="keyword">OR</span> A
@@ -5242,96 +5256,20 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
     <span class="keyword">CP</span> 31
     <span class="keyword">RET</span> Z                <span class="comment">; already at column 31</span>
     <span class="keyword">INC</span> (HL)
-    <span class="keyword">RET</span>
-
-<span class="label">draw_ship:</span>
-    <span class="keyword">CALL</span> load_position
-    <span class="keyword">JR</span> draw_udg
-<span class="label">erase_ship:</span>
-    <span class="keyword">CALL</span> load_position
-    <span class="keyword">JR</span> erase_udg
-
-<span class="comment">; out: B = row, C = column    changes A</span>
-<span class="label">load_position:</span>
-    <span class="keyword">LD</span> A, (ship_row)
-    <span class="keyword">LD</span> B, A
-    <span class="keyword">LD</span> A, (ship_col)
-    <span class="keyword">LD</span> C, A
-    <span class="keyword">RET</span>
-
-<span class="label">ship_row:</span> <span class="directive">DEFB</span> 10
-<span class="label">ship_col:</span> <span class="directive">DEFB</span> 15
-
-<span class="comment">; in: B = row, C = column    changes A and E</span>
-<span class="label">draw_udg:</span>
-    <span class="keyword">LD</span> E, 144            <span class="comment">; the ship</span>
-    <span class="keyword">JR</span> put_at
-<span class="label">erase_udg:</span>
-    <span class="keyword">LD</span> E, <span class="string">&#x27; &#x27;</span>            <span class="comment">; a space rubs it out</span>
-<span class="label">put_at:</span>
-    <span class="keyword">LD</span> A, 22             <span class="comment">; AT</span>
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, B
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, C
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, E
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">RET</span>
-
-<span class="label">ship_udg:</span>
-    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
-
-    <span class="directive">END</span> 0x8000</code></pre>
+    <span class="keyword">RET</span></code></pre>
 <p>The ship stops at both sides. <strong>Try:</strong> change the 31 to 20 to fence off the right of the screen.</p>
 <h3 id="g22-key-four">Up and Down</h3>
-<p>Q and A are in two other half-rows. Row 21 is the lowest we can print on.</p>
-<pre><code>    <span class="directive">ORG</span> 0x8000
-
-    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
-    <span class="keyword">LD</span> A, 2
-    <span class="keyword">CALL</span> 0x1601          <span class="comment">; ROM: print to the upper screen</span>
-    <span class="keyword">LD</span> HL, ship_udg
-    <span class="keyword">LD</span> (0x5C7B), HL      <span class="comment">; our UDG</span>
-
-    <span class="keyword">CALL</span> draw_ship
-<span class="label">loop:</span>
-    <span class="keyword">HALT</span>
-    <span class="keyword">CALL</span> erase_ship
-    <span class="keyword">LD</span> BC, 0xDFFE        <span class="comment">; P O I U Y</span>
-    <span class="keyword">IN</span> A, (C)
-    <span class="keyword">BIT</span> 1, A             <span class="comment">; O</span>
-    <span class="keyword">CALL</span> Z, move_left
-    <span class="keyword">LD</span> BC, 0xDFFE
-    <span class="keyword">IN</span> A, (C)
-    <span class="keyword">BIT</span> 0, A             <span class="comment">; P</span>
-    <span class="keyword">CALL</span> Z, move_right
-    <span class="keyword">LD</span> BC, 0xFBFE        <span class="comment">; Q W E R T</span>
+<p>Q and A are in two other half-rows. Row 21 is the lowest we can print on. Read them in the loop, after P and before <code>CALL draw_ship</code>:</p>
+<pre><code>    <span class="keyword">LD</span> BC, 0xFBFE        <span class="comment">; Q W E R T</span>
     <span class="keyword">IN</span> A, (C)
     <span class="keyword">BIT</span> 0, A             <span class="comment">; Q</span>
     <span class="keyword">CALL</span> Z, move_up
     <span class="keyword">LD</span> BC, 0xFDFE        <span class="comment">; A S D F G</span>
     <span class="keyword">IN</span> A, (C)
     <span class="keyword">BIT</span> 0, A             <span class="comment">; A</span>
-    <span class="keyword">CALL</span> Z, move_down
-    <span class="keyword">CALL</span> draw_ship
-    <span class="keyword">JR</span> loop
-
-<span class="label">move_left:</span>
-    <span class="keyword">LD</span> HL, ship_col
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">OR</span> A
-    <span class="keyword">RET</span> Z                <span class="comment">; already at column 0</span>
-    <span class="keyword">DEC</span> (HL)
-    <span class="keyword">RET</span>
-<span class="label">move_right:</span>
-    <span class="keyword">LD</span> HL, ship_col
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">CP</span> 31
-    <span class="keyword">RET</span> Z                <span class="comment">; already at column 31</span>
-    <span class="keyword">INC</span> (HL)
-    <span class="keyword">RET</span>
-<span class="label">move_up:</span>
+    <span class="keyword">CALL</span> Z, move_down</code></pre>
+<p>Then add two routines after <code>move_right</code>:</p>
+<pre><code><span class="label">move_up:</span>
     <span class="keyword">LD</span> HL, ship_row
     <span class="keyword">LD</span> A, (HL)
     <span class="keyword">OR</span> A
@@ -5344,60 +5282,11 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
     <span class="keyword">CP</span> 21
     <span class="keyword">RET</span> Z
     <span class="keyword">INC</span> (HL)
-    <span class="keyword">RET</span>
-
-<span class="label">draw_ship:</span>
-    <span class="keyword">CALL</span> load_position
-    <span class="keyword">JR</span> draw_udg
-<span class="label">erase_ship:</span>
-    <span class="keyword">CALL</span> load_position
-    <span class="keyword">JR</span> erase_udg
-
-<span class="comment">; out: B = row, C = column    changes A</span>
-<span class="label">load_position:</span>
-    <span class="keyword">LD</span> A, (ship_row)
-    <span class="keyword">LD</span> B, A
-    <span class="keyword">LD</span> A, (ship_col)
-    <span class="keyword">LD</span> C, A
-    <span class="keyword">RET</span>
-
-<span class="label">ship_row:</span> <span class="directive">DEFB</span> 10
-<span class="label">ship_col:</span> <span class="directive">DEFB</span> 15
-
-<span class="comment">; in: B = row, C = column    changes A and E</span>
-<span class="label">draw_udg:</span>
-    <span class="keyword">LD</span> E, 144            <span class="comment">; the ship</span>
-    <span class="keyword">JR</span> put_at
-<span class="label">erase_udg:</span>
-    <span class="keyword">LD</span> E, <span class="string">&#x27; &#x27;</span>            <span class="comment">; a space rubs it out</span>
-<span class="label">put_at:</span>
-    <span class="keyword">LD</span> A, 22             <span class="comment">; AT</span>
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, B
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, C
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, E
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">RET</span>
-
-<span class="label">ship_udg:</span>
-    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
-
-    <span class="directive">END</span> 0x8000</code></pre>
+    <span class="keyword">RET</span></code></pre>
 <p>The ship flies anywhere. <strong>Try:</strong> hold two keys at once to fly diagonally.</p>
 <h3 id="g22-read-input">All the Controls in One Byte</h3>
-<p>Reading the keys and acting on them are different jobs. <code>read_keys</code> only reads, and returns one bit for each control. The rest of the program no longer cares which keys were used.</p>
-<pre><code>    <span class="directive">ORG</span> 0x8000
-
-    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
-    <span class="keyword">LD</span> A, 2
-    <span class="keyword">CALL</span> 0x1601          <span class="comment">; ROM: print to the upper screen</span>
-    <span class="keyword">LD</span> HL, ship_udg
-    <span class="keyword">LD</span> (0x5C7B), HL      <span class="comment">; our UDG</span>
-
-    <span class="keyword">CALL</span> draw_ship
-<span class="label">loop:</span>
+<p>Reading the keys and acting on them are different jobs. <code>read_keys</code> only reads, and returns one bit for each control. The rest of the program no longer cares which keys were used. The new loop is:</p>
+<pre><code><span class="label">loop:</span>
     <span class="keyword">HALT</span>
     <span class="keyword">CALL</span> erase_ship
     <span class="keyword">CALL</span> read_keys
@@ -5421,9 +5310,9 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
 <span class="label">border:</span>
     <span class="keyword">OUT</span> (0xFE), A
     <span class="keyword">CALL</span> draw_ship
-    <span class="keyword">JR</span> loop
-
-<span class="comment">; out: A = what is held. Bit 0 left, 1 right, 2 up, 3 down, 4 fire; 1 = pressed</span>
+    <span class="keyword">JR</span> loop</code></pre>
+<p><code>read_keys</code> takes the place of all the port reading. The move routines stay as they were.</p>
+<pre><code><span class="comment">; out: A = what is held. Bit 0 left, 1 right, 2 up, 3 down, 4 fire; 1 = pressed</span>
 <span class="comment">; changes BC and E</span>
 <span class="label">read_keys:</span>
     <span class="keyword">LD</span> E, 0
@@ -5456,116 +5345,17 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
     <span class="keyword">SET</span> 4, E
 <span class="label">not_fire:</span>
     <span class="keyword">LD</span> A, E
-    <span class="keyword">RET</span>
-
-<span class="label">move_left:</span>
-    <span class="keyword">LD</span> HL, ship_col
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">OR</span> A
-    <span class="keyword">RET</span> Z                <span class="comment">; already at column 0</span>
-    <span class="keyword">DEC</span> (HL)
-    <span class="keyword">RET</span>
-<span class="label">move_right:</span>
-    <span class="keyword">LD</span> HL, ship_col
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">CP</span> 31
-    <span class="keyword">RET</span> Z                <span class="comment">; already at column 31</span>
-    <span class="keyword">INC</span> (HL)
-    <span class="keyword">RET</span>
-<span class="label">move_up:</span>
-    <span class="keyword">LD</span> HL, ship_row
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">OR</span> A
-    <span class="keyword">RET</span> Z
-    <span class="keyword">DEC</span> (HL)
-    <span class="keyword">RET</span>
-<span class="label">move_down:</span>
-    <span class="keyword">LD</span> HL, ship_row
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">CP</span> 21
-    <span class="keyword">RET</span> Z
-    <span class="keyword">INC</span> (HL)
-    <span class="keyword">RET</span>
-
-<span class="label">draw_ship:</span>
-    <span class="keyword">CALL</span> load_position
-    <span class="keyword">JR</span> draw_udg
-<span class="label">erase_ship:</span>
-    <span class="keyword">CALL</span> load_position
-    <span class="keyword">JR</span> erase_udg
-
-<span class="comment">; out: B = row, C = column    changes A</span>
-<span class="label">load_position:</span>
-    <span class="keyword">LD</span> A, (ship_row)
-    <span class="keyword">LD</span> B, A
-    <span class="keyword">LD</span> A, (ship_col)
-    <span class="keyword">LD</span> C, A
-    <span class="keyword">RET</span>
-<span class="label">held:</span>     <span class="directive">DEFB</span> 0
-
-<span class="label">ship_row:</span> <span class="directive">DEFB</span> 10
-<span class="label">ship_col:</span> <span class="directive">DEFB</span> 15
-
-<span class="comment">; in: B = row, C = column    changes A and E</span>
-<span class="label">draw_udg:</span>
-    <span class="keyword">LD</span> E, 144            <span class="comment">; the ship</span>
-    <span class="keyword">JR</span> put_at
-<span class="label">erase_udg:</span>
-    <span class="keyword">LD</span> E, <span class="string">&#x27; &#x27;</span>            <span class="comment">; a space rubs it out</span>
-<span class="label">put_at:</span>
-    <span class="keyword">LD</span> A, 22             <span class="comment">; AT</span>
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, B
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, C
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, E
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">RET</span>
-
-<span class="label">ship_udg:</span>
-    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
-
-    <span class="directive">END</span> 0x8000</code></pre>
+    <span class="keyword">RET</span></code></pre>
+<p>One new byte goes with the other variables:</p>
+<pre><code><span class="label">held:</span>     <span class="directive">DEFB</span> 0</code></pre>
 <p>It flies as before, and the border turns red while you hold SPACE. <strong>Try:</strong> make fire show green.</p>
 <h3 id="g22-kempston">A Joystick Too</h3>
 <p>A <strong>Kempston</strong> joystick interface is read from port 31. Here a 1 means pressed, and the bits are in a different order: right, left, down, up, fire. The routine turns them into our order and adds them to the keys. With no interface plugged in, the port reads as rubbish, usually 255, so we ignore anything with the top bits set.</p>
-<pre><code>    <span class="directive">ORG</span> 0x8000
-
-    <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
-    <span class="keyword">LD</span> A, 2
-    <span class="keyword">CALL</span> 0x1601          <span class="comment">; ROM: print to the upper screen</span>
-    <span class="keyword">LD</span> HL, ship_udg
-    <span class="keyword">LD</span> (0x5C7B), HL      <span class="comment">; our UDG</span>
-
-    <span class="keyword">CALL</span> draw_ship
-<span class="label">loop:</span>
-    <span class="keyword">HALT</span>
-    <span class="keyword">CALL</span> erase_ship
-    <span class="keyword">CALL</span> read_input
-    <span class="keyword">LD</span> (held), A
-    <span class="keyword">BIT</span> 0, A
-    <span class="keyword">CALL</span> NZ, move_left
-    <span class="keyword">LD</span> A, (held)
-    <span class="keyword">BIT</span> 1, A
-    <span class="keyword">CALL</span> NZ, move_right
-    <span class="keyword">LD</span> A, (held)
-    <span class="keyword">BIT</span> 2, A
-    <span class="keyword">CALL</span> NZ, move_up
-    <span class="keyword">LD</span> A, (held)
-    <span class="keyword">BIT</span> 3, A
-    <span class="keyword">CALL</span> NZ, move_down
-    <span class="keyword">LD</span> A, (held)
-    <span class="keyword">AND</span> %00010000        <span class="comment">; fire?</span>
-    <span class="keyword">LD</span> A, 0
-    <span class="keyword">JR</span> Z, border
-    <span class="keyword">LD</span> A, 2              <span class="comment">; red while fire is held</span>
-<span class="label">border:</span>
-    <span class="keyword">OUT</span> (0xFE), A
-    <span class="keyword">CALL</span> draw_ship
-    <span class="keyword">JR</span> loop
-
-<span class="comment">; out: A = keys and joystick together, bits as for read_keys</span>
+<p>In the loop, call <code>read_input</code> instead of <code>read_keys</code>:</p>
+<pre><code>    <span class="keyword">CALL</span> read_input
+    <span class="keyword">LD</span> (held), A</code></pre>
+<p>And add the new routine before <code>read_keys</code>:</p>
+<pre><code><span class="comment">; out: A = keys and joystick together, bits as for read_keys</span>
 <span class="label">read_input:</span>
     <span class="keyword">CALL</span> read_keys       <span class="comment">; E = keys</span>
     <span class="keyword">IN</span> A, (31)           <span class="comment">; Kempston: bits right, left, down, up, fire; 1 = pressed</span>
@@ -5592,116 +5382,12 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
     <span class="keyword">SET</span> 4, E             <span class="comment">; fire</span>
 <span class="label">no_joystick:</span>
     <span class="keyword">LD</span> A, E
-    <span class="keyword">RET</span>
-
-<span class="comment">; out: A = what is held. Bit 0 left, 1 right, 2 up, 3 down, 4 fire; 1 = pressed</span>
-<span class="comment">; changes BC and E</span>
-<span class="label">read_keys:</span>
-    <span class="keyword">LD</span> E, 0
-    <span class="keyword">LD</span> BC, 0xDFFE        <span class="comment">; P O I U Y</span>
-    <span class="keyword">IN</span> A, (C)
-    <span class="keyword">BIT</span> 1, A             <span class="comment">; O</span>
-    <span class="keyword">JR</span> NZ, not_left
-    <span class="keyword">SET</span> 0, E
-<span class="label">not_left:</span>
-    <span class="keyword">BIT</span> 0, A             <span class="comment">; P</span>
-    <span class="keyword">JR</span> NZ, not_right
-    <span class="keyword">SET</span> 1, E
-<span class="label">not_right:</span>
-    <span class="keyword">LD</span> BC, 0xFBFE        <span class="comment">; Q W E R T</span>
-    <span class="keyword">IN</span> A, (C)
-    <span class="keyword">BIT</span> 0, A             <span class="comment">; Q</span>
-    <span class="keyword">JR</span> NZ, not_up
-    <span class="keyword">SET</span> 2, E
-<span class="label">not_up:</span>
-    <span class="keyword">LD</span> BC, 0xFDFE        <span class="comment">; A S D F G</span>
-    <span class="keyword">IN</span> A, (C)
-    <span class="keyword">BIT</span> 0, A             <span class="comment">; A</span>
-    <span class="keyword">JR</span> NZ, not_down
-    <span class="keyword">SET</span> 3, E
-<span class="label">not_down:</span>
-    <span class="keyword">LD</span> BC, 0x7FFE        <span class="comment">; SPACE SYMBOL M N B</span>
-    <span class="keyword">IN</span> A, (C)
-    <span class="keyword">BIT</span> 0, A             <span class="comment">; SPACE</span>
-    <span class="keyword">JR</span> NZ, not_fire
-    <span class="keyword">SET</span> 4, E
-<span class="label">not_fire:</span>
-    <span class="keyword">LD</span> A, E
-    <span class="keyword">RET</span>
-
-<span class="label">move_left:</span>
-    <span class="keyword">LD</span> HL, ship_col
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">OR</span> A
-    <span class="keyword">RET</span> Z                <span class="comment">; already at column 0</span>
-    <span class="keyword">DEC</span> (HL)
-    <span class="keyword">RET</span>
-<span class="label">move_right:</span>
-    <span class="keyword">LD</span> HL, ship_col
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">CP</span> 31
-    <span class="keyword">RET</span> Z                <span class="comment">; already at column 31</span>
-    <span class="keyword">INC</span> (HL)
-    <span class="keyword">RET</span>
-<span class="label">move_up:</span>
-    <span class="keyword">LD</span> HL, ship_row
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">OR</span> A
-    <span class="keyword">RET</span> Z
-    <span class="keyword">DEC</span> (HL)
-    <span class="keyword">RET</span>
-<span class="label">move_down:</span>
-    <span class="keyword">LD</span> HL, ship_row
-    <span class="keyword">LD</span> A, (HL)
-    <span class="keyword">CP</span> 21
-    <span class="keyword">RET</span> Z
-    <span class="keyword">INC</span> (HL)
-    <span class="keyword">RET</span>
-
-<span class="label">draw_ship:</span>
-    <span class="keyword">CALL</span> load_position
-    <span class="keyword">JR</span> draw_udg
-<span class="label">erase_ship:</span>
-    <span class="keyword">CALL</span> load_position
-    <span class="keyword">JR</span> erase_udg
-
-<span class="comment">; out: B = row, C = column    changes A</span>
-<span class="label">load_position:</span>
-    <span class="keyword">LD</span> A, (ship_row)
-    <span class="keyword">LD</span> B, A
-    <span class="keyword">LD</span> A, (ship_col)
-    <span class="keyword">LD</span> C, A
-    <span class="keyword">RET</span>
-<span class="label">held:</span>     <span class="directive">DEFB</span> 0
-
-<span class="label">ship_row:</span> <span class="directive">DEFB</span> 10
-<span class="label">ship_col:</span> <span class="directive">DEFB</span> 15
-
-<span class="comment">; in: B = row, C = column    changes A and E</span>
-<span class="label">draw_udg:</span>
-    <span class="keyword">LD</span> E, 144            <span class="comment">; the ship</span>
-    <span class="keyword">JR</span> put_at
-<span class="label">erase_udg:</span>
-    <span class="keyword">LD</span> E, <span class="string">&#x27; &#x27;</span>            <span class="comment">; a space rubs it out</span>
-<span class="label">put_at:</span>
-    <span class="keyword">LD</span> A, 22             <span class="comment">; AT</span>
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, B
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, C
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">LD</span> A, E
-    <span class="keyword">RST</span> 0x10
-    <span class="keyword">RET</span>
-
-<span class="label">ship_udg:</span>
-    <span class="directive">DEFB</span> 0x18, 0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x66, 0x42
-
-    <span class="directive">END</span> 0x8000</code></pre>
+    <span class="keyword">RET</span></code></pre>
 <p>Keys and joystick now both work, and the rest of the program did not change. To try the joystick, switch on Kempston emulation in Fuse's preferences. <strong>Try:</strong> swap the two bit numbers in the left and right tests to reverse the stick.</p>
-<h3 id="comet-01">Milestone: Comet Run, Part One</h3>
-<p>Now put the chapters together: the bigger ship from Chapter 19, on a black screen, flown with keys or joystick. Draw your own ship in the <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a> UDG Editor, 2 &times; 2 squares, and export it with <strong>Data only</strong> as <code>ship_data.asm</code>.</p>
+<h3 id="comet-01">Milestone: First Flight</h3>
+<p>Now put the chapters together: the bigger ship from Chapter 19, on a black screen, flown with keys or joystick. It uses the <code>ship_data.asm</code> you exported there, or the one in <code>lib</code>.</p>
 <p>The input routines are finished, so they move into a file of their own, <code>input.asm</code>, to be used by every later version of the game:</p>
+<p class="filename">input.asm</p>
 <pre><code><span class="comment">; Keys (O P Q A SPACE) and Kempston joystick, from Chapter 22</span>
 
 <span class="comment">; out: A = keys and joystick together, bits as for read_keys</span>
@@ -5768,6 +5454,7 @@ BORDER_PORT <span class="directive">EQU</span> 0xFE
     <span class="keyword">LD</span> A, E
     <span class="keyword">RET</span></code></pre>
 <p>The game includes that file and your ship:</p>
+<p class="filename">comet_01.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
 SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; frames between steps</span>
@@ -5892,6 +5579,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>So far the ROM has done our drawing. From here we write to screen memory ourselves, which is far faster. The pixels are 6144 bytes starting at <code>0x4000</code>. Each byte is 8 pixels side by side, with bit 7 on the left, and there are 32 bytes across the screen. The order of the <em>rows</em> in memory is the surprise.</p>
 <h3 id="g23-byte">Eight Pixels in One Load</h3>
 <p>One byte in memory is eight dots on the screen.</p>
+<p class="filename">g23_byte.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; ROM: clear the screen</span>
@@ -5903,6 +5591,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>Four dots appear at the top left, one for each 1 bit. <strong>Try:</strong> write to <code>0x4001</code>, the next byte along.</p>
 <h3 id="g23-fill-slow">Watch the Screen Fill</h3>
 <p>Fill the screen one byte at a time, a byte every frame, and watch where each one goes.</p>
+<p class="filename">g23_fill_slow.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -5923,6 +5612,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>The top line of each character row in the top third fills first, then the second line of each, and so on; then the same for the middle and bottom thirds. It takes about two minutes. <strong>Try:</strong> wait only once every 32 bytes, by putting <code>LD A, L</code>, <code>AND 31</code> and <code>JR NZ, no_wait</code> before the <code>HALT</code> and the label <code>no_wait:</code> after it. A whole line now appears each frame.</p>
 <h3 id="g23-char-down">Down One Square</h3>
 <p>That order has one convenient result. The 8 lines of a character square are exactly 256 bytes apart, so adding 1 to H moves down a line.</p>
+<p class="filename">g23_char_down.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -5946,6 +5636,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>Past the bottom of a square, <code>INC H</code> is not enough. An address is built like this, where T is the third, S the line within the square, R the character row within the third and C the column:</p>
 <pre><code>  H = 0 1 0 T T S S S      L = R R R C C C C C</code></pre>
 <p>While S has room, add 1 to H. When it wraps to 0, add 32 to L for the next character row. That <code>INC H</code> also carried into T; if we are still in the same third, take 8 off H again.</p>
+<p class="filename">g23_next_line.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -5977,6 +5668,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>A thin line runs the whole height of the screen. <strong>Try:</strong> write <code>0xFF</code> instead of <code>0x18</code> for a thick one.</p>
 <h3 id="g23-scr-addr">From x, y to an Address</h3>
 <p>Put x and y in that pattern and we can draw anywhere. Take y apart into its three fields and move each into place; the column is x divided by 8. These are the rotate and mask instructions from Chapters 4 and 5. A rotate brings the carry flag in at one end, and the <code>AND</code> after it throws that bit away.</p>
+<p class="filename">g23_scr_addr.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -6051,6 +5743,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>You call <code>draw(sprite, x, y)</code>. Something underneath copies the pixels, and you never see it.</p>
 <h2 id="in-z80-assembly-24">In Z80 Assembly on the ZX Spectrum</h2>
 <p>Now we write that something. <code>next_line</code> and <code>scr_addr</code> are finished, so they move into a file of their own, <code>screen.asm</code>, which each program includes:</p>
+<p class="filename">screen.asm</p>
 <pre><code><span class="comment">; Screen addresses, from Chapter 23</span>
 
 <span class="comment">; move HL down one pixel line    changes A</span>
@@ -6097,6 +5790,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>The programs from here also set bright white ink on a black screen before clearing it, and use the ROM's border routine from Chapter 17.</p>
 <h3 id="g24-sprite8">An 8x8 Sprite</h3>
 <p>Find the address, then copy 8 bytes, moving down a line after each.</p>
+<p class="filename">g24_sprite8.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -6132,6 +5826,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>A white ship appears. There is no need for UDGs or printing. <strong>Try:</strong> <code>B</code> = 101. It can sit on any line, not only at the top of a square.</p>
 <h3 id="g24-sprite16">Two Bytes Wide</h3>
 <p>A 16x16 sprite is 16 rows of 2 bytes. Write one, step right with <code>INC L</code>, write the other, and step back.</p>
+<p class="filename">g24_sprite16.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -6175,6 +5870,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>The bigger ship from <code>comet_01</code> appears. <strong>Try:</strong> <code>C</code> = 123. It still appears at 120, because <code>scr_addr</code> drops the last three bits.</p>
 <h3 id="g24-compare">Against the ROM</h3>
 <p>The border trick from Chapter 20 shows the difference: red while the ROM plots the ship, green while our routine copies it.</p>
+<p class="filename">g24_compare.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -6259,6 +5955,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>A deep red band and a very thin green one. The ROM takes about 25,800 T-states; ours takes about 830, thirty times faster. <strong>Try:</strong> remove <code>CALL plot_sprite</code> and the red band goes, along with the left ship.</p>
 <h3 id="g24-erase">Erase, Move, Draw</h3>
 <p>To move a sprite, rub it out, change y and draw it again. A real game has other work to do in between, so <code>think</code> stands in for it.</p>
+<p class="filename">g24_erase.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -6355,6 +6052,7 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
 <p>The ship moves up and down, but vanishes near the top of the screen. The television was drawing that part while the ship was rubbed out. This is <strong>flicker</strong>. <strong>Try:</strong> <code>LD BC, 1</code>, and the ship stays in view. Drawing straight after erasing helps, until there are too many sprites to fit. Chapter 27 cures it properly.</p>
 <h3 id="g24-xor">Draw Twice to Erase</h3>
 <p><code>XOR</code> the sprite onto the screen and it appears. <code>XOR</code> it again in the same place and the screen is exactly as it was before, background and all.</p>
+<p class="filename">g24_xor.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -6436,9 +6134,10 @@ SHIP_DELAY <span class="directive">EQU</span> 3         <span class="comment">; 
     <span class="directive">INCLUDE</span> <span class="string">&quot;screen.asm&quot;</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>The ship flies over a stripe and leaves it intact. While they overlap, the colours of the pixels are reversed. <strong>Try:</strong> a count of 16 for a half stripe.</p>
+<p>The ship flies over a stripe and leaves it intact. Where the two overlap, pixels that are set in both show as paper, so the stripe looks cut out of the ship. <strong>Try:</strong> a count of 16 for a half stripe.</p>
 <h3 id="g24-colour">Colour, and Colour Clash</h3>
 <p>Pixels have no colour of their own; the square they are in does. So a sprite is coloured by colouring the squares under it.</p>
+<p class="filename">g24_colour.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
 SHIP_Y <span class="directive">EQU</span> 96
@@ -6547,6 +6246,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>Our routines can only start at a byte boundary, every 8 pixels. To start anywhere else we must <strong>shift</strong> the picture inside the bytes, and whatever falls off the right of one byte must go into the next.</p>
 <h3 id="g25-shift-one">One Byte Across Two</h3>
 <p><code>SRL</code> moves the bits right and drops bit 0 into the carry flag. <code>RR</code> then brings the carry in at the top of the next byte.</p>
+<p class="filename">g25_shift_one.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -6584,6 +6284,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>Two squares appear, the lower one 3 pixels to the right of the upper. It now lives in two bytes. <strong>Try:</strong> shift by 5.</p>
 <h3 id="g25-shift-sprite">An 8x8 Sprite at Any x</h3>
 <p>The amount to shift is <code>x AND 7</code>. Each row of the sprite is shifted as it is drawn, so it is now two bytes on the screen.</p>
+<p class="filename">g25_shift_sprite.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -6647,6 +6348,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>Eight ships in a row, each a different number of pixels into its byte. <strong>Try:</strong> a different y.</p>
 <h3 id="g25-shift16">16 Pixels Wide</h3>
 <p>A wide sprite spills into a third byte. The three are shifted as one long number: <code>SRL</code>, then <code>RR</code> twice.</p>
+<p class="filename">g25_shift16.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -6729,6 +6431,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>Eight ships. It works, but shifting three bytes up to seven times on every row is slow. <strong>Try:</strong> space them 24 apart, so that they all share one shift.</p>
 <h3 id="g25-preshift-make">Shift Once, in Advance</h3>
 <p>Do the shifting before the game starts, and keep all 8 results. Each copy is 16 rows of 3 bytes.</p>
+<p class="filename">g25_preshift_make.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -6842,6 +6545,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>The 8 copies, one below another, each a pixel further right. The new idea is <strong>pre-shifting</strong>: spend memory to save time. <strong>Try:</strong> show them further left.</p>
 <h3 id="g25-preshift-draw">Pick the Copy from x</h3>
 <p>To draw at x, look up copy number <code>x AND 7</code> in a table and copy its bytes. Nothing is shifted.</p>
+<p class="filename">g25_preshift_draw.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7011,6 +6715,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>The ship glides from side to side, a pixel at a time. It costs 8 copies of 48 bytes, 384 bytes where the plain picture took 32: eight positions, and about twelve times the memory. <strong>Try:</strong> <code>dx: DEFB 2</code> for double speed.</p>
 <h3 id="g25-zxe-sprite">Let the Editor Shift It</h3>
 <p>The <strong>Player Sprite Editor</strong> in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a> does this shifting for you. Choose 16x16 and name the file <code>ship</code>. In the export options turn <strong>Pre-shifts</strong> on, <strong>Include Mask</strong> off and <strong>Lookup Table</strong> on, then use <strong>Export ASM</strong>. You get <code>ship_sprite.asm</code>, holding <code>ship_frame0_shift0</code> to <code>ship_frame0_shift7</code> and a table of them called <code>ship_frame0_shifts</code>. It is written a row at a time, 3 bytes a row, just like our copies.</p>
+<p class="filename">g25_zxe_sprite.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7125,6 +6830,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>Our bytes have only 1s and 0s. A 0 might mean "black" or "leave what is there", and copying cannot tell which. These programs fill the screen with a chequered pattern to show the problem.</p>
 <h3 id="g26-overwrite-problem">The Black Box</h3>
 <p>Draw the shifted ship over the pattern the way we have been.</p>
+<p class="filename">g26_overwrite_problem.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7181,6 +6887,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>The ship sits in a black rectangle: every 0 bit wiped out the background. <strong>Try:</strong> draw it higher.</p>
 <h3 id="g26-or-problem">Merging with OR</h3>
 <p><code>OR</code> the picture with what is on the screen.</p>
+<p class="filename">g26_or_problem.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7240,6 +6947,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>No box, but now the background shows through the ship, and its outline is lost in the pattern. <strong>Try:</strong> make both pattern bytes 0, and it looks right again.</p>
 <h3 id="g26-mask-one">Cut a Hole, Then Fill It</h3>
 <p>A <strong>mask</strong> is a second picture that says what to keep: 1 keeps the background and 0 clears it. <code>AND</code> the screen with the mask, then <code>OR</code> in the picture. Our mask also clears one pixel all round the ship, an outline that keeps it readable.</p>
+<p class="filename">g26_mask_one.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7287,6 +6995,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>The small ship stands out clearly. <strong>Try:</strong> remove <code>AND C</code>, and you are back to <code>OR</code>.</p>
 <h3 id="g26-mask-sprite">A Masked Sprite from the Editor</h3>
 <p>In the Player Sprite Editor, draw four 16x16 frames: the ship, the ship with a different exhaust flame, the ship leaning left and the ship leaning right. Leave a margin of a pixel where you can, so that the outline has room. Name the file <code>fighter</code>, turn on <strong>Include Mask</strong> (interleaved), <strong>Pre-shifts</strong> and <strong>Lookup Table</strong>, and export <code>fighter_sprite.asm</code>. Each byte of picture now comes after its mask byte. <code>draw_masked</code> draws any frame at any x.</p>
+<p class="filename">g26_mask_sprite.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7367,6 +7076,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>The ship flies over the pattern with a clean black edge. A frame is now 768 bytes, so four take 3K. <strong>Try:</strong> load A with 2 for the leaning frame.</p>
 <h3 id="g26-anim-two">Two Frames</h3>
 <p>The routine is finished, so it moves into <code>masked.asm</code>, with an erase to match:</p>
+<p class="filename">masked.asm</p>
 <pre><code><span class="comment">; Masked sprites at any x, from Chapter 26. Needs screen.asm and fighter_sprite.asm</span>
 
 <span class="comment">; draw a masked frame at any x.   in: A = frame, B = y, C = x (0-232)    changes A, B, DE, HL</span>
@@ -7431,6 +7141,7 @@ SHIP_Y <span class="directive">EQU</span> 96
     <span class="keyword">DJNZ</span> erase3
     <span class="keyword">RET</span></code></pre>
 <p>Animation is drawing a different frame. <code>XOR 1</code> flips the frame number between 0 and 1.</p>
+<p class="filename">g26_anim_two.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7466,6 +7177,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>The exhaust flickers, changing 50 times a second. <strong>Try:</strong> add a second <code>HALT</code>.</p>
 <h3 id="g26-anim-delay">Animate Slower Than You Move</h3>
 <p>The ship should move every frame but change its flame less often. A timer counts down and only then swaps the frame.</p>
+<p class="filename">g26_anim_delay.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7533,6 +7245,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>The ship glides, and its flame changes about 8 times a second. <strong>Try:</strong> wait 25 frames.</p>
 <h3 id="g26-anim-bank">Lean into the Turn</h3>
 <p>The direction chooses the frame. Keys or joystick come from <code>input.asm</code> in Chapter 22.</p>
+<p class="filename">g26_anim_bank.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -7610,7 +7323,7 @@ SHIP_Y <span class="directive">EQU</span> 96
     <span class="directive">INCLUDE</span> <span class="string">&quot;fighter_sprite.asm&quot;</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>Steer with O and P: the ship leans as it moves and levels out when you let go. Flying smoothly over a patterned background would also mean putting the background back behind it; the game avoids that by redrawing everything each frame, starting in the next chapters. <strong>Try:</strong> move 4 pixels a step instead of 2.</p>
+<p>Steer with O and P: the ship leans as it moves and levels out when you let go. Flying smoothly over a patterned background would also mean putting the background back behind it; the game avoids that with a plain black background, where from the next chapters each thing that moves is rubbed out and drawn again every frame. <strong>Try:</strong> move 4 pixels a step instead of 2.</p>
 </section>
 
 
@@ -7624,6 +7337,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>Chapter 24's ship flickered because the television showed it while it was rubbed out. The 128K can hold two screens: we draw on the one that is hidden, then swap.</p>
 <h3 id="g27-page-bank">A Bank at 0xC000</h3>
 <p>A 128K has eight 16K <strong>banks</strong> of RAM, numbered 0 to 7, but the Z80 can still only address 64K. The top quarter, from <code>0xC000</code>, is a window: the last three bits sent to port <code>0x7FFD</code> choose which bank appears in it. That port cannot be read back, so we keep a copy of what we sent in the system variable at <code>0x5B5C</code>, change only the bits we mean to, and write both. A port number above 255 needs all 16 bits, so we put it in BC and use <code>OUT (C), A</code>, the partner of the <code>IN A, (C)</code> that read the keys in Chapter 22.</p>
+<p class="filename">g27_page_bank.asm</p>
 <pre><code>BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">; a copy of the last value sent to port 0x7FFD</span>
 
     <span class="directive">ORG</span> 0x8000
@@ -7668,6 +7382,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>It prints <code>AB</code>: one address held two different bytes. Three rules keep paging safe. The stack must be below <code>0xC000</code>, or it vanishes when the bank changes (ours is, just under <code>0x8000</code>). The code doing the paging must be below it too. And never set bit 5 of the value: it locks paging until the machine is reset. <strong>Try:</strong> change both <code>LD A, 1</code> lines to <code>LD A, 0</code>, and it prints <code>BB</code>.</p>
 <h3 id="g27-show-shadow">The Second Screen</h3>
 <p>The screen you have been drawing on lives in bank 5, which is always present at <code>0x4000</code>. Bank 7 can hold a second screen, laid out the same way. Page it in and it starts at <code>0xC000</code> instead. Bit 3 of port <code>0x7FFD</code> chooses which of the two the television shows.</p>
+<p class="filename">g27_show_shadow.asm</p>
 <pre><code>BANKM <span class="directive">EQU</span> 0x5B5C
 
     <span class="directive">ORG</span> 0x8000
@@ -7739,6 +7454,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>A line of text appears. Two seconds later a square appears and the text is gone. The square had been drawn before the wait, on a screen nobody was looking at. <strong>Try:</strong> change <code>OR 8</code> to <code>OR 0</code>, and you never see it.</p>
 <h3 id="g27-flip">Swap Them</h3>
 <p><code>XOR 8</code> flips that one bit, so one short routine swaps to whichever screen is not showing.</p>
+<p class="filename">g27_flip.asm</p>
 <pre><code>BANKM <span class="directive">EQU</span> 0x5B5C
 
     <span class="directive">ORG</span> 0x8000
@@ -7802,6 +7518,7 @@ SHIP_Y <span class="directive">EQU</span> 96
 <p>A square jumps between left and right once a second. Nothing is being drawn or erased: both pictures are complete the whole time. <strong>Try:</strong> <code>LD B, 5</code>.</p>
 <h3 id="g27-draw-hidden">Draw on the Hidden One</h3>
 <p>Now draw on the hidden screen, show it, and draw the next picture on the other one. Only the high byte of an address differs, <code>0x40</code> or <code>0xC0</code>, so <code>scr_addr</code> takes it from a variable, and <code>flip</code> changes that variable as it swaps. These go in <code>screen128.asm</code>, which replaces <code>screen.asm</code> from here:</p>
+<p class="filename">screen128.asm</p>
 <pre><code><span class="comment">; Two screens, from Chapter 27. Use instead of screen.asm</span>
 BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">; a copy of the last value sent to port 0x7FFD</span>
 
@@ -7891,6 +7608,7 @@ BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">;
     <span class="keyword">LD</span> L, A
     <span class="keyword">RET</span></code></pre>
 <p><code>masked.asm</code> from Chapter 26 works unchanged: it asks <code>scr_addr</code> where to draw.</p>
+<p class="filename">g27_draw_hidden.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -7925,6 +7643,7 @@ BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">;
 <p>A ship appears every half second, further right each time, but only every other one is on show. The rest are on the other screen. <code>flip</code> changes BC, so the x in C is saved around it. <strong>Try:</strong> remove <code>CALL flip</code> and nothing appears at all.</p>
 <h3 id="g27-erase-trail">The Classic Mistake</h3>
 <p>Move a ship down the screen: rub it out where it was, draw it where it is, show it. This is what worked with one screen.</p>
+<p class="filename">g27_erase_trail.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -7965,6 +7684,7 @@ BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">;
 <p>The ship leaves a trail. "Where it was" one frame ago is on the <em>other</em> screen. The screen we are drawing on still holds the ship from two frames ago. <strong>Try:</strong> remove <code>CALL erase_sprite</code>. Whole ships are left behind, which shows how little it was removing.</p>
 <h3 id="g27-erase-two">Remember Each Screen</h3>
 <p>Keep one old position for each screen, and use the one belonging to the screen being drawn on. Bit 7 of <code>screen_base</code> tells us which that is.</p>
+<p class="filename">g27_erase_two.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -8014,7 +7734,8 @@ BANKM <span class="directive">EQU</span> 0x5B5C          <span class="comment">;
     <span class="directive">END</span> 0x8000</code></pre>
 <p>One clean ship. It never flickers, however long the work takes, because nobody sees the screen while it is being changed. <strong>Try:</strong> remove <code>INC HL</code> in <code>old_place</code>, and the trail is back.</p>
 <h3 id="g27-main-loop">The Game Loop</h3>
-<p>With several ships, do the whole picture each time: erase them all, move them all, draw them all, wait for the frame, flip. Each ship is five bytes in a table: x, the step dx, y, and the old x on each screen. <code>IX</code> points at one ship, and <code>ADD IX, DE</code> moves on to the next (Chapter 9).</p>
+<p>With several ships, do the whole picture each time: erase them all, move them all, draw them all, wait for the frame, flip. Each ship is five bytes in a table: x, the step dx, y, and the old x on each screen. The index register <code>IX</code> (Chapters 8 and 10) points at one ship. <code>ADD IX, DE</code>, with the size of one ship in <code>DE</code>, moves on to the next.</p>
+<p class="filename">g27_main_loop.asm</p>
 <pre><code>SHIPS <span class="directive">EQU</span> 4               <span class="comment">; up to 12</span>
 RECORD <span class="directive">EQU</span> 5              <span class="comment">; bytes for each ship: x, dx, y, old x on each screen</span>
 
@@ -8117,6 +7838,7 @@ RECORD <span class="directive">EQU</span> 5              <span class="comment">;
 <p>Four ships drift from side to side, perfectly steady. This is the loop the game will use. <code>HALT</code> comes just before <code>flip</code>, so the swap happens while the television is at the top of the picture. <strong>Try:</strong> <code>SHIPS EQU 6</code>, then 8. With 8, a real 128K cannot do the work in one frame, so the ships move at half speed, though they still do not flicker.</p>
 <h3 id="g27-budget">How Much Fits in a Frame</h3>
 <p>Colour the border while working: red while erasing, blue while drawing, black when done. The height of the colours is time used out of the frame.</p>
+<p class="filename">g27_budget.asm</p>
 <pre><code>SHIPS <span class="directive">EQU</span> 6               <span class="comment">; up to 12</span>
 RECORD <span class="directive">EQU</span> 5              <span class="comment">; bytes for each ship: x, dx, y, old x on each screen</span>
 
@@ -8236,6 +7958,7 @@ RECORD <span class="directive">EQU</span> 5              <span class="comment">;
 <p>There is no <code>random()</code> and no list: we write both. The pay-off is a ship that looks as if it is flying.</p>
 <h3 id="g28-star-one">One Falling Star</h3>
 <p>A star is a single pixel. <code>scr_addr</code> finds its byte, and <code>x AND 7</code> says which bit: start with <code>0x80</code>, the leftmost, and rotate it right that many times. <code>XOR</code> puts it on the screen, and <code>XOR</code> again takes it off, leaving its neighbours alone, as in Chapter 24.</p>
+<p class="filename">g28_star_one.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0x47           <span class="comment">; bright white on black</span>
@@ -8287,6 +8010,7 @@ RECORD <span class="directive">EQU</span> 5              <span class="comment">;
 <p>A dot falls down the middle of the screen and comes back at the top, taking about four seconds. <code>draw_star</code> ends with <code>JP plot</code> instead of <code>CALL</code> and <code>RET</code>: <code>plot</code>'s own <code>RET</code> goes straight back to our caller. <strong>Try:</strong> a second <code>INC (HL)</code> under the first, and it falls twice as fast.</p>
 <h3 id="g28-star-table">Twenty Stars</h3>
 <p><code>plot</code> is finished, so it moves into <code>plot.asm</code>:</p>
+<p class="filename">plot.asm</p>
 <pre><code><span class="comment">; One pixel, from Chapter 28. Needs screen.asm or screen128.asm</span>
 
 <span class="comment">; flip the pixel at B = y, C = x    changes A, B, HL</span>
@@ -8305,6 +8029,7 @@ RECORD <span class="directive">EQU</span> 5              <span class="comment">;
     <span class="keyword">LD</span> (HL), A
     <span class="keyword">RET</span></code></pre>
 <p>Each star is two bytes, y and x, in a table. <code>IX</code> points at one, and the same routine moves whichever it is.</p>
+<p class="filename">g28_star_table.asm</p>
 <pre><code>STARS <span class="directive">EQU</span> 20
 RECORD <span class="directive">EQU</span> 2              <span class="comment">; bytes for each star: y, x</span>
 
@@ -8381,6 +8106,7 @@ RECORD <span class="directive">EQU</span> 2              <span class="comment">;
 <p>A sky of stars slides down. All twenty are rubbed out and redrawn just after <code>HALT</code>. That takes about 14,500 T-states, roughly as long as the television takes to reach the picture, so at worst a dot at the very top blinks for an instant. Two screens will cure even that. <strong>Try:</strong> <code>STARS EQU 5</code>.</p>
 <h3 id="g28-random">Scatter Them</h3>
 <p>Typing in positions is dull. A <strong>pseudo-random</strong> generator keeps a 16-bit number, the <em>seed</em>, and each time multiplies it by 5 and adds 1. <code>ADD HL, HL</code> twice makes four of it, and one more <code>ADD</code> makes five. The high byte jumps about well enough for stars. The same seed always gives the same sky.</p>
+<p class="filename">g28_random.asm</p>
 <pre><code>STARS <span class="directive">EQU</span> 20
 RECORD <span class="directive">EQU</span> 2              <span class="comment">; bytes for each star: y, x</span>
 
@@ -8473,6 +8199,7 @@ RECORD <span class="directive">EQU</span> 2              <span class="comment">;
 <p>A different, less tidy sky. Neighbouring numbers from such a simple sequence are related, so one is thrown away between x and y. <strong>Try:</strong> <code>seed: DEFW 0x1234</code> for another sky.</p>
 <h3 id="g28-parallax">Two Speeds</h3>
 <p><code>random</code> moves into <code>random.asm</code>:</p>
+<p class="filename">random.asm</p>
 <pre><code><span class="comment">; Pseudo-random numbers, from Chapter 28</span>
 
 <span class="comment">; out: A = a number from 0 to 255    changes DE, HL</span>
@@ -8490,6 +8217,7 @@ RECORD <span class="directive">EQU</span> 2              <span class="comment">;
 
 <span class="label">seed:</span> <span class="directive">DEFW</span> 0x5A3C</code></pre>
 <p>Give each star a third byte, its speed.</p>
+<p class="filename">g28_parallax.asm</p>
 <pre><code>STARS <span class="directive">EQU</span> 20
 RECORD <span class="directive">EQU</span> 3              <span class="comment">; bytes for each star: y, x, speed</span>
 
@@ -8574,6 +8302,7 @@ RECORD <span class="directive">EQU</span> 3              <span class="comment">;
 <p>Half the stars move twice as fast as the rest, and they seem to be nearer. This is <strong>parallax</strong>. <strong>Try:</strong> <code>AND 3</code> instead of <code>AND 1</code>, for four speeds.</p>
 <h3 id="comet-02">Milestone: Flying Through Space</h3>
 <p>Now put the pieces together: the keys from Chapter 22, the masked and animated ship from Chapter 26, the two screens from Chapter 27 and the stars. Each frame, on the hidden screen: rub out the ship and the stars, move everything, draw the stars, then draw the ship on top. Each thing remembers where it was on each screen.</p>
+<p class="filename">comet_02.asm</p>
 <pre><code>STARS <span class="directive">EQU</span> 20
 RECORD <span class="directive">EQU</span> 5              <span class="comment">; bytes for each star: y, x, speed, old y on each screen</span>
 
@@ -8802,6 +8531,7 @@ RECORD <span class="directive">EQU</span> 5              <span class="comment">;
 <p>An object is a few bytes, the list is a table of them, and a method is a routine that works on whatever <code>IX</code> points at. The number of objects is fixed, and each is marked in use or free.</p>
 <h3 id="g29-bullet-one">Fire One Bullet</h3>
 <p>A ship, a bullet and soon aliens all need the same care on two screens: rub out where they were drawn on <em>this</em> screen, move, draw, remember. So describe each as an <strong>object</strong> of 8 bytes, with <code>IX</code> pointing at it, and write that care once, in <code>objects.asm</code>:</p>
+<p class="filename">objects.asm</p>
 <pre><code><span class="comment">; Things that remember where they are on each screen, from Chapter 29. Needs screen128.asm</span>
 <span class="comment">; An object is 8 bytes, pointed at by IX:</span>
 <span class="comment">;   +0 in use?   +1 x   +2 y</span>
@@ -8843,6 +8573,7 @@ OBJECT <span class="directive">EQU</span> 8
     <span class="keyword">LD</span> (IX+6), B
     <span class="keyword">RET</span></code></pre>
 <p>The ship becomes the first object, in <code>player.asm</code>. It moves as in <code>comet_02</code>, but stops a little short of the top, to leave room for a bullet:</p>
+<p class="filename">player.asm</p>
 <pre><code><span class="comment">; The player&#x27;s ship as an object, from Chapter 29.</span>
 <span class="comment">; Needs objects.asm, masked.asm and fighter_sprite.asm</span>
 <span class="label">erase_ship:</span>
@@ -8897,6 +8628,7 @@ OBJECT <span class="directive">EQU</span> 8
 <span class="label">held:</span> <span class="directive">DEFB</span> 0
 <span class="label">ship:</span> <span class="directive">DEFB</span> 1, 116, 160, 0, 255, 0, 255, 0</code></pre>
 <p>Draw an 8x8 bullet in the Player Sprite Editor in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a>, name it <code>bullet</code>, turn <strong>Pre-shifts</strong> and <strong>Lookup Table</strong> on and <strong>Include Mask</strong> off, and export <code>bullet_sprite.asm</code>. The routines that use it go in <code>bullet.asm</code>:</p>
+<p class="filename">bullet.asm</p>
 <pre><code><span class="comment">; An 8x8 bullet at any x, from Chapter 29.</span>
 <span class="comment">; Needs objects.asm, screen128.asm and bullet_sprite.asm</span>
 
@@ -8957,6 +8689,7 @@ OBJECT <span class="directive">EQU</span> 8
     <span class="keyword">CALL</span> remember
     <span class="keyword">JP</span> draw_bullet</code></pre>
 <p>Now the program. A bullet starts just above the middle of the ship, if it is not already in use.</p>
+<p class="filename">g29_bullet_one.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -9012,6 +8745,7 @@ OBJECT <span class="directive">EQU</span> 8
 <p>Steer with O, P, Q and A, and press SPACE. A bullet appears above the ship and stays where it was fired. Pressing again does nothing: there is only one. <strong>Try:</strong> <code>SUB 24</code> instead of <code>SUB 8</code>.</p>
 <h3 id="g29-bullet-move">It Flies</h3>
 <p>Each frame, a bullet in use moves up 4 pixels. When it would pass the top, it is switched off and can be fired again.</p>
+<p class="filename">g29_bullet_move.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -9083,6 +8817,7 @@ OBJECT <span class="directive">EQU</span> 8
 <p>The bullet shoots up the screen. <strong>Try:</strong> <code>SUB 8</code> in <code>move_shot</code>, for a faster one.</p>
 <h3 id="g29-bullet-table">Several Bullets</h3>
 <p>A table holds six bullet objects. Firing looks for a free one; every other job is done to all of them in a loop.</p>
+<p class="filename">g29_bullet_table.asm</p>
 <pre><code>BULLETS <span class="directive">EQU</span> 6
 
     <span class="directive">ORG</span> 0x8000
@@ -9196,6 +8931,7 @@ OBJECT <span class="directive">EQU</span> 8
 <p>Holding SPACE fires one every frame. They are 4 pixels apart and 8 tall, so they join into a solid stick, then a gap while all six are in the air. <strong>Try:</strong> <code>BULLETS EQU 3</code>.</p>
 <h3 id="g29-fire-delay">Ration the Fire</h3>
 <p>Count frames since the last shot, and refuse to fire until enough have passed. The table and its loops are now settled, so they move into <code>shots.asm</code>:</p>
+<p class="filename">shots.asm</p>
 <pre><code><span class="comment">; A table of bullets, from Chapter 29. Needs bullet.asm</span>
 BULLETS <span class="directive">EQU</span> 6
 
@@ -9256,6 +8992,7 @@ BULLETS <span class="directive">EQU</span> 6
     <span class="directive">DEFB</span> 0, 0, 0, 0, 255, 0, 255, 0
     <span class="directive">DEFB</span> 0, 0, 0, 0, 255, 0, 255, 0</code></pre>
 
+<p class="filename">g29_fire_delay.asm</p>
 <pre><code>FIRE_DELAY <span class="directive">EQU</span> 10         <span class="comment">; frames between shots</span>
 
     <span class="directive">ORG</span> 0x8000
@@ -9330,6 +9067,7 @@ BULLETS <span class="directive">EQU</span> 6
 <p>Holding SPACE gives a neat line of shots, five a second. <strong>Try:</strong> <code>FIRE_DELAY EQU 25</code>.</p>
 <h3 id="g29-enemy-one">An Alien</h3>
 <p>An alien is one more object. Draw a 16x16 one, name it <code>alien</code>, turn <strong>Include Mask</strong>, <strong>Pre-shifts</strong> and <strong>Lookup Table</strong> on, and export <code>alien_sprite.asm</code>. Its draw routine finds the right copy and then borrows the row loop from <code>masked.asm</code>:</p>
+<p class="filename">alien.asm</p>
 <pre><code><span class="comment">; A 16x16 masked alien, from Chapter 29.</span>
 <span class="comment">; Needs objects.asm, masked.asm, screen128.asm and alien_sprite.asm</span>
 
@@ -9364,6 +9102,7 @@ BULLETS <span class="directive">EQU</span> 6
     <span class="keyword">CALL</span> remember
     <span class="keyword">JP</span> draw_alien</code></pre>
 
+<p class="filename">g29_enemy_one.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -9398,6 +9137,7 @@ BULLETS <span class="directive">EQU</span> 6
 <p>An alien drifts down the screen and comes back at the top. <strong>Try:</strong> a second <code>INC (IX+2)</code> in <code>drift</code>.</p>
 <h3 id="g29-enemy-table">Many Aliens</h3>
 <p>Five objects in a table, and the same three loops: rub out all, move all, draw all.</p>
+<p class="filename">g29_enemy_table.asm</p>
 <pre><code>ALIENS <span class="directive">EQU</span> 5
 
     <span class="directive">ORG</span> 0x8000
@@ -9461,7 +9201,8 @@ BULLETS <span class="directive">EQU</span> 6
     <span class="directive">END</span> 0x8000</code></pre>
 <p>Five aliens fall at different heights, still at 50 pictures a second. <strong>Try:</strong> <code>ALIENS EQU 2</code>.</p>
 <h3 id="g29-enemy-zigzag">Zigzag</h3>
-<p>A path can come from a table. <code>wave</code> holds 16 distances from the middle, some negative: adding 251 to a byte is the same as taking 5 away (Chapter 4). The spare byte at <code>+7</code> keeps each alien's middle, and its height says which step of the wave it is on.</p>
+<p>A path can come from a table. <code>wave</code> holds 16 distances from the middle, some negative: adding 251 to a byte is the same as taking 5 away (Chapter 3). The spare byte at <code>+7</code> keeps each alien's middle, and its height says which step of the wave it is on.</p>
+<p class="filename">g29_enemy_zigzag.asm</p>
 <pre><code>ALIENS <span class="directive">EQU</span> 5
 
     <span class="directive">ORG</span> 0x8000
@@ -9539,6 +9280,7 @@ BULLETS <span class="directive">EQU</span> 6
 <p>The aliens weave as they come down. <strong>Try:</strong> remove the <code>RRA</code> and they weave twice as fast.</p>
 <h3 id="g29-enemy-home">Coming For You</h3>
 <p>Compare the alien's x with the ship's. <code>CP</code> sets the carry flag if the ship is to the left, and Z if they are level.</p>
+<p class="filename">g29_enemy_home.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -9602,6 +9344,7 @@ BULLETS <span class="directive">EQU</span> 6
 <p>A collision is two subtractions and two comparisons. An explosion is an object with a timer.</p>
 <h3 id="g30-hit-point">Is a Point in a Box?</h3>
 <p>A game asks "did they touch?" by comparing numbers, not pictures. Start with one point, the middle of your ship, and one box, the 16x16 square round an alien. Subtract the box's left edge from the point's x: inside means a result from 0 to 15. A point to the left gives a negative result, which in a byte is a large number, so a single <code>CP 16</code> covers both sides.</p>
+<p class="filename">g30_hit_point.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -9656,6 +9399,7 @@ BULLETS <span class="directive">EQU</span> 6
 <p>Fly into the alien. The border turns red while the middle of your ship is inside its box. <strong>Try:</strong> <code>alien: DEFB 1, 40, 80</code>, to move it.</p>
 <h3 id="g30-hit-box">Do Two Boxes Overlap?</h3>
 <p>Two boxes of the same size overlap if they are less than one width apart, in either direction, and the same goes for height. Add <code>HITBOX-1</code> to the difference, and the near enough values become 0 to <code>2*HITBOX-2</code>, again tested with one <code>CP</code>.</p>
+<p class="filename">g30_hit_box.asm</p>
 <pre><code>HITBOX <span class="directive">EQU</span> 16                <span class="comment">; the width and height of a box</span>
 
     <span class="directive">ORG</span> 0x8000
@@ -9721,6 +9465,7 @@ BULLETS <span class="directive">EQU</span> 6
 <p>Now any touch of the two squares counts, even when the pictures themselves have not met. <strong>Try:</strong> <code>HITBOX EQU 4</code>.</p>
 <h3 id="g30-hit-fair">Be Fair</h3>
 <p>The corners of both pictures are empty. A player who is "hit" by empty space feels cheated, so use boxes smaller than the pictures.</p>
+<p class="filename">g30_hit_fair.asm</p>
 <pre><code>HITBOX <span class="directive">EQU</span> 10                <span class="comment">; smaller than the 16x16 pictures</span>
 
     <span class="directive">ORG</span> 0x8000
@@ -9786,6 +9531,7 @@ BULLETS <span class="directive">EQU</span> 6
 <p>You can now brush past. Only the number changed. <strong>Try:</strong> <code>HITBOX EQU 6</code>.</p>
 <h3 id="g30-bullets-enemies">Shoot Them</h3>
 <p>Every bullet in the air is checked against every living alien: a loop inside a loop, with <code>IX</code> walking the bullets and <code>HL</code> the aliens. A bullet is small, so the point-in-box test suits it.</p>
+<p class="filename">g30_bullets_enemies.asm</p>
 <pre><code>ALIENS     <span class="directive">EQU</span> 5
 FIRE_DELAY <span class="directive">EQU</span> 10
 
@@ -9959,6 +9705,7 @@ FIRE_DELAY <span class="directive">EQU</span> 10
 <p>Fire and fly from side to side. Each hit removes the alien and the bullet. <strong>Try:</strong> remove <code>LD (IX+0), 0 ; the bullet is used up</code>, for shots that go straight through.</p>
 <h3 id="g30-explode">Explosions</h3>
 <p>In the Player Sprite Editor in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a>, draw three 16x16 frames of an explosion, name the file <code>boom</code>, turn <strong>Include Mask</strong>, <strong>Pre-shifts</strong> and <strong>Lookup Table</strong> on, and export <code>boom_sprite.asm</code>. An object now has a third state: 2, exploding, with a count of frames left in <code>+7</code>. These routines go in <code>boom.asm</code>:</p>
+<p class="filename">boom.asm</p>
 <pre><code><span class="comment">; Explosions, from Chapter 30. Needs objects.asm, masked.asm, screen128.asm, alien.asm and boom_sprite.asm</span>
 <span class="comment">; an object with +0 = 2 is exploding, and +7 counts its frames down</span>
 BOOM_TIME <span class="directive">EQU</span> 12          <span class="comment">; 3 pictures, 4 frames each</span>
@@ -10012,6 +9759,7 @@ BOOM_TIME <span class="directive">EQU</span> 12          <span class="comment">;
     <span class="keyword">AND</span> 3                <span class="comment">; a new picture every 4</span>
     <span class="keyword">JP</span> draw_boom</code></pre>
 
+<p class="filename">g30_explode.asm</p>
 <pre><code>ALIENS     <span class="directive">EQU</span> 5
 FIRE_DELAY <span class="directive">EQU</span> 10
 
@@ -10196,6 +9944,7 @@ FIRE_DELAY <span class="directive">EQU</span> 10
 <p>A hit alien bursts, stops moving and is gone a quarter of a second later. <strong>Try:</strong> change <code>JP tick_boom</code> to <code>RET</code>, and the explosions never clear.</p>
 <h3 id="comet-03">Milestone: Shoot and Be Shot</h3>
 <p>Two more files finish the job. <code>stars.asm</code> is the starfield of <code>comet_02</code>:</p>
+<p class="filename">stars.asm</p>
 <pre><code><span class="comment">; The starfield of comet_02, as a file. Needs screen128.asm, plot.asm and random.asm</span>
 STARS     <span class="directive">EQU</span> 12
 STARSIZE  <span class="directive">EQU</span> 5           <span class="comment">; y, x, speed, old y on each screen</span>
@@ -10288,6 +10037,7 @@ STARSIZE  <span class="directive">EQU</span> 5           <span class="comment">;
 
 <span class="label">stars:</span> <span class="directive">DEFS</span> STARS * STARSIZE</code></pre>
 <p><code>hits.asm</code> holds the aliens, the bullet test from above, and a box test against your ship:</p>
+<p class="filename">hits.asm</p>
 <pre><code><span class="comment">; The aliens of comet_03, and what hits what, from Chapter 30.</span>
 <span class="comment">; Needs objects.asm, shots.asm and boom.asm</span>
 ALIENS <span class="directive">EQU</span> 3             <span class="comment">; a fourth would not fit in one frame</span>
@@ -10389,6 +10139,7 @@ HITBOX    <span class="directive">EQU</span> 10             <span class="comment
     <span class="directive">DEFB</span> 1, 110, 90, 0, 255, 0, 255, 0
     <span class="directive">DEFB</span> 1, 190, 40, 0, 255, 0, 255, 0</code></pre>
 
+<p class="filename">comet_03.asm</p>
 <pre><code>FIRE_DELAY <span class="directive">EQU</span> 10
 
     <span class="directive">ORG</span> 0x8000
@@ -10547,7 +10298,7 @@ HITBOX    <span class="directive">EQU</span> 10             <span class="comment
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>Stars, your ship, bullets, aliens and explosions, all at 50 pictures a second. Shoot the aliens; new ones arrive at the top. Let one touch you and you both blow up, and a new ship appears.</p>
-<p>There are only three aliens for a reason. Rubbing out and drawing one masked 16x16 sprite costs over 8,000 T-states, and a 128K slows the Z80 further while it writes to a screen. With a fourth, about three frames in four ran late. <strong>Try:</strong> <code>FIRE_DELAY EQU 20</code>.</p>
+<p>Earlier programs had five aliens, but the game has only three, because it has stars to move and draw as well as the ship and bullets. Rubbing out and drawing one masked 16x16 sprite costs over 8,000 T-states, and a 128K slows the Z80 further while it writes to a screen. With a fourth, about three frames in four ran late. <strong>Try:</strong> <code>FIRE_DELAY EQU 20</code>.</p>
 </section>
 
 
@@ -10560,7 +10311,8 @@ HITBOX    <span class="directive">EQU</span> 10             <span class="comment
 <h2 id="in-z80-assembly-31">In Z80 Assembly on the ZX Spectrum</h2>
 <p>There is no sound file. You tell the sound chip which pitch and how loud, and change those numbers over time.</p>
 <h3 id="g31-ay-note">One Steady Tone</h3>
-<p>The 128K has a second sound chip, the AY-3-8912, with three tone channels, A, B and C. Unlike <code>BEEP</code>, it makes the sound by itself while the Z80 does other work. You control it through registers: write the register's number to port <code>0xFFFD</code>, then its value to port <code>0xBFFD</code>. Registers 0 and 1 set the pitch of channel A (a smaller number is a higher note), register 7 is the mixer, and register 8 is the volume.</p>
+<p>As well as the beeper, the 128K has a sound chip, the AY-3-8912, with three tone channels, A, B and C. Unlike <code>BEEP</code>, it makes the sound by itself while the Z80 does other work. You control it through registers: write the register's number to port <code>0xFFFD</code>, then its value to port <code>0xBFFD</code>. Registers 0 and 1 set the pitch of channel A (a smaller number is a higher note), register 7 is the mixer, and register 8 is the volume.</p>
+<p class="filename">g31_ay_note.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> BC, 0xFFFD        <span class="comment">; choose a register</span>
@@ -10593,6 +10345,7 @@ HITBOX    <span class="directive">EQU</span> 10             <span class="comment
 <p>You hear a steady A, and it carries on after the program has ended: nobody told the chip to stop. Reset the Spectrum for silence. Fuse must have sound turned on. <strong>Try:</strong> <code>LD A, 126</code> for the pitch, one octave up.</p>
 <h3 id="g31-ay-write">A Routine to Write a Register</h3>
 <p>Four writes made a lot of repeated lines. Put them in a routine, in a file of its own, <code>ay.asm</code>:</p>
+<p class="filename">ay.asm</p>
 <pre><code><span class="comment">; The AY sound chip of the 128K, from Chapter 31</span>
 AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; choose a register here</span>
 
@@ -10604,6 +10357,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
     <span class="keyword">OUT</span> (C), E
     <span class="keyword">RET</span></code></pre>
 
+<p class="filename">g31_ay_write.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0
@@ -10625,6 +10379,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>The same tone, in half the lines. <strong>Try:</strong> <code>LD E, 15</code> to <code>LD E, 8</code>, which is quieter.</p>
 <h3 id="g31-ay-off">Stop the Noise</h3>
 <p>A volume of 0 silences a channel. To hear the note for a second first, wait 50 frames with <code>HALT</code>.</p>
+<p class="filename">g31_ay_off.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 0
@@ -10657,6 +10412,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>One second of tone, then silence. Every program from here on turns its sound off. <strong>Try:</strong> <code>LD B, 150</code>.</p>
 <h3 id="g31-ay-pitch">Play a Scale</h3>
 <p>The pitch number is a 12-bit value: 1773400 / (16 x frequency). Middle C needs 424, which does not fit in one byte, so it is split between registers 0 and 1.</p>
+<p class="filename">g31_ay_pitch.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 7
@@ -10699,6 +10455,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>Eight notes, about a quarter of a second each. <strong>Try:</strong> <code>LD B, 6</code> for twice the speed.</p>
 <h3 id="g31-ay-channels">Three Notes at Once</h3>
 <p>Registers 2 and 3 set the pitch of channel B, and 4 and 5 channel C. Their volumes are 9 and 10. With this many to set, a list of register and value pairs is shorter than code.</p>
+<p class="filename">g31_ay_channels.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> HL, chord
@@ -10741,6 +10498,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>A C major chord for two seconds. <strong>Try:</strong> <code>DEFB 2, 100, 3, 1</code> for channel B, which turns it into C minor.</p>
 <h3 id="g31-ay-noise">Noise</h3>
 <p>The chip can also make noise, the raw material of explosions, engines and drums. Register 6 sets its pitch from 0 to 31, and bits 3 to 5 of the mixer switch it on for A, B and C.</p>
+<p class="filename">g31_ay_noise.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 6
@@ -10770,6 +10528,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>A second of hiss. <strong>Try:</strong> <code>LD E, 2</code> for the noise pitch.</p>
 <h3 id="g31-sfx-laser">A Laser</h3>
 <p>A game cannot wait in <code>pause</code> while a sound plays. Instead, keep a count of how long the sound has left, and each frame do one small step: <code>sfx_tick</code> takes a few hundred T-states and returns. Here it lowers the pitch and volume together. The red square stands in for your game.</p>
+<p class="filename">g31_sfx_laser.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
 <span class="label">main:</span>
@@ -10844,6 +10603,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>Press Space. The square does not pause while the laser plays. <strong>Try:</strong> change <code>CPL</code> in <code>sfx_tick</code> to <code>NOP</code>, and the pitch rises instead.</p>
 <h3 id="g31-sfx-boom">An Explosion</h3>
 <p>The same shape of code with noise in place of a tone: the noise gets deeper as the volume falls.</p>
+<p class="filename">g31_sfx_boom.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
 <span class="label">main:</span>
@@ -10924,6 +10684,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>Music is the sound effect idea carried further: a list of numbers, and a routine that does one frame of it at a time.</p>
 <h3 id="g32-tune-table">A Tune in a Table</h3>
 <p>A tune is a list of notes, each with a pitch and a length. A pitch of 0 marks the end.</p>
+<p class="filename">g32_tune_table.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 7
@@ -11003,6 +10764,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>Sixteen notes, about four seconds, and then the program ends. It can do nothing else while it plays. <strong>Try:</strong> change the first <code>DEFW 252</code> to <code>DEFW 126</code>.</p>
 <h3 id="g32-tune-frame">A Frame at a Time</h3>
 <p>To play music while a game runs, call a routine once a frame. It counts down the current note and moves on when the count reaches 0, then returns at once. The thing that moves is in its own file, <code>square.asm</code>:</p>
+<p class="filename">square.asm</p>
 <pre><code><span class="comment">; A red square crossing row 12, from Chapter 32: something that must not stop for the music</span>
 <span class="label">move_square:</span>             <span class="comment">; call once a frame</span>
     <span class="keyword">LD</span> HL, ticks
@@ -11025,6 +10787,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <span class="label">ticks:</span>  <span class="directive">DEFB</span> 0
 <span class="label">square:</span> <span class="directive">DEFW</span> 0x5980      <span class="comment">; colour of row 12, column 0</span></code></pre>
 
+<p class="filename">g32_tune_frame.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">LD</span> A, 7
@@ -11124,6 +10887,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>Press <strong>Export Library</strong> to get the tune and its player as one file to <code>INCLUDE</code>. The programs below use a tune exported under the name <code>theme</code>, so the file is <code>theme_lib.asm</code>. It is in <code>lib/</code> with the book's other files, too long to print here. Yours will work the same way if you give it that name.</p>
 <h3 id="g32-zxe-play">Play Your Tune</h3>
 <p>The library gives your program two routines to start with: <code>music_init</code> once, and <code>music_tick</code> every frame. Include it after your own code.</p>
+<p class="filename">g32_zxe_play.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> music_init
@@ -11140,6 +10904,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>A melody and a bass line on channels A and B, four parts of about four seconds each, round and round. <strong>Try:</strong> call <code>music_tick</code> twice in the loop for double speed.</p>
 <h3 id="g32-music-sfx">Lend a Channel to a Sound Effect</h3>
 <p>A game needs music and explosions at once. <code>music_lend</code> takes a channel away from the player, <code>music_sfx_mixer</code> says whether you want tone (1), noise (2) or both (3) on it, and <code>music_return</code> gives it back. While you have it, write its registers with <code>music_ay_write</code>, which is the library's own <code>ay_write</code>.</p>
+<p class="filename">g32_music_sfx.asm</p>
 <pre><code>CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 0 = A, 1 = B, 2 = C</span>
 
     <span class="directive">ORG</span> 0x8000
@@ -11202,6 +10967,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>Press Space for the explosion on channel C. The tune carries on. <strong>Try:</strong> <code>CHANNEL EQU 0</code>, which borrows the melody's channel instead.</p>
 <h3 id="g32-drums">Drums</h3>
 <p>A drum is an instrument with noise and a short, fast-falling volume. Three of them make a kit: a deep one for the kick, a middle one for the snare and a high, very short one for a hi-hat. Put them on channel C in the editor and export again, here as <code>beat_lib.asm</code>. The code does not change.</p>
+<p class="filename">g32_drums.asm</p>
 <pre><code>CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 0 = A, 1 = B, 2 = C</span>
 
     <span class="directive">ORG</span> 0x8000
@@ -11264,6 +11030,7 @@ AY_SEL <span class="directive">EQU</span> 0xFFFD        <span class="comment">; 
 <p>The same tune with a beat. Press Space: the explosion takes the drums' channel, and they come back when it ends. That is why the drums go on the channel you lend. <strong>Try:</strong> include <code>theme_lib.asm</code> instead.</p>
 <h3 id="comet-04">Milestone: Sound and Music</h3>
 <p>Put the music and two effects into the game. Both effects borrow channel C from the drums, with one rule: a laser never cuts an explosion short. That is <code>sfx.asm</code>:</p>
+<p class="filename">sfx.asm</p>
 <pre><code><span class="comment">; The game&#x27;s two sound effects, from Chapter 32. Both borrow one channel from the music</span>
 CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; C, where the drums are</span>
 
@@ -11336,6 +11103,7 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
 <span class="label">sfx_time:</span> <span class="directive">DEFB</span> 0         <span class="comment">; frames left</span>
 <span class="label">sfx_kind:</span> <span class="directive">DEFB</span> 0         <span class="comment">; 0 none, 1 laser, 2 explosion</span></code></pre>
 <p>There is a problem. <code>music_tick</code> takes about 2,600 T-states, sometimes over 5,000, and <code>comet_03</code> had almost none to spare. Something must get faster. The biggest job is drawing masked sprites, and the Chapter 26 routine does a <code>CALL</code>, a <code>PUSH</code>, a <code>POP</code> and a <code>RET</code> for every one of the 48 bytes of a sprite. Writing the three bytes of a row out in line saves about 2,000 T-states per sprite. It is longer and draws exactly the same picture, and it is called <code>masked_fast.asm</code>:</p>
+<p class="filename">masked_fast.asm</p>
 <pre><code><span class="comment">; masked.asm of Chapter 26, faster, from Chapter 32: include this one instead. The three</span>
 <span class="comment">; bytes of a row are written out, not CALLed. Needs screen128.asm and fighter_sprite.asm</span>
 
@@ -11408,6 +11176,7 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
     <span class="keyword">DJNZ</span> erase3
     <span class="keyword">RET</span></code></pre>
 
+<p class="filename">comet_04.asm</p>
 <pre><code>FIRE_DELAY <span class="directive">EQU</span> 10
 
     <span class="directive">ORG</span> 0x8000
@@ -11591,7 +11360,7 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
     <span class="directive">INCLUDE</span> <span class="string">&quot;beat_lib.asm&quot;</span>
 
     <span class="directive">END</span> 0x8000</code></pre>
-<p>The game of <code>comet_03</code> with a tune, drums, a laser and explosions, still at 50 pictures a second. <strong>Try:</strong> include <code>masked.asm</code> instead of <code>masked_fast.asm</code>: the game now misses a frame now and then.</p>
+<p>The game of <code>comet_03</code> with a tune, drums, a laser and explosions, still at 50 pictures a second. <strong>Try:</strong> include <code>masked.asm</code> instead of <code>masked_fast.asm</code>: the game then misses a frame from time to time.</p>
 </section>
 
 
@@ -11605,6 +11374,7 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
 <p>Numbers have to be turned into shapes by hand, and a "scene" is a routine that loops until it is time to leave.</p>
 <h3 id="g33-score-rom">Print a Number</h3>
 <p>The ROM has a routine that prints the number in <code>BC</code>, at address 6683. It is what BASIC uses for line numbers, so it works up to 9999.</p>
+<p class="filename">g33_score_rom.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF          <span class="comment">; clear the screen</span>
@@ -11620,6 +11390,7 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
 <p><code>1250</code> at the top left. <strong>Try:</strong> <code>DEFW 9999</code>.</p>
 <h3 id="g33-score-digits">Keep the Score as Digits</h3>
 <p>A game score grows past 9999, and it has to be shown often. Keep it as six characters, ready to print, and add to one digit at a time, carrying to the left as you would on paper.</p>
+<p class="filename">g33_score_digits.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> 0x0DAF
@@ -11663,6 +11434,7 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
 <p><code>001750</code>: 25 lots of 70. <strong>Try:</strong> <code>LD B, 9</code>, for 90 points each.</p>
 <h3 id="g33-font">Your Own Font</h3>
 <p>In the Charset Editor in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a>, draw the characters you need and press its <code>.chr</code> export. The file is 768 bytes: 96 characters of 8 bytes, starting with the space. <code>INCBIN</code> puts it into your program. To draw a character, copy its 8 bytes to 8 pixel lines of one square, which is just <code>INC H</code> each time. This is <code>font.asm</code>; <code>comet.chr</code> is the book's font, in <code>lib/</code>:</p>
+<p class="filename">font.asm</p>
 <pre><code><span class="comment">; Text without the ROM, from Chapter 33. Needs screen128.asm and comet.chr</span>
 <span class="comment">; comet.chr holds 96 characters, 8 bytes each, starting with the space</span>
 
@@ -11714,6 +11486,7 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
 <span class="label">font:</span>
     INCBIN <span class="string">&quot;comet.chr&quot;</span></code></pre>
 
+<p class="filename">g33_font.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -11741,6 +11514,7 @@ CHANNEL <span class="directive">EQU</span> 2            <span class="comment">; 
 <p>Two lines in the new font. <strong>Try:</strong> <code>"HELLO ZX!"</code>.</p>
 <h3 id="g33-panel">A Panel</h3>
 <p>Columns 24 to 31 become a panel, and the game keeps to the other 24. The ship must stop sooner, and only one number is redrawn each frame, so that the panel costs the game very little. This is <code>panel.asm</code>:</p>
+<p class="filename">panel.asm</p>
 <pre><code><span class="comment">; The panel to the right of the play area, from Chapter 33.</span>
 <span class="comment">; Needs font.asm, screen128.asm and player.asm</span>
 PANEL     <span class="directive">EQU</span> 24         <span class="comment">; the play area is columns 0 to 23</span>
@@ -11831,6 +11605,7 @@ SHIPEDGE  <span class="directive">EQU</span> 174        <span class="comment">; 
 <span class="label">score:</span> DEFM <span class="string">&quot;000000&quot;</span>
 <span class="label">lives:</span> <span class="directive">DEFB</span> 3</code></pre>
 
+<p class="filename">g33_panel.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -11862,6 +11637,7 @@ SHIPEDGE  <span class="directive">EQU</span> 174        <span class="comment">; 
 <p>Fly right: the ship stops at the line. <strong>Try:</strong> <code>LD (HL), 0x45</code> in <code>panel.asm</code>, for a cyan panel.</p>
 <h3 id="g33-lives">Lives</h3>
 <p>A crash costs a life. Without a pause the next frame would cost another, so the ship is safe for 100 frames, and flashes to show it. <code>game.asm</code> holds one frame of the game:</p>
+<p class="filename">game.asm</p>
 <pre><code><span class="comment">; One life after another, from Chapter 33.</span>
 <span class="comment">; Needs panel.asm, player.asm and alien.asm</span>
 SAFETIME  <span class="directive">EQU</span> 100        <span class="comment">; frames of safety after losing a life</span>
@@ -11994,6 +11770,7 @@ NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; 
 <span class="label">game_over_words:</span> DEFM <span class="string">&quot;GAME OVER&quot;</span>
                  <span class="directive">DEFB</span> 0</code></pre>
 
+<p class="filename">g33_lives.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> new_game
@@ -12026,6 +11803,7 @@ NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; 
 <p>An alien falls on the ship every few seconds; dodge it with the keys. Each one that gets past scores 100. After three crashes it says <code>GAME OVER</code>. <strong>Try:</strong> <code>SAFETIME  EQU 250</code> in <code>game.asm</code>.</p>
 <h3 id="g33-title">A Title Picture</h3>
 <p>Draw a picture in the Scene Editor in <a href="https://zx-editor.vercel.app/" target="_blank">zx-editor</a> and press its <code>.scr</code> export. The file is the screen itself, 6912 bytes of pixels and colours, so showing it is one <code>LDIR</code>. The book's is <code>lib/title.scr</code>.</p>
+<p class="filename">g33_title.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">XOR</span> A
@@ -12044,6 +11822,7 @@ NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; 
 <p>The title screen. <strong>Try:</strong> <code>LD BC, 6144</code>, which copies the pixels without the colours.</p>
 <h3 id="g33-wait-fire">Wait for Fire</h3>
 <p>"Wait until fire is pressed" is not enough: a player still holding fire from the last game would skip the title at once. Wait for it to be let go first.</p>
+<p class="filename">g33_wait_fire.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">XOR</span> A
@@ -12073,6 +11852,7 @@ NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; 
 <p>The title stays until you press Space, then the screen clears. <strong>Try:</strong> remove <code>JR NZ, release</code>, and hold Space while it loads.</p>
 <h3 id="g33-states">Title, Play, Game Over</h3>
 <p>A game is a few screens in a circle. Each is a routine, and <code>new_game</code> puts every number back before play starts. The title screen is now a file, <code>title.asm</code>:</p>
+<p class="filename">title.asm</p>
 <pre><code><span class="comment">; The title screen, from Chapter 33. Needs screen128.asm, input.asm and title.scr</span>
 
 <span class="comment">; show the title picture, and wait for a new press of fire</span>
@@ -12100,6 +11880,7 @@ NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; 
 <span class="label">title_scr:</span>
     INCBIN <span class="string">&quot;title.scr&quot;</span></code></pre>
 
+<p class="filename">g33_states.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -12143,6 +11924,7 @@ NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; 
 <p>Press Space to play, lose three lives, and you are back at the title. <strong>Try:</strong> <code>LD B, 50</code> for a shorter game over.</p>
 <h3 id="g33-hiscore">Best Score</h3>
 <p>Because the score is characters, comparing two is easy: walk from the left until a digit differs.</p>
+<p class="filename">g33_hiscore.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -12236,6 +12018,7 @@ NEARBY    <span class="directive">EQU</span> 10         <span class="comment">; 
 <p>A level is a list of bytes, and a routine that reads three of them when a timer runs out.</p>
 <h3 id="g34-wave-timer">An Enemy Every So Often</h3>
 <p>So far the aliens have all been there from the start. Now keep a few places for them, all empty, and let a timer fill one every 50 frames. An alien that leaves the bottom of the screen frees its place for another.</p>
+<p class="filename">g34_wave_timer.asm</p>
 <pre><code>ALIENS  <span class="directive">EQU</span> 4            <span class="comment">; how many can be on screen</span>
 WAVEGAP <span class="directive">EQU</span> 50           <span class="comment">; frames between arrivals</span>
 
@@ -12319,7 +12102,8 @@ WAVEGAP <span class="directive">EQU</span> 50           <span class="comment">; 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>Aliens keep arriving at random places. <strong>Try:</strong> <code>WAVEGAP EQU 80</code>.</p>
 <h3 id="g34-wave-script">Levels as Data</h3>
-<p>Random arrivals feel shapeless. A level designer decides what comes when. Write that down as a table of three bytes for each arrival: how many frames to wait, what kind of enemy, and where. A delay of 0 ends the level, which starts again. The code that reads the table is <code>waves.asm</code>:</p>
+<p>Random arrivals feel shapeless. A level designer decides what comes when. Write that down as a table of three bytes for each arrival: how many frames to wait, what kind of enemy, and where. A delay of 0 ends the level, which starts again. Type 1 falls straight down and type 2 weaves as it falls. Type 0 brings nothing, so its delay is just a pause. The code that reads the table is <code>waves.asm</code>:</p>
+<p class="filename">waves.asm</p>
 <pre><code><span class="comment">; Enemies from a level table, from Chapter 34. Needs objects.asm and alien.asm, and from your</span>
 <span class="comment">; program: ALIENS, aliens, level, FORMATION, FIRSTSPEED and TOPSPEED</span>
 SPACING <span class="directive">EQU</span> 32           <span class="comment">; pixels between the ships of a formation</span>
@@ -12467,6 +12251,7 @@ SPACING <span class="directive">EQU</span> 32           <span class="comment">; 
 <span class="label">wave_wait:</span> <span class="directive">DEFB</span> 0        <span class="comment">; frames until it comes</span>
 <span class="label">speed:</span>     <span class="directive">DEFB</span> 1        <span class="comment">; lines a frame</span></code></pre>
 
+<p class="filename">g34_wave_script.asm</p>
 <pre><code>ALIENS     <span class="directive">EQU</span> 4
 FORMATION  <span class="directive">EQU</span> 1
 FIRSTSPEED <span class="directive">EQU</span> 1
@@ -12507,6 +12292,7 @@ TOPSPEED   <span class="directive">EQU</span> 1
 <p>Two aliens that fall straight and two that weave, in the same order every time. <strong>Try:</strong> change <code>DEFB 25, 1, 64</code> to <code>DEFB 25, 1, 150</code>.</p>
 <h3 id="g34-formation">A Formation</h3>
 <p>One entry can bring a whole line of ships: bit 7 of the type says so, and <code>FORMATION</code> says how many.</p>
+<p class="filename">g34_formation.asm</p>
 <pre><code>ALIENS     <span class="directive">EQU</span> 5
 FORMATION  <span class="directive">EQU</span> 5
 FIRSTSPEED <span class="directive">EQU</span> 1
@@ -12545,6 +12331,7 @@ TOPSPEED   <span class="directive">EQU</span> 1
 <p>Five abreast, then five that weave together. <strong>Try:</strong> <code>FORMATION  EQU 3</code>.</p>
 <h3 id="g34-harder">Harder Each Time</h3>
 <p>When the level ends, <code>harder</code> adds 1 to the speed, up to <code>TOPSPEED</code>. The level itself is now a file, <code>level.asm</code>:</p>
+<p class="filename">level.asm</p>
 <pre><code><span class="comment">; The level: delay in frames, type, x. A delay of 0 ends it. Type 0 nothing, 1 falls, 2 weaves, +128 formation</span>
 <span class="label">level:</span>
     <span class="directive">DEFB</span> 30, 1, 24
@@ -12559,6 +12346,7 @@ TOPSPEED   <span class="directive">EQU</span> 1
     <span class="directive">DEFB</span> 120, 0, 0       <span class="comment">; a pause before it starts again</span>
     <span class="directive">DEFB</span> 0</code></pre>
 
+<p class="filename">g34_harder.asm</p>
 <pre><code>ALIENS     <span class="directive">EQU</span> 5
 FORMATION  <span class="directive">EQU</span> 3
 FIRSTSPEED <span class="directive">EQU</span> 1
@@ -12592,9 +12380,10 @@ TOPSPEED   <span class="directive">EQU</span> 3
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>The border shows the speed: blue, then red, then magenta. <strong>Try:</strong> <code>TOPSPEED   EQU 2</code>.</p>
-<h3 id="g34-tuning">All the Numbers in One Place</h3>
-<p>You will change how the game plays many times. Keep every number you might change in one file, <code>tuning.asm</code>, with a name and a comment:</p>
-<pre><code><span class="comment">; All the game&#x27;s numbers in one place, from Chapter 34</span>
+<h3 id="g34-tuning">Tuning in One Place</h3>
+<p>You will change how the game plays many times. Keep the numbers you are most likely to change in one file, <code>tuning.asm</code>, each with a name and a comment:</p>
+<p class="filename">tuning.asm</p>
+<pre><code><span class="comment">; The numbers you will change most, from Chapter 34</span>
 FORMATION   <span class="directive">EQU</span> 3        <span class="comment">; ships in a formation</span>
 FIRSTSPEED  <span class="directive">EQU</span> 1        <span class="comment">; lines a frame at the start</span>
 TOPSPEED    <span class="directive">EQU</span> 3        <span class="comment">; and at most</span>
@@ -12603,6 +12392,7 @@ START_LIVES <span class="directive">EQU</span> 3
 SAFETIME    <span class="directive">EQU</span> 100      <span class="comment">; frames of safety after losing a life</span>
 POINTS      <span class="directive">EQU</span> 5        <span class="comment">; tens of points for each alien</span></code></pre>
 
+<p class="filename">g34_tuning.asm</p>
 <pre><code>ALIENS <span class="directive">EQU</span> 5
 
     <span class="directive">ORG</span> 0x8000
@@ -12634,9 +12424,11 @@ POINTS      <span class="directive">EQU</span> 5        <span class="comment">; 
 
     <span class="directive">END</span> 0x8000</code></pre>
 <p>The same as before, now tuned from one place. <strong>Try:</strong> <code>FIRSTSPEED  EQU 2</code> in <code>tuning.asm</code>.</p>
+<p>Other numbers stay with the code they belong to: <code>ALIENS</code> and <code>HITBOX</code> in <code>hits.asm</code>, <code>STARS</code> in <code>stars.asm</code>, <code>BULLETS</code> in <code>shots.asm</code> and <code>SPACING</code> in <code>waves.asm</code>. Raising the number of aliens or stars costs time in every frame.</p>
 <h3 id="comet-05">Milestone: Comet Run</h3>
 <p>Everything comes together: the title, the waves, shooting, lives, the panel, the best score, the music and the effects.</p>
 <p>One thing does not fit. A program here has the 16K from <code>0x8000</code> to <code>0xBFFF</code>, and the game with a title picture of 6,912 bytes would be over. The 128K has more memory, in banks that appear at <code>0xC000</code>. <code>DEFS 0xC000 - $</code> pads the program up to there, and the tape loads the picture into bank 0. To show it, page bank 0 in, copy it to the screen at <code>0x4000</code>, and put bank 7 back. This is <code>title_bank.asm</code>:</p>
+<p class="filename">title_bank.asm</p>
 <pre><code><span class="comment">; The title screen, from Chapter 34, with the picture kept in RAM bank 0 at 0xC000.</span>
 <span class="comment">; Needs screen128.asm and input.asm. Your program must put title.scr at 0xC000</span>
 title_scr <span class="directive">EQU</span> 0xC000
@@ -12667,6 +12459,7 @@ title_scr <span class="directive">EQU</span> 0xC000
     <span class="keyword">JR</span> Z, press
     <span class="keyword">RET</span></code></pre>
 
+<p class="filename">comet_05.asm</p>
 <pre><code>    <span class="directive">ORG</span> 0x8000
 
     <span class="keyword">CALL</span> double_init
@@ -13024,7 +12817,7 @@ title_scr <span class="directive">EQU</span> 0xC000
 <h3 id="next-faster-drawing">Faster Drawing</h3>
 <p>Drawing is where the time goes. You have already met one cure: <code>masked_fast.asm</code> writes a row out in line instead of looping or calling. You can go further and unroll all 16 rows, at the cost of memory. The fastest tricks point the stack at the screen and use <code>PUSH</code> and <code>POP</code> to move two bytes at a time. An interrupt would then write into your picture, so interrupts must be off while you do it. Measure before and after with the border, as in Chapter 27, and check on a real 128K or in Fuse, because some emulators do not slow the Z80 down when it writes to the screen.</p>
 <h3 id="next-bosses">Bosses and Power-Ups</h3>
-<p>Both fit the tables you already have. A boss is an enemy with a hit count instead of dying at once, and bigger art from the Player Sprite Editor. A power-up is an object that falls like an enemy, but when it touches the ship it changes a number in <code>tuning.asm</code>'s list, such as the fire delay, which you would move from an <code>EQU</code> to a byte in memory. Watch the frame budget: a bigger sprite costs more to draw, so a boss may need to arrive alone.</p>
+<p>Both fit the tables you already have. A boss is an enemy that takes several hits: give it a hit count, and bigger art from the Player Sprite Editor. A power-up is an object that falls like an enemy, but when it touches the ship it changes a number in <code>tuning.asm</code>'s list, such as the fire delay, which you would move from an <code>EQU</code> to a byte in memory. Watch the frame budget: a bigger sprite costs more to draw, so a boss may need to arrive alone.</p>
 <h3 id="next-keys">Keys the Player Chooses</h3>
 <p><code>input.asm</code> reads fixed keys. To let the player choose, keep a port and a bit mask for each control in a table, and have the title screen ask for each one in turn: read the eight keyboard rows until a bit goes to 0, then store that row and bit.</p>
 <h3 id="next-ay">More from the Sound Chip</h3>
