@@ -1,8 +1,8 @@
 # Intent: a "Graphics and Games" section for the beginners guide
 
 Status: **draft for review**. Phase 0.1 (`zx-editor`) and
-0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 and 28 are written, in `lib/g17_*` to
-`lib/g28_*`, `lib/comet_01.asm`, `lib/comet_02.asm` and the book.
+0.2 (128K tooling) and 0.3 (experiments) are done. Parts A to C and chapters 27 to 29 are written, in `lib/g17_*` to
+`lib/g29_*`, `lib/comet_01.asm`, `lib/comet_02.asm` and the book.
 
 ## Goal
 
@@ -1019,6 +1019,9 @@ go_left:
         dec (ix+1)
 level:
 ```
+
+(Chapter 29 calls its enemies aliens. Moving things are 8-byte "objects" that remember where they were drawn on
+each screen: `lib/objects.asm`.)
 
 ## Chapter 30: Collisions and explosions
 

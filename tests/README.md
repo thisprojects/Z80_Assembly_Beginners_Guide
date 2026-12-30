@@ -27,7 +27,7 @@ The bug-hunt programs are loaded through the BASIC loader produced by `--tapbas`
 depends on it. The ROM's tape-reading routine is replaced, so real tape loading is not covered.
 
 Not covered: frequencies, memory contention (so timings are approximate), tape loading, and the order of
-lines within fragment listings. `lib/ship_data.asm`, `lib/ship_sprite.asm` and `lib/fighter_sprite.asm` are compared with the editor's exporters by
+lines within fragment listings. `lib/ship_data.asm` and the `lib/*_sprite.asm` files are compared with the editor's exporters by
 `zxe/__tests__/asm/guide.test.ts` in `zx-editor`.
 
 ## The Fuse check

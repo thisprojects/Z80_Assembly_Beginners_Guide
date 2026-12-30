@@ -293,8 +293,10 @@ PROGRAMS = ['colour', 'first', 'example1', 'variables', 'conditionals', 'loops',
             'shifts', 'cond_calls', 'sixteen_bit', 'jump_table', 'block_ops', 'stack_params', 'error_codes', 'string_tools', 'wide_add', 'letter_case', 'count_bits', 'average', 'debug_bug', 'debug_bug_fixed', 'debug_bug_probe', 'arithmetic',
             'signed_overflow', 'mul8', 'bcd_add', 'hex_digit_daa', 'inline_param', 'queue', 'linked_list', 'parity', 'sort', 'list_add', 'array_stats', 'checksum',
             'string_length', 'string_compare', 'frame_wait', 'im2_tick', 'delay', 'key_scan', 'bitbang_tx', 'debug_table_bug', 'debug_table_bug_fixed', 'reg_dump', 'asm_tips', 'div8', 'array_append', 'ascii_digit', 'double_it', 'add_numbers', 'debug_loop', 'structures',
-            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02']
-ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': (), 'screen128': (), 'plot': ('screen',), 'random': ()}
+            'g17_border_red', 'g17_border_return', 'g17_border_rom', 'g17_border_cycle', 'g17_border_slow', 'g18_cls_blue', 'g18_attr_byte', 'g18_attr_row', 'g18_attr_fill', 'g18_attr_xy', 'g18_colour_bits', 'g19_print_char', 'g19_print_at', 'g19_print_ink', 'g19_udg_one', 'g19_udg_xy', 'g19_udg_big', 'g19_zxe_udg', 'g20_plot_one', 'g20_plot_line', 'g20_plot_sprite_row', 'g20_plot_sprite', 'g20_plot_slow', 'g21_move_smear', 'g21_move_erase', 'g21_move_halt', 'g21_move_vars', 'g21_move_bounce', 'g22_key_one', 'g22_key_move', 'g22_key_edges', 'g22_key_four', 'g22_read_input', 'g22_kempston', 'comet_01', 'g23_byte', 'g23_fill_slow', 'g23_char_down', 'g23_next_line', 'g23_scr_addr', 'g24_sprite8', 'g24_sprite16', 'g24_compare', 'g24_erase', 'g24_xor', 'g24_colour', 'g25_shift_one', 'g25_shift_sprite', 'g25_shift16', 'g25_preshift_make', 'g25_preshift_draw', 'g25_zxe_sprite', 'g26_overwrite_problem', 'g26_or_problem', 'g26_mask_one', 'g26_mask_sprite', 'g26_anim_two', 'g26_anim_delay', 'g26_anim_bank', 'g27_page_bank', 'g27_show_shadow', 'g27_flip', 'g27_draw_hidden', 'g27_erase_trail', 'g27_erase_two', 'g27_main_loop', 'g27_budget', 'g28_star_one', 'g28_star_table', 'g28_random', 'g28_parallax', 'comet_02', 'g29_bullet_one', 'g29_bullet_move', 'g29_bullet_table', 'g29_fire_delay', 'g29_enemy_one', 'g29_enemy_table', 'g29_enemy_zigzag', 'g29_enemy_home']
+ROUTINES = {'debug_output': (), 'divide': (), 'assert_a_equals': ('debug_output',), 'fatal': ('debug_output',), 'debug_hex': ('debug_output',), 'ship_data': (), 'input': (), 'screen': (), 'masked': ('screen', 'fighter_sprite'), 'ship_sprite': (), 'fighter_sprite': (), 'screen128': (), 'plot': ('screen',), 'random': (), 'objects': ('screen128',), 'bullet_sprite': (), 'alien_sprite': (),
+            'player': ('objects', 'masked', 'screen128', 'fighter_sprite'), 'bullet': ('objects', 'screen128', 'bullet_sprite'),
+            'shots': ('objects', 'screen128', 'bullet_sprite', 'bullet'), 'alien': ('objects', 'masked', 'screen128', 'fighter_sprite', 'alien_sprite')}
 
 
 # ---- assembly ---------------------------------------------------------------
@@ -1012,7 +1014,7 @@ def g_listings_in_the_book_match_lib():
     # chapter 19 also shows the data lines of the editor's export
     data = [l for l in code(open(f'{LIB}/ship_data.asm').read()) if l.startswith(('ship_sprite', 'defb'))]
     assert data in listings, 'the ship data shown in the book differs from lib/ship_data.asm'
-    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random'):
+    for name in ('input', 'screen', 'screen128', 'masked', 'plot', 'random', 'objects', 'player', 'bullet', 'shots', 'alien'):
         assert code(open(f'{LIB}/{name}.asm').read()) in listings, f'{name}.asm is not shown in the book'
 
 
@@ -1058,7 +1060,7 @@ def fragment_programs_leave_out_only_the_recorded_lines():
     shown = {l for x in listings for l in x}
     wrong = {}
     for name in (*PROGRAMS, *ROUTINES):
-        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random'): continue   # tested with the game chapters
+        if machine_for(name) is Spectrum128 or name in ('ship_data', 'input', 'screen', 'screen128', 'masked', 'ship_sprite', 'fighter_sprite', 'plot', 'random', 'bullet_sprite', 'alien_sprite', 'objects', 'player', 'bullet', 'shots', 'alien'): continue   # tested with the game chapters
         lines = lib_lines(name)
         missing = [] if lines in listings else [l for l in lines if l not in shown and l not in SCAFFOLD]
         if missing != NOT_SHOWN.get(name, []): wrong[name] = missing
@@ -1466,6 +1468,8 @@ def narrowed(rows):
 LEFT = narrowed(SHIP16)
 RIGHT = [int(f'{row:016b}'[::-1], 2) for row in LEFT]
 FRAMES = [SHIP16, FLAME_B, LEFT, RIGHT]
+BULLET = [0x18, 0x3C, 0x3C, 0x18, 0x18, 0x18, 0x00, 0x24]
+ALIEN = [0, 0x0810, 0x0420, 0x0FF0, 0x1FF8, 0x3BDC, 0x399C, 0x7FFE, 0x6FF6, 0x6FF6, 0x2814, 0x2424, 0x0660, 0, 0, 0]
 
 def checker(below=192): return {(x, y) for y in range(below) for x in range(256) if (x + y) % 2 == 0}
 
@@ -1669,7 +1673,8 @@ def g26_banks_as_it_turns():
 @test
 def exported_sprite_files_hold_the_art():
     """The two editor files, read back independently of the programs."""
-    for name, frames, has_mask in (('ship', [SHIP16], False), ('fighter', FRAMES, True)):
+    for name, frames, has_mask, width in (('ship', [SHIP16], False, 16), ('fighter', FRAMES, True, 16),
+                                          ('bullet', [BULLET], False, 8), ('alien', [ALIEN], True, 16)):
         text = open(f'{LIB}/{name}_sprite.asm').read()
         for n, rows in enumerate(frames):
             for shift in range(8):
@@ -1679,11 +1684,11 @@ def exported_sprite_files_hold_the_art():
                     data = [v[1::2] for v in values]
                     mask = [[255 ^ b for b in v[0::2]] for v in values]
                     cut = set().union(*[byte_at(c * 8, y, b) for y, row in enumerate(mask) for c, b in enumerate(row)])
-                    assert cut == outline(rows, 16, shift, 0), (name, n, shift)
+                    assert cut == outline(rows, width, shift, 0), (name, n, shift)
                 else:
                     data = values
                 got = set().union(*[byte_at(c * 8, y, b) for y, row in enumerate(data) for c, b in enumerate(row)])
-                assert got == picture(rows, 16, shift, 0), (name, n, shift)
+                assert got == picture(rows, width, shift, 0), (name, n, shift)
 
 @tries('g23_byte')
 def _():
@@ -2089,6 +2094,191 @@ def g28_redraws_about_as_fast_as_the_beam_arrives():
     for name in ('g28_star_table', 'g28_random', 'g28_parallax'):
         t = time_between(name, 'after', 'worked', *marks)
         assert 13_500 < t < 15_500, (name, t)
+
+# ---- chapter 29: bullets and aliens ------------------------------------------------
+def play(name, *changes, frames=8):
+    """Like start(), with the program's labels."""
+    src = open(f'{LIB}/{name}.asm').read()
+    for old, new in changes:
+        assert old in src, (name, old); src = src.replace(old, new, 1)
+    _n[0] += 1
+    code, sym = sjasm(f'play{_n[0]}', src)
+    s = Spectrum128(); s.run_frames(frames, code)
+    return s, sym
+
+def objects_of(s, sym, label, count=1):
+    """(x, y) of each object in use in the table at `label`."""
+    at = sym[label]
+    return [(s.rd(at + 8 * i + 1), s.rd(at + 8 * i + 2)) for i in range(count) if s.rd(at + 8 * i)]
+
+def scene(s, sym, tables):
+    """What should be on screen for the objects now in memory."""
+    found = set()
+    for label, count, rows, width in sorted(tables, key=lambda t: t[0] == 'ship'):     # the ship is drawn last
+        for x, y in objects_of(s, sym, label, count):
+            if width == 16: found -= outline(rows, width, x, y)          # its mask clears a black edge
+            found |= picture(rows, width, x, y)
+    return found
+
+def frames_of(s, sym, tables, frames, keys=None):
+    """Run, checking that each frame shows exactly the objects as they stood a frame before (drawn hidden,
+    then shown). Returns their positions frame by frame."""
+    if keys is not None: s.key = keys
+    before = scene(s, sym, tables); seen = []
+    for _ in range(frames):
+        s.run_frames(1)
+        assert shown(s) == before, f'frame {len(seen)}: {len(shown(s) ^ before)} pixels wrong'
+        before = scene(s, sym, tables)
+        seen.append([objects_of(s, sym, t[0], t[1]) for t in tables])
+    return seen
+
+SHIP_T = ('ship', 1, SHIP16, 16)
+def shot_t(label='shot', count=1): return (label, count, BULLET, 8)
+def alien_t(label='alien', count=1): return (label, count, ALIEN, 16)
+
+def settled(name, *changes):
+    s, sym = play(name, *changes); s.run_frames(4)
+    return s, sym
+
+@test
+def g29_one_bullet():
+    s, sym = settled('g29_bullet_one'); t = [SHIP_T, shot_t()]
+    assert shown(s) == picture(SHIP16, 16, 116, 160)
+    frames_of(s, sym, t, 6, 'space')
+    assert shown(s) == picture(SHIP16, 16, 116, 160) | picture(BULLET, 8, 120, 152)
+    frames_of(s, sym, t, 20, 'o'); seen = frames_of(s, sym, t, 6, ['space', 'o'])
+    assert seen[-1][1] == [(120, 152)] and seen[-1][0][0][0] < 100, 'the one bullet stays put'
+    assert watch_the_display(s, 10)
+
+@test
+def g29_bullet_flies():
+    s, sym = settled('g29_bullet_move'); t = [SHIP_T, shot_t()]
+    ys = [f[1][0][1] for f in frames_of(s, sym, t, 3, 'space')[1:]]
+    ys += [f[1][0][1] for f in frames_of(s, sym, t, 45, []) if f[1]]
+    assert ys[-1] < 4 and all(a - b == 4 for a, b in zip(ys, ys[1:])), ys
+    frames_of(s, sym, t, 6, [])
+    assert shown(s) == picture(SHIP16, 16, 116, 160), 'gone at the top'
+    assert frames_of(s, sym, t, 3, 'space')[-1][1], 'and can be fired again'
+
+@test
+def g29_many_bullets():
+    s, sym = settled('g29_bullet_table'); t = [SHIP_T, shot_t('shots', 6)]
+    seen = frames_of(s, sym, t, 100, 'space')
+    counts = [len(f[1]) for f in seen]
+    assert max(counts) == 6 and counts[:6] == sorted(counts[:6]), counts[:12]
+    ys = sorted(y for _, y in seen[8][1])
+    assert set(b - a for a, b in zip(ys, ys[1:])) == {4}, 'a solid stick of bullets'
+
+def launches(seen):
+    """The frames on which a new bullet appeared just above the ship."""
+    return [i for i, f in enumerate(seen) if any(y == 152 for _, y in f[1])]
+
+@test
+def g29_fire_is_rationed():
+    s, sym = settled('g29_fire_delay'); t = [SHIP_T, shot_t('shots', 6)]
+    at = launches(frames_of(s, sym, t, 80, 'space'))
+    assert set(b - a for a, b in zip(at, at[1:])) == {10}, at
+
+def one_alien(s, sym, frames=200):
+    return [f[0][0] for f in frames_of(s, sym, [alien_t()], frames)]
+
+@test
+def g29_alien_drifts():
+    s, sym = settled('g29_enemy_one')
+    seen = one_alien(s, sym)
+    assert {x for x, _ in seen} == {120} and all((b - a) % 177 == 1 for (_, a), (_, b) in zip(seen, seen[1:]))
+
+PLACES = [(24, 0), (72, 70), (120, 140), (168, 35), (216, 105)]
+WAVE = [0, 5, 9, 12, 13, 12, 9, 5, 0, -5, -9, -12, -13, -12, -9, -5]
+
+def swarm(name, *changes, count=5, frames=200):
+    s, sym = play(name, *changes); s.run_frames(4)
+    seen = [f[0] for f in frames_of(s, sym, [alien_t('aliens', count)], frames)]
+    for a, b in zip(seen, seen[1:]):
+        assert all((q[1] - p[1]) % 177 == 1 for p, q in zip(a, b)), (a, b)
+    return s, seen
+
+@test
+def g29_five_aliens():
+    s, seen = swarm('g29_enemy_table')
+    assert [x for x, _ in seen[0]] == [x for x, _ in PLACES] and len(seen[-1]) == 5
+    flips = watch_the_display(s, 40)
+    assert set(b - a for a, b in zip(flips, flips[1:])) == {1}
+
+@test
+def g29_aliens_zigzag():
+    _, seen = swarm('g29_enemy_zigzag')
+    for frame in seen:
+        assert [x for x, _ in frame] == [(base + WAVE[(y >> 1) & 15]) for (base, _), (_, y) in zip(PLACES, frame)], frame
+
+@test
+def g29_alien_homes_in():
+    s, sym = settled('g29_enemy_home'); t = [SHIP_T, alien_t()]
+    seen = frames_of(s, sym, t, 130)
+    xs = [f[1][0][0] for f in seen]
+    assert all(b - a in (0, 1) for a, b in zip(xs, xs[1:])) and xs[-1] == 116 and xs[0] < 40, xs[:5]
+    seen = frames_of(s, sym, t, 20, 'p')                  # dodge right, 2 pixels a frame
+    assert seen[-1][0][0][0] - seen[-1][1][0][0] >= 18, 'the ship is faster'
+    later = frames_of(s, sym, t, 60, [])
+    assert later[-1][1][0][0] == later[-1][0][0][0], 'and it catches up'
+
+@tries('g29_bullet_one')
+def _():
+    s, sym = settled('g29_bullet_one', ('SUB 8 ', 'SUB 24 ')); s.key = 'space'; s.run_frames(5)
+    assert objects_of(s, sym, 'shot') == [(120, 136)]
+
+@tries('g29_bullet_move')
+def _():
+    s, sym = settled('g29_bullet_move', ('SUB 4\n', 'SUB 8\n'))
+    ys = [f[1][0][1] for f in frames_of(s, sym, [SHIP_T, shot_t()], 12, 'space')[1:]]
+    assert all(a - b == 8 for a, b in zip(ys, ys[1:])), ys
+
+@tries('g29_bullet_table')
+def _():
+    s, sym = settled('g29_bullet_table', ('BULLETS EQU 6', 'BULLETS EQU 3'))
+    assert max(len(f[1]) for f in frames_of(s, sym, [SHIP_T, shot_t('shots', 3)], 90, 'space')) == 3
+
+@tries('g29_fire_delay')
+def _():
+    s, sym = settled('g29_fire_delay', ('FIRE_DELAY EQU 10', 'FIRE_DELAY EQU 25'))
+    at = launches(frames_of(s, sym, [SHIP_T, shot_t('shots', 6)], 90, 'space'))
+    assert set(b - a for a, b in zip(at, at[1:])) == {25}, at
+
+@tries('g29_enemy_one')
+def _():
+    s, sym = settled('g29_enemy_one', ('    INC (IX+2)\n', '    INC (IX+2)\n    INC (IX+2)\n'))
+    ys = [y for _, y in one_alien(s, sym, 120)]
+    assert all(b - a == 2 or b == 0 for a, b in zip(ys, ys[1:])) and 0 in ys, ys
+
+@tries('g29_enemy_table')
+def _():
+    swarm('g29_enemy_table', ('ALIENS EQU 5', 'ALIENS EQU 2'), count=2, frames=60)
+
+@tries('g29_enemy_zigzag')
+def _():
+    s, sym = play('g29_enemy_zigzag', ('    RRA                  ; a new step every two lines\n', '')); s.run_frames(4)
+    for f in frames_of(s, sym, [alien_t('aliens', 5)], 60):
+        assert [x for x, _ in f[0]] == [base + WAVE[y & 15] for (base, _), (_, y) in zip(PLACES, f[0])]
+
+@tries('g29_enemy_home')
+def _():
+    s, sym = settled('g29_enemy_home', ('    CALL home\n', '\n'))
+    assert {f[1][0] for f in frames_of(s, sym, [SHIP_T, alien_t()], 30)} == {(20, 0)}
+
+@test
+def g29_ship_stops_at_the_edges_and_can_fire_from_them():
+    s, sym = settled('g29_bullet_move'); t = [SHIP_T, shot_t()]
+    for keys, want in (('o', (0, 160)), ('p', (232, 160)), ('q', (232, 16)), ('a', (232, 176))):
+        seen = frames_of(s, sym, t, 130, keys)             # also checks the picture on every frame
+        assert seen[-1][0] == [want], (keys, seen[-1])
+    frames_of(s, sym, t, 2, [])
+    for keys in ('q', 'o'):
+        frames_of(s, sym, t, 130, keys)
+    assert objects_of(s, sym, 'ship') == [(0, 16)]
+    assert frames_of(s, sym, t, 3, 'space')[-1][1][0][0] == 4, 'fired from the top left corner'
+    frames_of(s, sym, t, 10, [])
+    frames_of(s, sym, t, 130, 'p')
+    assert frames_of(s, sym, t, 3, 'space')[-1][1][0][0] == 236, 'and from the right edge'
 
 @test
 def every_try_exercise_has_a_test():

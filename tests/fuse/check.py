@@ -188,7 +188,8 @@ def red_over_black(lines):
 MOVING_PICTURES = {'g21_move_bounce': 150, 'g24_erase': 400, 'g24_xor': 400, 'g25_preshift_draw': 500,
                    'g25_zxe_sprite': 500, 'g26_anim_two': 10, 'g26_anim_delay': 500, 'g26_anim_bank': 20,
                    'g27_flip': 120, 'g27_main_loop': 240, 'g27_budget': 240,
-                   'g28_star_one': 200, 'g28_star_table': 200, 'g28_random': 200, 'g28_parallax': 200, 'comet_02': 200}
+                   'g28_star_one': 200, 'g28_star_table': 200, 'g28_random': 200, 'g28_parallax': 200, 'comet_02': 200,
+                   'g29_enemy_one': 200, 'g29_enemy_table': 200, 'g29_enemy_zigzag': 200, 'g29_enemy_home': 200}
 MAY_VANISH = {'g24_erase'}                          # it flickers: a shot may show it rubbed out
 SLOW = {'g23_fill_slow': 6400}                      # frames before the picture stops changing
 
