@@ -1,4 +1,4 @@
-; All the game's numbers in one place, from Chapter 34
+; The numbers you will change most, from Chapter 34
 FORMATION   EQU 3        ; ships in a formation
 FIRSTSPEED  EQU 1        ; lines a frame at the start
 TOPSPEED    EQU 3        ; and at most
